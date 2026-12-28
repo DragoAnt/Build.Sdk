@@ -84,15 +84,15 @@
   </ItemGroup>
   <!--#endif -->
 
+  <PropertyGroup Condition="'$(___P__UsesXUnitV3)'=='True' AND '$(IsTestsProject)'=='True'">
+    <XunitRunnerConfigFileName Condition="'$(XunitRunnerConfigFileName)'==''">xunit.runner.json</XunitRunnerConfigFileName>
+  </PropertyGroup>
+
   <ItemGroup Condition="'$(___P__UsesXUnitV3)'=='True'">
     <Using Include="Xunit" />
     <Content Include="$(XunitRunnerConfigFileName)" CopyToOutputDirectory="PreserveNewest"
              Condition="'$(IsTestsProject)'=='True' AND Exists('$(XunitRunnerConfigFileName)')" />
   </ItemGroup>
-
-  <PropertyGroup Condition="'$(___P__UsesXUnitV3)'=='True' AND '$(IsTestsProject)'=='True'">
-    <XunitRunnerConfigFileName Condition="'$(XunitRunnerConfigFileName)'==''">xunit.runner.json</XunitRunnerConfigFileName>
-  </PropertyGroup>
 
   <!--#if (Feature_Testing_Scaffold) -->
   <!-- Opt-in scaffold: __P__ScaffoldTestConfig=True writes a starter xunit.runner.json on a local build. -->

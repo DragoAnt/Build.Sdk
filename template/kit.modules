@@ -53,4 +53,4 @@ feature Roslyn.GeneratedFiles docs/how-tos/roslyn.md
 feature EF.ApplySpecific docs/how-tos/ef.md res/apply-specific-migration.ps1
 feature EF.SqlScript docs/how-tos/ef.md res/generate-migrations-sql-script.ps1
 feature ImplicitPackages.Microsoft docs/reference/implicit-packages.md families/microsoft.targets
-feature ImplicitPackages.MicrosoftVersions docs/reference/implicit-packages.md
+feature ImplicitPackages.MicrosoftTestedVersions docs/reference/implicit-packages.md

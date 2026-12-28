@@ -35,7 +35,7 @@ The three packages first released with .NET 10 (`Microsoft.Extensions.Validation
 
 ### The tested versions
 
-`<DASDK_MicrosoftTestedVersions>true</DASDK_MicrosoftTestedVersions>` gives what you leave unset the versions this release of the SDK is tested with (the feature `ImplicitPackages.MicrosoftVersions`):
+`<DASDK_MicrosoftTestedVersions>true</DASDK_MicrosoftTestedVersions>` gives what you leave unset the versions this release of the SDK is tested with (the feature `ImplicitPackages.MicrosoftTestedVersions`):
 
 | Kind | `net8.0` | `net9.0` | `net10.0` | `net11.0` |
 | --- | --- | --- | --- | --- |
@@ -63,4 +63,4 @@ The item is always there, also while the property is empty; `VersionProperty` is
 
 An analyzer package is such a family, with its reference in the file and its version in the file of the level that wants it: [An analyzer package of your own](../how-tos/analyzers.md#an-analyzer-package-of-your-own).
 
-**No version in the SDK.** A company whose repositories set every version, and whose test suite package brings the test stack, switches the two features with versions off: `Testing.Stack` and `ImplicitPackages.MicrosoftVersions`.
+**No version in the SDK.** A company whose repositories set every version, and whose test suite package brings the test stack, switches the two features with versions off: `Testing.Stack` and `ImplicitPackages.MicrosoftTestedVersions`.

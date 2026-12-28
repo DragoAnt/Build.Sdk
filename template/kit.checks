@@ -80,7 +80,7 @@ family = Versioning
 title = `Version` is declared in the project
 when = the csproj declares `<Version>` while a template strategy renders the version; the csproj's value wins, with no suffix
 text = $(MSBuildProjectFile) sets <Version>$(Version)</Version>, which wins over the version __P__VersionStrategy='$(__P__VersionStrategy)' renders.
-fix = remove that line from $(MSBuildProjectFile) and declare the version in Directory.Version.props: <VersionPrefix>1.2.0</VersionPrefix>
+fix = remove that line from $(MSBuildProjectFile) and declare the version in Directory.Version.props: <VersionPrefix>1.2.0</VersionPrefix>, which every strategy but DateBased reads
 or = set <__P__VersionStrategy>Manual</__P__VersionStrategy> in Directory.Build.props above the SDK import to set every version by hand
 silence = nowarn
 
@@ -347,7 +347,7 @@ family = Protected values
 title = The repository sets the version of a developer build
 when = a developer build whose repository sets `VersionPrefix` above the SDK import or in the csproj: the SDK would use `9999.0.0`, which no published package has
 text = VersionPrefix '$(VersionPrefix)', set above the SDK import or in the csproj, wins over 9999.0.0, the version of every developer build, so a local package of $(MSBuildProjectFile) can meet a published one.
-fix = move <VersionPrefix> from Directory.Build.props or the csproj to Directory.Version.props, which versions the CI builds only
+fix = move <VersionPrefix> from Directory.Build.props or the csproj to Directory.Version.props, which versions the CI builds only (DateBased does not read it)
 or = pass -p:Version=1.2.0 for one local build
 silence = nowarn
 

@@ -9,7 +9,8 @@
   <!-- Analyzers and source generators ship in analyzers/dotnet/cs/, not lib/. -->
   <ItemGroup Condition="'$(IsCodeAnalyzer)'=='True' OR '$(IsSourceGenerator)'=='true'">
     <None Update="lib/**/*" Pack="false" />
-    <None Include="$(OutputPath)$(AssemblyName).dll;$(OutputPath)$(AssemblyName).pdb" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="$(OutputPath)$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="$(OutputPath)$(AssemblyName).pdb" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" Condition="'$(DebugType)'!='embedded' AND '$(DebugType)'!='none'" />
   </ItemGroup>
 
   <!-- Analyzer-rule release notes; a source generator has none. -->

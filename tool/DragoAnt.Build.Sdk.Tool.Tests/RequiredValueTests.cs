@@ -50,6 +50,8 @@ public sealed class RequiredValueTests : IDisposable
             ("manufacturer", [("ManufacturerName", "Jane"), ("NWB_Team", "Web")], Ci, $"error {Address}"),
             ("authors", [("Authors", "Jane"), ("PackageProjectUrl", "https://jane.example"), ("NWB_Team", "pay")], Ci, ""),
             ("deferred", [("Authors", "Jane"), ("NWB_DeferredVersion", "true"), ("NWB_DeferredVersionMode", "version-prefix")], null, $"error {Team}"),
+            // A nuspec of the project's own can name its owner and address, not the team.
+            ("nuspec", [("NuspecFile", "own.nuspec")], Ci, $"error {Team}"),
             ("pipeline", [("Authors", "Jane")], new(Ci) { ["CI_PROJECT_URL"] = "https://git.example/repo" }, $"error {Team}"),
         ];
         foreach (var (name, set, env, missing) in cases)

@@ -14,7 +14,7 @@
     <__P__MicrosoftRuntimePackagesVersion_Net10 Condition="'$(__P__MicrosoftRuntimePackagesVersion_Net10)'==''">$(__P__MicrosoftRuntimePackagesVersion)</__P__MicrosoftRuntimePackagesVersion_Net10>
     <__P__MicrosoftRuntimePackagesVersion_Net11 Condition="'$(__P__MicrosoftRuntimePackagesVersion_Net11)'==''">$(__P__MicrosoftRuntimePackagesVersion)</__P__MicrosoftRuntimePackagesVersion_Net11>
   </PropertyGroup>
-  <!--#if (Feature_ImplicitPackages_MicrosoftVersions) -->
+  <!--#if (Feature_ImplicitPackages_MicrosoftTestedVersions) -->
   <!-- __P__MicrosoftTestedVersions=true: what is still unset takes the versions this SDK is tested with, each target framework its own
        release line, so an ASP.NET Core package never asks for a newer framework than the project's. The runtime packages no longer
        ship on every .NET 8 patch: on net8.0 they take the .NET 10 line, which targets net8.0 as well. -->
@@ -49,7 +49,7 @@
     <!-- No 11.x release on nuget.org: net11.0 takes the net10.0 version, unless that is an 11.x version too. -->
     <___P__MicrosoftNo11PackagesVersion>$(___P__MicrosoftPackagesVersion)</___P__MicrosoftNo11PackagesVersion>
     <___P__MicrosoftNo11PackagesVersion Condition="'$(IsNET11)'=='True'">$(__P__MicrosoftPackagesVersion_Net10)</___P__MicrosoftNo11PackagesVersion>
-    <!--#if (Feature_ImplicitPackages_MicrosoftVersions) -->
+    <!--#if (Feature_ImplicitPackages_MicrosoftTestedVersions) -->
     <___P__MicrosoftNo11PackagesVersion Condition="'$(IsNET11)'=='True' AND $(___P__MicrosoftNo11PackagesVersion.StartsWith('11.'))">$(___P__MicrosoftLine_Net10)</___P__MicrosoftNo11PackagesVersion>
     <!--#else -->
     <___P__MicrosoftNo11PackagesVersion Condition="'$(IsNET11)'=='True' AND $(___P__MicrosoftNo11PackagesVersion.StartsWith('11.'))"></___P__MicrosoftNo11PackagesVersion>

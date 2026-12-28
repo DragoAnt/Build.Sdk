@@ -59,7 +59,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `DASDKFAM001`: a project references a package of a family that is off, or with every family off, and no version comes from anywhere; one error with all of them and the properties to set, or the switch, in place of NuGet's `NU1010`.
 - In an IDE's design-time build every error of the SDK is a warning, so a project keeps its packages and references.
 - `da-sdk test` reads what `company/` holds and checks that it arrives: values, teams, tags, levels, package lists, bans, the owner and the repository of the package ([Testing a copy](./docs/how-tos/generate-sdk.md#testing-a-copy)).
-- The features `Testing.Stack` and `ImplicitPackages.MicrosoftVersions`: off, a copy holds no package version at all.
+- The features `Testing.Stack` and `ImplicitPackages.MicrosoftTestedVersions`: off, a copy holds no package version at all.
 - `da-sdk update <config> [<version>]` pins the newest stable content, or the one named, and generates; `sdk.yml` stays as it was when that fails.
 - A content states the oldest tool that reads it (`template/tool-version`, and the package tag `da-sdk-tool-<version>`); an older tool writes nothing and names the command that updates it.
 - The key `team` of `sdk.yml`: the team the SDK's own package belongs to.
@@ -114,6 +114,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- The using of the trimming members (`DynamicallyAccessedMemberTypes`) comes for .NET 5 and later alone; a `netstandard2.1` or .NET Framework project did not compile.
+- An `xunit.runner.json` beside a test project is copied to its output; before, only one named by `XunitRunnerConfigFileName` was.
+- An analyzer or source generator with embedded or no symbols packs; its package asked for a symbol file that was not written.
+- A package with a nuspec of its own needs a team too, where the company asks for one (`DASDKPACK001`).
+- An EF init script stops at its first error, not later without a value.
 - **A comment in a csproj no longer makes a Roslyn kind:** a project whose comment names `$(CodeFixerCommonPropsPath)` was a code-fix project, and not packed.
 - `Directory.Version.props` in a folder below the repository root, such as `src/`, is read when the root has none; it was ignored in silence.
 - `DASDKPRE001` does not name a project of the repository that another project brings.

@@ -153,15 +153,16 @@
     <PropertyGroup Condition="'$(__P__TeamRequired)'=='true' AND '$(___P__LoadedTeam)'==''">
       <___P__MissingTeam>a team (__P__Team, one of: @(___P__TeamFiles->'%(Filename)'->Distinct(), ', '))</___P__MissingTeam>
     </PropertyGroup>
-    <ItemGroup Condition="'$(__P__IsDevEnv)'!='True' AND '$(NuspecFile)'==''">
-      <___P__Missing Include="an owner (ManufacturerName or Authors)" Line="%3CManufacturerName>Contoso%3C/ManufacturerName>" Condition="'$(ManufacturerName)'=='' AND ('$(Authors)'=='' OR '$(Authors)'=='$(MSBuildProjectName)' OR '$(Authors)'=='$(AssemblyName)')" />
-      <___P__Missing Include="a repository or project URL (RepositoryUrl or PackageProjectUrl)" Line="%3CRepositoryUrl>https://example.com/repo%3C/RepositoryUrl>" Condition="'$(___P__RepoUrl)$(PackageProjectUrl)'=='' AND '$(__P__DeferredVersion)'!='true'" />
+    <!-- A nuspec of the project's own can name all of it but the team. -->
+    <ItemGroup Condition="'$(__P__IsDevEnv)'!='True'">
+      <___P__Missing Include="an owner (ManufacturerName or Authors)" Line="%3CManufacturerName>Contoso%3C/ManufacturerName>" Condition="'$(NuspecFile)'=='' AND '$(ManufacturerName)'=='' AND ('$(Authors)'=='' OR '$(Authors)'=='$(MSBuildProjectName)' OR '$(Authors)'=='$(AssemblyName)')" />
+      <___P__Missing Include="a repository or project URL (RepositoryUrl or PackageProjectUrl)" Line="%3CRepositoryUrl>https://example.com/repo%3C/RepositoryUrl>" Condition="'$(NuspecFile)'=='' AND '$(___P__RepoUrl)$(PackageProjectUrl)'=='' AND '$(__P__DeferredVersion)'!='true'" />
       <___P__Missing Include="$(___P__MissingTeam)" Line="%3C__P__Team>name%3C/__P__Team>" />
       <!--#if (Feature_Packaging_LicenseCheck) -->
-      <___P__Recommended Include="a licence (PackageLicenseExpression or PackageLicenseFile)" Condition="'$(PackageLicenseExpression)$(PackageLicenseFile)'==''" />
+      <___P__Recommended Include="a licence (PackageLicenseExpression or PackageLicenseFile)" Condition="'$(NuspecFile)'=='' AND '$(PackageLicenseExpression)$(PackageLicenseFile)'==''" />
       <!--#endif -->
       <!--#if (Feature_Packaging_DescriptionCheck) -->
-      <___P__Recommended Include="a description of its own (Description)" Condition="'$(Description)'=='$(MSBuildProjectName)' OR '$(Description)'=='Package Description'" />
+      <___P__Recommended Include="a description of its own (Description)" Condition="'$(NuspecFile)'=='' AND ('$(Description)'=='$(MSBuildProjectName)' OR '$(Description)'=='Package Description')" />
       <!--#endif -->
       <___P__Error Include="__C__PACK001" Condition="'@(___P__Missing)'!=''" Text="__CHECK__" />
       <!--#if (Feature_Packaging_LicenseCheck || Feature_Packaging_DescriptionCheck) -->

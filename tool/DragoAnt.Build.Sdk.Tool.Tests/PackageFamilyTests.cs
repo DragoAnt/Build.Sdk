@@ -124,7 +124,7 @@ public sealed class PackageFamilyTests : IDisposable
     [Fact]
     public void Without_its_versions_a_copy_holds_none()
     {
-        var c = Copy("feature Testing.Stack off", "feature ImplicitPackages.MicrosoftVersions off");
+        var c = Copy("feature Testing.Stack off", "feature ImplicitPackages.MicrosoftTestedVersions off");
         var text = string.Concat(TestKit.Files(TestKit.Gen(c)).Where(f => f.EndsWith(".targets", StringComparison.Ordinal) || f.EndsWith(".props", StringComparison.Ordinal)).Select(f => Inventory.StripComments(TestKit.Read(c, f))));
         Assert.DoesNotMatch("Version=\"[0-9\\[]|<_?NWB_(PackageVersion|Microsoft)\\w*( [^>]*)?>[0-9\\[]", text);
         var tests = RepositoryWinsTests.Repo(c, "repo", "App.Tests.csproj", Net10, "", "");

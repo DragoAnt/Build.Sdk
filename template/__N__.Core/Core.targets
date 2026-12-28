@@ -82,7 +82,7 @@
     <Using Include="System.Runtime.CompilerServices" />
     <Using Include="System.Runtime.CompilerServices.MethodImplOptions" Static="True" />
     <Using Include="System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes"
-           Condition="'$(TargetFramework)' != 'netstandard2.0'"
+           Condition="'$(TargetFramework)'!='' AND $([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net5.0'))"
            Static="True" />
   </ItemGroup>
   <!--#endif -->

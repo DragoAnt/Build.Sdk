@@ -41,4 +41,7 @@ else
   ef_init "$ef_out/package/Sdk/DragoAnt.Build.EF" scripts-relative
   ef_init "$ef_out/repo/src" cwd-relative
   ef_case sdk-relative-initFile cwd-relative "$ef_sdk_scripts" "$ef_out/repo/src/app" -initFile ../ef-scripts-init.ps1
+  mkdir -p "$ef_out/fails"; printf '{}\n' > "$ef_out/fails/global.json"
+  printf '$x = Get-Content -LiteralPath no-such-file\nSet-Content -LiteralPath $env:EF_INIT_PROBE -Value went-on\nexit 0\n' > "$ef_out/fails/ef-scripts-init.ps1"
+  ef_case an-init-that-fails "" "$ef_sdk_scripts" "$ef_out/fails"
 fi

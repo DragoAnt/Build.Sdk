@@ -50,10 +50,13 @@ if ($initFiles.Count -eq 0)
 
 # The scripts' own state: an init script may set any variable, the repository root stays the one found above.
 $efScriptRoot = $searchRoot
+$efErrorAction = $ErrorActionPreference
 foreach ($file in $initFiles)
 {
     try
     {
+        # An init script that cannot read what it needs stops here, not later without a value.
+        $ErrorActionPreference = 'Stop'
         . $file
         Write-Host "Loaded: $file" -ForegroundColor Green
     }
@@ -64,6 +67,7 @@ foreach ($file in $initFiles)
     }
 }
 $searchRoot = $efScriptRoot
+$ErrorActionPreference = $efErrorAction
 
 $missing = @('dbContextProj', 'dbContext' | Where-Object { -not (Get-Variable -Name $_ -ValueOnly -ErrorAction SilentlyContinue) })
 if ($missing.Count -gt 0)
