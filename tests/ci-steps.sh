@@ -51,8 +51,10 @@ cs_v="$(cs_tested 1 HEAD refs/remotes/origin/main)/$(cs_tested 0 HEAD refs/remot
 rm -rf "${cs_git:?}"
 [ "$cs_v" = true/false/false ] && pass "release preflight: a commit CI has passed is not tested twice; one without a run, or behind the default branch, is" || bad "release preflight: tested gives $cs_v"
 
-# gh is a stub here: the release has no notes yet, and an edit prints the file it would send.
+# gh is a stub here: the release has no notes yet, and an edit prints the file it would send. The changelog is one with
+# something unreleased: the kit's own has nothing there right after a release.
 cs_gh=$(mktemp -d)
+printf '# Changelog\n\n## [Unreleased]\n\n- A change.\n\n## [0.1.0]\n\n- The first.\n' > "$cs_gh/CHANGELOG.md"; CI_CHANGELOG=$cs_gh/CHANGELOG.md; export CI_CHANGELOG
 printf '#!/bin/sh\ncase "$*" in *--notes-file*) for f; do :; done; cat "$f" ;; esac\n' > "$cs_gh/gh"; chmod +x "$cs_gh/gh"
 cs_v=$(PATH="$cs_gh:$PATH" sh "$here/tools/ci.sh" release-notes DragoAnt.Build.Sdk 99.0.0-beta.1 v99.0.0-beta.1 2>&1 || true)
 cs_rc=0; cs_n=$(PATH="$cs_gh:$PATH" sh "$here/tools/ci.sh" release-notes DragoAnt.Build.Sdk.Tool 99.0.0 tool-v99.0.0 2>&1) || cs_rc=$?
@@ -62,7 +64,7 @@ case "$(cs_ready $cs_sdk 99.0.0 "$cs_gh/one")/$(cs_ready $cs_sdk.Tool 99.0.0)/$(
   1*"no '## [99.0.0]' section"*/1*"no '## [tool 99.0.0]' section"*/1*"publish the tool first"*/0*"finds the tool"*/"0 ") pass "release preflight: the changelog section and the tool a content needs are there before anything is packed" ;;
   *) bad "release preflight: $(cs_ready $cs_sdk 99.0.0 "$cs_gh/one") $(cs_ready $cs_sdk 99.0.0-beta.1 "$cs_gh/none") $(cs_ready $cs_sdk 99.0.0-beta.1 "$cs_gh/one")" ;;
 esac
-rm -rf "${cs_gh:?}"
+unset CI_CHANGELOG; rm -rf "${cs_gh:?}"
 case "$cs_rc/$cs_n/$cs_v" in
   1/*"no '## [tool 99.0.0]' section"*/*"Package: https://www.nuget.org/packages/DragoAnt.Build.Sdk/99.0.0-beta.1"*) pass "release notes: a pre-release takes the Unreleased section, a release needs its own" ;;
   *) bad "release notes: 99.0.0 exits $cs_rc with '$cs_n', 99.0.0-beta.1 gives '$cs_v'" ;;

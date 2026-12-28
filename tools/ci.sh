@@ -38,12 +38,13 @@ fail() { echo "::error::$*"; exit 1; }
 out() { if [ -n "${GITHUB_OUTPUT:-}" ]; then printf '%s\n' "$1" >> "$GITHUB_OUTPUT"; else printf '%s\n' "$1"; fi; }
 # What the next release of the tool is: its project's version without the suffix.
 tool_version() { sed -n 's#.*>\([0-9.]*\)-local</Version>.*#\1#p' "$here/tool/DragoAnt.Build.Sdk.Tool/DragoAnt.Build.Sdk.Tool.csproj"; }
-# The changelog section of a release; a pre-release without one of its own takes Unreleased.
+# The changelog section of a release; a pre-release without one of its own takes Unreleased. The tests bring a changelog of their own.
+changelog=${CI_CHANGELOG:-$here/CHANGELOG.md}
 changelog_section() {
   case "$1" in *.Tool) heading="tool $2" ;; *) heading=$2 ;; esac
   section=$heading
-  case "$2" in *-*) grep -F "## [$heading]" "$here/CHANGELOG.md" > /dev/null || section=Unreleased ;; esac
-  text=$(awk -v v="$section" 'index($0, "## [" v "]") == 1 { on = 1; next } on && /^## \[/ { on = 0 } on' "$here/CHANGELOG.md")
+  case "$2" in *-*) grep -F "## [$heading]" "$changelog" > /dev/null || section=Unreleased ;; esac
+  text=$(awk -v v="$section" 'index($0, "## [" v "]") == 1 { on = 1; next } on && /^## \[/ { on = 0 } on' "$changelog")
   [ -n "$text" ] || fail "CHANGELOG.md has no '## [$section]' section." >&2
   printf '%s\n' "$text"
 }
