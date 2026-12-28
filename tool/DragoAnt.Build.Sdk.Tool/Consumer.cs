@@ -84,9 +84,9 @@ internal sealed class Consumer(Kit kit, Config config, string scratch, string pa
         if (teams.Count == 0) yield break;
         var problems = teams.AsParallel().AsOrdered().WithDegreeOfParallelism(4).SelectMany(Check).ToList();
         yield return Outcome.Listed($"a repository of each team loads it, with the values its files write ({string.Join(", ", teams)})", problems);
-        var chapters = CustomFiles.Files(config).Where(f => f.StartsWith("company/chapters/", StringComparison.Ordinal)).ToList();
+        var chapters = CustomFiles.Files(config).Where(f => f.StartsWith("company/chapters/", StringComparison.Ordinal) && !CustomFiles.IsAnalyzers(f)).ToList();
         if (chapters.Count > 0)
-            yield return Outcome.Listed("every chapter belongs to a team", chapters.Except(teams.SelectMany(t => OwnChecks.Reached(config, [$"teams/{t}.props", $"teams/{t}.targets"], imports: true, []))).Select(f => f + ": no team's file imports it").ToList());
+            yield return Outcome.Listed("every chapter belongs to a team", chapters.Except(teams.SelectMany(t => OwnChecks.Reached(config, CustomFiles.OfTeam(t), imports: true, []))).Select(f => f + ": no team's file imports it").ToList());
     }
 
     /// <summary>Each package list is on with its version property, and off without it or with the word off.</summary>

@@ -2,6 +2,9 @@
 
   <!-- __N__.Sdk targets: Directory.Build.targets imports it with <Import Project="Sdk.targets" Sdk="__N__.Sdk" />.
        Everything this SDK loads in the targets phase is listed below, in load order. -->
+  <!--#if (Module_Analyzers) -->
+  <Import Project="$(MSBuildThisFileDirectory)__N__.Analyzers/res/Levels.targets" Condition="'$(___P__Module_Analyzers)'=='true'" />
+  <!--#endif -->
   <Import Project="$(___P__TeamFile).targets" Condition="'$(___P__LoadedTeam)'!='' AND Exists('$(___P__TeamFile).targets')" />
   <Import Project="$(MSBuildThisFileDirectory)../company/init.targets" Condition="Exists('$(MSBuildThisFileDirectory)../company/init.targets')" />
   <!-- generator:company-families -->

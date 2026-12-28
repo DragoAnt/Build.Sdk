@@ -19,7 +19,7 @@
   <!-- keep: The company's files, each optional. A value goes to the first that sets it: the repository (above the import), its team
        (__P__Team), the company, the SDK. A team's files are read by its name in lower case; a name with no file is __C__TEAM001. -->
   <PropertyGroup Condition="'$(__P__Team)'!=''">
-    <___P__TeamFile Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(__P__Team), '^[A-Za-z0-9._-]+$'))">$(MSBuildThisFileDirectory)../company/teams/$(__P__Team.ToLowerInvariant())</___P__TeamFile>
+    <___P__TeamFile Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(__P__Team), '^(?!(?i:analyzers)\.)[A-Za-z0-9._-]+$'))">$(MSBuildThisFileDirectory)../company/teams/$(__P__Team.ToLowerInvariant())</___P__TeamFile>
     <___P__LoadedTeam Condition="'$(___P__TeamFile)'!='' AND (Exists('$(___P__TeamFile).props') OR Exists('$(___P__TeamFile).targets') OR Exists('$(___P__TeamFile).globalconfig'))">$(__P__Team)</___P__LoadedTeam>
   </PropertyGroup>
   <Import Project="$(___P__TeamFile).props" Condition="'$(___P__LoadedTeam)'!='' AND Exists('$(___P__TeamFile).props')" />

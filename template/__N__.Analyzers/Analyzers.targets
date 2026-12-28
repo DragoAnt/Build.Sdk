@@ -62,8 +62,35 @@
     </When>
   </Choose>
 
-  <Target Name="___P__AnalyzerChecks" BeforeTargets="___P__CheckProject" Condition="'$(___P__AnalyzersFor)'!=''">
-    <ItemGroup>
+  <!-- __P__Rules, <rule>=<severity> each, put together in res/Levels.targets, wins over every rule file of a level. The compiler takes
+       severities from files alone, so the build writes one. A project that had rules keeps its file, empty. -->
+  <PropertyGroup Condition="'$(__P__Rules)'!='' AND '$(MSBuildProjectExtension)'=='.csproj'">
+    <___P__Rules>;$(__P__Rules);</___P__Rules>
+    <___P__RulesNotRead>$([System.Text.RegularExpressions.Regex]::Replace($(___P__Rules), '(?&lt;=;)\w+=\w+(?=;)', ''))</___P__RulesNotRead>
+    <___P__RulesNotRead>$([System.Text.RegularExpressions.Regex]::Replace($(___P__RulesNotRead), '=\w+(?=;)|;(?=;)', '').Trim(';'))</___P__RulesNotRead>
+  </PropertyGroup>
+
+  <Target Name="___P__WriteRules" BeforeTargets="___P__ReadRuleFiles;CoreCompile" Condition="'$(MSBuildProjectExtension)'=='.csproj'">
+    <PropertyGroup>
+      <___P__RulesFile>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)$(MSBuildProjectName).rules.globalconfig</___P__RulesFile>
+      <___P__RulesFile Condition="$([System.IO.Path]::IsPathRooted($(IntermediateOutputPath)))">$(IntermediateOutputPath)$(MSBuildProjectName).rules.globalconfig</___P__RulesFile>
+      <___P__RulesFile Condition="'$(___P__Rules)'=='' AND !Exists('$(___P__RulesFile)')"></___P__RulesFile>
+      <___P__RuleSeverities>$([System.Text.RegularExpressions.Regex]::Replace($(___P__Rules), '(\w+)=(\w+)', 'dotnet_diagnostic.$1.severity = $2'))</___P__RuleSeverities>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(___P__RulesFile)'!=''">
+      <___P__RuleLine Include="# Written by the build from __P__RulesError%2C __P__RulesWarn and __P__RulesSkip.;is_global = true;global_level = 99" />
+      <___P__RuleLine Include="$([MSBuild]::Unescape($(___P__RuleSeverities)))" />
+      <EditorConfigFiles Include="$(___P__RulesFile)" />
+      <FileWrites Include="$(___P__RulesFile)" />
+    </ItemGroup>
+    <WriteLinesToFile Condition="'$(___P__RulesFile)'!=''" File="$(___P__RulesFile)" Lines="@(___P__RuleLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <Target Name="___P__AnalyzerChecks" BeforeTargets="___P__CheckProject">
+    <ItemGroup Condition="'$(___P__RulesNotRead)'!=''">
+      <___P__Error Include="__C__RULE005" Text="__CHECK__" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(___P__AnalyzersFor)'!=''">
       <___P__Error Include="__C__RULE002" Condition="'@(___P__UnknownAnalyzer)'!=''" Text="__CHECK__" />
       <___P__Error Include="__C__RULE003" Condition="'$(__P__AnalyzerRules)'!='chosen' AND '$(__P__AnalyzerRules)'!='all'" Text="__CHECK__" />
     </ItemGroup>
@@ -71,13 +98,14 @@
 
   <!-- A finding stays a warning under TreatWarningsAsErrors; what is an error on purpose stays one. Not in a design-time build:
        dotnet format takes a rule WarningsNotAsErrors names for one that is off, and fixes nothing. -->
-  <Target Name="___P__AnalyzersAreWarnings" BeforeTargets="CoreCompile" DependsOnTargets="___P__ReadRuleFiles" Condition="'@(___P__Analyzer)'!='' AND '$(DesignTimeBuild)'!='true'">
+  <Target Name="___P__AnalyzersAreWarnings" BeforeTargets="CoreCompile" DependsOnTargets="___P__ReadRuleFiles" Condition="('@(___P__Analyzer)'!='' OR '$(___P__Rules)'!='') AND '$(DesignTimeBuild)'!='true'">
     <ItemGroup>
       <___P__AnalyzerRuleList Include="@(___P__Analyzer->HasMetadata('Rules'))" />
       <___P__AnalyzerRuleList Ids="$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('%(Rules)')), '(?s).*?dotnet_diagnostic\.(\w+)\.severity|.+', '$1;'))" />
       <___P__BannedList Include="@(AdditionalFiles)" Condition="$([System.String]::Copy('%(Filename)').StartsWith('BannedSymbols')) AND '%(Extension)'=='.txt'" />
       <___P__AnalyzerWithoutList Include="@(___P__Analyzer->WithMetadataValue('Identity', 'BannedApi'))" Condition="'@(___P__BannedList)'==''" />
       <___P__AnalyzerWarning Include="$([MSBuild]::Unescape('%(___P__AnalyzerRuleList.Ids)'))" Exclude="@(___P__RuleAsError)" />
+      <___P__AnalyzerWarning Include="$([MSBuild]::Unescape($([System.Text.RegularExpressions.Regex]::Replace($(___P__Rules), '(?i);\w+=(?!warning;)\w+|=warning', ''))))" Exclude="@(___P__RuleAsError)" />
     </ItemGroup>
     <PropertyGroup>
       <WarningsNotAsErrors>$(WarningsNotAsErrors);@(___P__AnalyzerWarning)</WarningsNotAsErrors>

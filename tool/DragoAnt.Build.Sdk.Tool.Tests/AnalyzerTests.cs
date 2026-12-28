@@ -120,8 +120,8 @@ public sealed class AnalyzerTests : IDisposable
     [InlineData(1, 1, 3, "company/chapters/shop.globalconfig: its global_level 1 does not win over company/init.globalconfig; write 'global_level = 2'")]
     [InlineData(1, 3, 3, "company/teams/payments.globalconfig: its global_level 3 does not win over company/chapters/shop.globalconfig; write 'global_level = 4'")]
     [InlineData(1, 5, 3, "company/teams/payments.globalconfig: its global_level 3 does not win over company/chapters/shop.globalconfig; write 'global_level = 6'")]
-    [InlineData(1, 2, 100, "company/teams/payments.globalconfig: its global_level 100 is not between 0 and 99")]
-    [InlineData(-100, 2, 3, "company/init.globalconfig: its global_level -100 is not between 0 and 99")]
+    [InlineData(1, 2, 100, "company/teams/payments.globalconfig: its global_level 100 is not between 0 and 98")]
+    [InlineData(-100, 2, 3, "company/init.globalconfig: its global_level -100 is not between 0 and 98")]
     public void Generate_refuses_a_level_that_does_not_win_over_the_one_above_it(int company, int chapter, int team, string reason)
     {
         var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("init.globalconfig", Rules(company)), ("chapters/shop.props", Level(null, "shop.globalconfig")), ("chapters/shop.globalconfig", Rules(chapter)),
@@ -141,7 +141,7 @@ public sealed class AnalyzerTests : IDisposable
         var unread = Of("unread", ("chapters/a.props", "<Project />\n"), ("chapters/a.globalconfig", Rules(10)));
         Assert.Contains("company/chapters/a.globalconfig: no file of company/ includes it, so no build reads it; add <GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory)a.globalconfig\" /> to company/chapters/a.props", unread.Error);
         Assert.Contains("company/chapters/a.props: includes b.globalconfig, and there is no such file", Of("missing", ("chapters/a.props", Level(null, "b.globalconfig"))).Error);
-        Assert.Contains("company/teams/a.targets: includes b.globalconfig too late: the compiler's targets have read the list before a .targets file of company/; move the line to a .props file", Of("late", ("teams/a.targets", Level(null, "b.globalconfig")), ("teams/b.globalconfig", Rules(10))).Error);
+        Assert.Contains("company/teams/a.targets: includes b.globalconfig too late: the compiler's targets have read the list before a .targets or analyzers file of company/; move the line to the .props file of the level", Of("late", ("teams/a.targets", Level(null, "b.globalconfig")), ("teams/b.globalconfig", Rules(10))).Error);
         Assert.Equal((1, 1, 1), (two.Code, unread.Code, Of("again", ("chapters/a.props", Level(null, "b.globalconfig"))).Code));
         // Teams that never meet may share a level.
         Assert.Equal(0, Of("apart", ("teams/payments.globalconfig", Rules(30)), ("teams/web.globalconfig", Rules(30))).Code);

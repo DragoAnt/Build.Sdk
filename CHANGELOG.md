@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [tool 1.0.0] - 2026-12-28
+
+The first release of `DragoAnt.Build.Sdk.Tool` with a version of its own: the command `da-sdk`, for a company's own copy of the SDK.
+
+- `generate` writes the copy into `Sdk/` from one `sdk.yml` and the folder `company/`, with its reference pages; `--check` fails when it is not what they give.
+- `test` is the copy's whole CI: the package as a repository receives it, every check, and the company's values, teams and lists.
+- `update` pins a newer content and generates; `pack` packs the copy.
+- `migrate` moves a git repository to an SDK as one `migration.yml` says.
+- It reads every content from 11.0 on ([The tool and the content](./docs/how-tos/generate-sdk.md#the-tool-and-the-content)).
+
+## [11.0.0] - 2026-12-28
+
 ### Breaking changes
 
 - **A copy is generated into `Sdk/`, the same folder as in its package.** The key `generated-folder` is gone; delete `gen/` (or your folder) and the lock, and generate. Every file there says that it is generated.
@@ -69,6 +81,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **A chapter has a rule file too**, which its `.props` includes. `da-sdk generate` refuses a rule file that does not win over the level above it, two of one repository on the same `global_level` (the compiler drops both), a number outside `0` to `99`, and a file no build reads. The numbers in the docs are now `10` for the company and `40` for a team.
 - **Analyzer packages by name.** The optional module `Analyzers`: `DASDK_Analyzers` is a list any level adds to, of `Threading`, `BannedApi`, `Meziantou`, `Roslynator`, `StyleCop`, `NSubstitute` and `IDisposable`; nothing is referenced until one is named. A named analyzer reports the rules the rule files choose, and with `DASDK_AnalyzerRules=all` its own, as warnings. `DASDK_Analyzer` items add a company's own packages, for production or test projects, or for projects that reference a package. `BannedSymbols.init.txt` and `BannedSymbols.<team>.txt` in `company/` are the lists of `BannedApi` ([Analyzers](./docs/how-tos/analyzers.md#analyzer-packages)).
 - **Rules for test projects**: a `<level>.tests.globalconfig` beside the `.globalconfig` of the company, a chapter or a team, for test projects and their helper libraries alone.
+- **Rules by level.** `company/analyzers.init.props`, `chapters/analyzers.<chapter>.props` and `teams/analyzers.<team>.props` list rule ids in `DASDK_RulesError`, `DASDK_RulesWarn` and `DASDK_RulesSkip`, as a repository and a project can. The last level that names a rule wins ([Rules](./docs/how-tos/analyzers.md#rules)). A chapter says its name in `DASDK_Chapter`; `DASDKRULE005` stops an entry that is no rule id. A rule file's `global_level` ends at `98` now.
 - `DASDKRULE004`: an `.editorconfig` of the repository overrules a rule a level sets.
 - The optional module `Parity` (`DASDK_Module_Parity=true`): a build compares the package versions a repository declares itself with the ones its sources, `DASDK_ParitySource` items, ask for, and reports an older or newer one (`DASDKPAR001`) and two sources that disagree (`DASDKPAR002`). Microsoft's packages are a source from the start, for a stale `PackageVersion` that no project references ([Package parity](./docs/reference/parity.md)).
 - `DASDKDUP001` names the file of the repository and the file of the SDK that give a package a version, one warning per pair. A `PackageVersion` is the SDK's when a file of the SDK defines it; the `ControlledBy` metadata is gone.

@@ -199,11 +199,20 @@ silence = none
 severity = warning
 family = Rules
 title = An `.editorconfig` overrules a rule of the SDK
-when = an `.editorconfig` of the repository has a `dotnet_diagnostic.<id>.severity` for a rule that a rule file of the company, a chapter or the team sets: the `.editorconfig` wins over every rule file, of this and every later version of the SDK
+when = an `.editorconfig` of the repository has a `dotnet_diagnostic.<id>.severity` for a rule that a level sets: the `.editorconfig` wins over all levels of this and every later version of the SDK
 text = %(___P__Overruling.EditorConfigFile) sets a rule the SDK sets, and wins over it: %(___P__Overruling.Lines).
 fix = delete these lines, and silence what this repository is not ready for in Directory.Build.props: <NoWarn>%24(NoWarn);CA1305</NoWarn>
-or = change the rule in the rule file of the team or the company, for every repository
+or = change the rule in the file of the team or the company, for every repository
 silence = nowarn
+
+[RULE005]
+severity = error
+family = Analyzers
+title = A list of rules has an entry that is no rule id
+when = an entry of `__P__RulesError`, `__P__RulesWarn` or `__P__RulesSkip` is more than a rule id, such as `CA1305=error`
+text = the lists of rules have $(___P__RulesNotRead), which is no rule id.
+fix = write the ids alone, and the severity is the list's name: <__P__RulesWarn>%24(__P__RulesWarn);CA1305;CA2016</__P__RulesWarn>
+silence = none
 
 [DUP001]
 severity = warning

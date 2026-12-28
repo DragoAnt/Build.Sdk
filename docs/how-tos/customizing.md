@@ -22,6 +22,7 @@ A company SDK, a [generated copy](./generate-sdk.md), carries its defaults in `c
 | `company/init.props` | in every repository, before the SDK's props | the company's values: owner, licence, version strategy, warnings, `NoWarn`, banned packages. It names at least `ManufacturerName` |
 | `company/init.targets` | in every repository, before the SDK's targets | what needs the csproj: checks, properties that follow from it |
 | `company/implicit-packages/<family>.targets` | in every repository, after `init.targets` | the ids and the version property of one [package family](../reference/implicit-packages.md#a-family-of-your-own) |
+| `company/analyzers.init.props`, `chapters/analyzers.<chapter>.props`, `teams/analyzers.<team>.props` | after the csproj, company first, the last one wins | [analyzers and rules](./analyzers.md#rules) |
 | `company/init.globalconfig`, `init.tests.globalconfig` | in every C# project, in every test project | [rule severities](./analyzers.md#rule-files) |
 | `company/teams/<team>.props`, `.targets`, `.globalconfig`, `.tests.globalconfig` | the same, in a repository of that team | the team's values |
 | `company/package.icon.png` | | the icon of the SDK package, and the default one of the packages built on it |
@@ -111,14 +112,18 @@ A package of the team has the tags `team:payments` and `shop`.
 
 ### Rule severities
 
-A `.globalconfig` file sets the severity of compiler and analyzer rules, one per level, each with a fixed `global_level`: `10` for the company, `40` for a team, `20` and `30` for what is between them. A `<level>.tests.globalconfig` beside it is for test projects alone. An `.editorconfig` of the repository wins over all, and the build warns when it sets a rule of a level. The numbers, Microsoft's rules and the analyzer packages: [Analyzers and rule severities](./analyzers.md).
+Which code rules warn, stop the build or are off is in a file of its own per level, `analyzers.<name>.props`, and the last level that names a rule wins: [Analyzers and rule severities](./analyzers.md#rules).
 
-```ini
-# company/teams/payments.globalconfig
-is_global = true
-global_level = 40
-dotnet_diagnostic.CA1305.severity = error
+```xml
+<!-- company/teams/analyzers.payments.props -->
+<Project>
+  <PropertyGroup>
+    <DASDK_RulesError>$(DASDK_RulesError);CA1305</DASDK_RulesError>
+  </PropertyGroup>
+</Project>
 ```
+
+A chapter says its name in its own file, `<DASDK_Chapter Condition="'$(DASDK_Chapter)'==''">shop.checkout</DASDK_Chapter>`, and the SDK finds its analyzers file by it.
 
 ## The owner layer
 

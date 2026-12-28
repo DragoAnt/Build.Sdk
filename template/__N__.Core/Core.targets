@@ -125,9 +125,9 @@
   </Target>
 
   <!-- __C__RULE004: an .editorconfig the compiler gets sets a rule that a rule file of company/ sets. -->
-  <Target Name="___P__CheckEditorConfig" BeforeTargets="CoreCompile" DependsOnTargets="___P__ReadRuleFiles" Condition="'@(GlobalAnalyzerConfigFiles)'!='' AND '$(DesignTimeBuild)'!='true'">
+  <Target Name="___P__CheckEditorConfig" BeforeTargets="CoreCompile" DependsOnTargets="___P__ReadRuleFiles" Condition="'@(GlobalAnalyzerConfigFiles)$(___P__Rules)'!='' AND '$(DesignTimeBuild)'!='true'">
     <ItemGroup>
-      <___P__LevelRules Include="@(___P__RuleFile->'%(Rules)')" Condition="$([System.String]::Copy('%(Identity)').StartsWith('$(___P__CompanyDirectory)', StringComparison.OrdinalIgnoreCase))" />
+      <___P__LevelRules Include="@(___P__RuleFile->'%(Rules)')" Condition="$([System.String]::Copy('%(Identity)').StartsWith('$(___P__CompanyDirectory)', StringComparison.OrdinalIgnoreCase)) OR '%(Filename)%(Extension)'=='$(MSBuildProjectName).rules.globalconfig'" />
     </ItemGroup>
     <PropertyGroup>
       <___P__LevelRules>@(___P__LevelRules, '')</___P__LevelRules>

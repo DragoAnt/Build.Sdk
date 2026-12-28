@@ -206,7 +206,7 @@ public sealed class AnalyzerPackageTests : IDisposable
             var rules = Regex.Matches(File.ReadAllText(Path.Combine(Res, name + ".chosen.globalconfig")), @"dotnet_diagnostic\.(\w+)\.severity = none").Select(m => m.Groups[1].Value).ToList();
             Assert.True(rules.Count > 0 && rules.Distinct().Count() == rules.Count, name);
         }
-        Assert.Equal(14, Directory.GetFiles(Res).Length);
+        Assert.Equal(14, Directory.GetFiles(Res, "*.globalconfig").Length);
     }
 
     /// <summary>The analyzer comes to App.Tests from App.Dal, as its package does with PrivateAssets=none.</summary>
