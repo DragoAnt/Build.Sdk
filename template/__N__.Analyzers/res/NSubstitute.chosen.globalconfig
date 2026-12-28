@@ -1,0 +1,32 @@
+# NSubstitute.Analyzers.CSharp 1.0.17, written by tools/analyzer-rules.sh. Above the package's own files (-100), below every file of a company (0 to 99).
+# Every rule of the package: a rule file of a level switches one on.
+is_global = true
+global_level = -1
+
+dotnet_diagnostic.NS1000.severity = none
+dotnet_diagnostic.NS1001.severity = none
+dotnet_diagnostic.NS1002.severity = none
+dotnet_diagnostic.NS1003.severity = none
+dotnet_diagnostic.NS1004.severity = none
+dotnet_diagnostic.NS1005.severity = none
+dotnet_diagnostic.NS2000.severity = none
+dotnet_diagnostic.NS2001.severity = none
+dotnet_diagnostic.NS2002.severity = none
+dotnet_diagnostic.NS2003.severity = none
+dotnet_diagnostic.NS2004.severity = none
+dotnet_diagnostic.NS2005.severity = none
+dotnet_diagnostic.NS2006.severity = none
+dotnet_diagnostic.NS2007.severity = none
+dotnet_diagnostic.NS3000.severity = none
+dotnet_diagnostic.NS3001.severity = none
+dotnet_diagnostic.NS3002.severity = none
+dotnet_diagnostic.NS3003.severity = none
+dotnet_diagnostic.NS3004.severity = none
+dotnet_diagnostic.NS3005.severity = none
+dotnet_diagnostic.NS3006.severity = none
+dotnet_diagnostic.NS4000.severity = none
+dotnet_diagnostic.NS5000.severity = none
+dotnet_diagnostic.NS5001.severity = none
+dotnet_diagnostic.NS5002.severity = none
+dotnet_diagnostic.NS5003.severity = none
+dotnet_diagnostic.NS5004.severity = none

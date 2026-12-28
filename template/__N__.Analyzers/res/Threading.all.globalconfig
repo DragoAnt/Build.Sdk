@@ -1,0 +1,9 @@
+# Microsoft.VisualStudio.Threading.Analyzers 18.13.4, written by tools/analyzer-rules.sh. Above the package's own files (-100), below every file of a company (0 to 99).
+# The rules the package has as errors: a warning, so a look at the package breaks no build.
+is_global = true
+global_level = -1
+
+dotnet_diagnostic.VSTHRD004.severity = warning
+dotnet_diagnostic.VSTHRD011.severity = warning
+dotnet_diagnostic.VSTHRD107.severity = warning
+dotnet_diagnostic.VSTHRD109.severity = warning
