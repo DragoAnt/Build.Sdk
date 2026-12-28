@@ -18,7 +18,7 @@ dotnet tool run da-sdk pack sdk.yml 1.0.0
 | Command | Does |
 | --- | --- |
 | `da-sdk generate <config>` | writes `Sdk/`, its [reference pages](#the-reference-pages) included, and the lock beside the configuration, and lists the files that changed |
-| `da-sdk generate <config> --check` | writes nothing: `0` when `Sdk/` is what this tool and configuration generate, `1` when a file or the lock differs |
+| `da-sdk generate <config> --check` | writes nothing: `0` when `Sdk/` is what this tool and configuration generate, `1` when a run would change a file or the lock differs, `3` when `Sdk/` has a file changed by hand or one the generator did not write |
 | `da-sdk generate <config> --force` | writes over the generated files that were changed by hand (otherwise exit `3`); a file the generator did not write stops the run with or without it |
 | `da-sdk update <config> [<version>]` | pins another content, the newest stable one unless you name a version, and generates ([Updating](#updating)) |
 | `da-sdk test <config> [--package <nupkg>]` | checks the copy and its package, your own tests included ([Testing a copy](#testing-a-copy)); `1` when a check fails |
@@ -27,7 +27,7 @@ dotnet tool run da-sdk pack sdk.yml 1.0.0
 
 `--kit <checkout>` takes the content of a checkout of the kit instead of the pinned package, for every command but `update`; it is for work on the kit itself.
 
-Exit codes of `generate`: `0` written or unchanged, `1` a configuration error, `2` a name it cannot rename or kit text left in the output, `3` `Sdk/` holds something a run would lose.
+Exit codes of `generate`: `0` written or unchanged, `1` a configuration error or a difference that `--check` found, `2` a name it cannot rename or kit text left in the output, `3` `Sdk/` holds something a run would lose.
 
 ## The repository of a copy
 
@@ -42,7 +42,7 @@ Sdk/                the generated package project: never edited by hand, and no 
   docs/             the reference pages for your docs site, not packed
 migration.yml       what a repository changes when it moves to your SDK
 tests/              your own test projects, if you have any
-.config/dotnet-tools.json  the tool, at its exact version
+dotnet-tools.json   the tool, at its exact version
 ```
 
 [`samples/CompanyCopy`](https://github.com/DragoAnt/MSBuildKit/blob/main/samples/CompanyCopy/sdk.yml) is a complete example; [Contents of a company repository](../reference/company-repository.md) adds the CI.
@@ -126,7 +126,7 @@ A module that is `on` runs in every repository. To ship one that a repository sw
 
 | | Package | Pinned in | Version |
 | --- | --- | --- | --- |
-| the tool | `DragoAnt.Build.Sdk.Tool` | `.config/dotnet-tools.json` | its own, from 1.0.0 on |
+| the tool | `DragoAnt.Build.Sdk.Tool` | `dotnet-tools.json` | its own, from 1.0.0 on |
 | the content: the modules, their checks and their docs | `DragoAnt.Build.Sdk` | `sdk.yml`, the key `sdk` | follows .NET: 11.0.x is made for the .NET 11 SDK |
 
 - **A new content seldom needs a new tool.** Each states the oldest tool that reads it, in its file `template/tool-version`; `1.0` means tool 1.0 or any later one. For people the same version is a tag of the package, `da-sdk-tool-1.0`.

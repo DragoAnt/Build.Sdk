@@ -4,7 +4,7 @@
 # in docs/reference/properties.md, every code it reports a section headed by the code id in
 # docs/reference/codes.md, every <Warning>/<Error> a HelpLink to that section, every name and code with
 # the kit's prefixes (template/kit-names) the docs and skills mention exists in the kit, no file spells a retired name
-# outside the history, every link resolves, every skill has a valid front matter, and every module of template/kit.modules is a folder that holds only
+# outside the history, every link resolves, every pinned version is the last release, every skill has a valid front matter, and every module of template/kit.modules is a folder that holds only
 # <name>.props, <name>.targets and res/ and is described on its doc page, and template/ spells no name but as a marker.
 # Usage: sh tools/docs-check.sh [--root DIR] [--list properties|items|codes|diagnostics|modules|features]
 set -eu
@@ -231,6 +231,14 @@ for sp_f in .github/workflows/*.yml tools/*.sh tests/*.sh; do
            while IFS= read -r sp_l; do sdk_problem "$sp_f:${sp_l%%:*}: a multi-line run: block; put the shell in tools/ci.sh and call it"; done < "$work/runs" ;;
   esac
 done
+
+# The version the docs, the skills and the sample copy pin is the last released one of the changelog (0.0.0-... is a local build).
+pin_v=$(sed -n 's/^## \[\([0-9]*\.[0-9]*\.[0-9]*\)\].*/\1/p' CHANGELOG.md | sed -n '1,1p')
+{ cat "$work/docs.lst"; [ ! -f samples/CompanyCopy/sdk.yml ] || echo samples/CompanyCopy/sdk.yml; } | tr '\n' '\0' \
+  | xargs -0 grep -noE "\"$ns\.Sdk\": \"[0-9][^\"]*|Sdk=\"$ns\.Sdk\" Version=\"[0-9][^\"]*|^sdk: [0-9][^ ]*" /dev/null | tr -d '\r' > "$work/pins" || true
+while IFS= read -r pin_l; do
+  case "$pin_l" in *[\"\ ]"$pin_v"|*\"0.0.0-*) ;; *) sdk_problem "${pin_l%%:*}:$(printf '%s' "${pin_l#*:}" | cut -d: -f1): pins ${pin_l##*[\" ]}; the last release in CHANGELOG.md is $pin_v" ;; esac
+done < "$work/pins"
 
 # Agent skills (skills/<name>/SKILL.md): the front matter is `name`, the folder's own, and `description`, each on one line that
 # is plain YAML; and the text names the docs on the web, since the relative links end when the folder is installed alone.

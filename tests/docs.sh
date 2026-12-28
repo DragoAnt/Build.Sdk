@@ -29,6 +29,7 @@ printf 'Set `%sBranch` and `%sPKG001` as before (`%s` is the bare prefix).\n' "$
 printf '<Project>\n  <PropertyGroup>\n    <A Condition="\047$(%sBranch)\047 != \047\047">x</A>\n  </PropertyGroup>\n</Project>\n' "$retired_property_prefix" > "$dc_kit/retired.probe.targets"
 mkdir -p "$dc_bad/.github/workflows"
 printf 'jobs:\n  a:\n    steps:\n      - run: |\n          echo one\n' > "$dc_bad/.github/workflows/probe.yml"
+sed 's/"DragoAnt.Build.Sdk": "[^"]*"/"DragoAnt.Build.Sdk": "1.2.3"/' "$here/docs/quickstart.md" > "$dc_bad/docs/quickstart.md"
 printf 'x=$(printf a | grep -%s a)\ny=$(ls | %s -n 1)\n' q head > "$dc_bad/tools/probe.sh"
 dc_skill="$dc_bad/skills/dragoant-build-sdk/SKILL.md"
 sed 's/^name: .*/name: other/; s/^description: /&Broken: /; s#/tree/main/docs#/#' "$here/skills/dragoant-build-sdk/SKILL.md" > "$dc_skill"
@@ -45,7 +46,7 @@ for needle in "property DASDK_ReleasesUrl" "code DASDKVER004" "write the heading
     "probe.yml:4:|a multi-line run: block" "tools/probe.sh:1:|a pipe into grep -q or head" "tools/probe.sh:2:|a pipe into grep -q or head" \
     "skills/dragoant-build-sdk/SKILL.md:|the name of the folder" "skills/dragoant-build-sdk/SKILL.md:|is not plain YAML" \
     "skills/dragoant-build-sdk/SKILL.md:|does not name the docs on the web" "mentions DASDK_NoSkillProperty" "no-skill-page.md points at a missing file" \
-    "skills/empty/|a skill without a SKILL.md" "skills/plain/SKILL.md:|does not start with a front matter"; do
+    "docs/quickstart.md:|pins 1.2.3" "skills/empty/|a skill without a SKILL.md" "skills/plain/SKILL.md:|does not start with a front matter"; do
   where=${needle%%|*}; what=${needle#*|}
   grep -F "$where" "$out/docs-check-broken.log" | grep -F "$what" > /dev/null && pass "docs: the check reports '$needle'" || bad "docs: the check missed '$needle' (see $out/docs-check-broken.log)"
 done

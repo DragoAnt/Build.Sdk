@@ -13,7 +13,7 @@ All of them, for one library with its tests. For a single project, leave the `te
 ```json
 {
   "sdk": { "version": "11.0.100", "rollForward": "latestFeature" },
-  "msbuild-sdks": { "DragoAnt.Build.Sdk": "11.0.0" },
+  "msbuild-sdks": { "DragoAnt.Build.Sdk": "11.0.1" },
   "test": { "runner": "Microsoft.Testing.Platform" }
 }
 ```
