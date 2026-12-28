@@ -290,6 +290,7 @@ Every package, assembly and dependency between your projects gets that version. 
 | `DASDK_Module_Locals` | `true` | secrets and source files that stay on your machine |
 | `DASDK_Module_Packaging` | `true` | readme, icon, symbols, release notes, package validation, NuGet audit |
 | `DASDK_Module_Testing` | `true` | a project named `*.Tests` is an xUnit v3 test project with its packages; off, a test project brings its own |
+| `DASDK_Module_Analyzers` | `true` | [analyzer packages by name](./analyzers.md#analyzer-packages); none comes until `DASDK_Analyzers` names one |
 | `DASDK_Module_Roslyn` | `false` | analyzers, code fixes, source generators |
 | `DASDK_Module_EF` | `false` | Entity Framework migration scripts |
 | `DASDK_Module_Parity` | `false` | compares your own package versions with the ones your platform packages and Microsoft's ask for |

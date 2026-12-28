@@ -37,8 +37,10 @@ public sealed class TestCommandTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(Path.GetDirectoryName(c)!, "dist")));
 
         File.WriteAllText(Path.Combine(tests, "Program.cs"), "System.Console.WriteLine(\"the reason\");\nreturn 1;\n");
+        // Newer than the build before on every file system, or that build counts as up to date.
+        File.SetLastWriteTimeUtc(Path.Combine(tests, "Program.cs"), DateTime.UtcNow.AddSeconds(5));
         var bad = TestKit.DaSdk("test", c);
-        Assert.Equal(1, bad.Code);
+        Assert.True(bad.Code == 1, bad.All);
         Assert.Contains("FAIL: tests/Own/Own.csproj passes\n      the reason", bad.Output.Replace("\r\n", "\n"));
         Assert.Contains("1 check(s) failed", bad.Output);
     }
