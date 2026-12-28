@@ -22,8 +22,8 @@ A company SDK, a [generated copy](./generate-sdk.md), carries its defaults in `c
 | `company/init.props` | in every repository, before the SDK's props | the company's values: owner, licence, version strategy, warnings, `NoWarn`, banned packages. It names at least `ManufacturerName` |
 | `company/init.targets` | in every repository, before the SDK's targets | what needs the csproj: checks, properties that follow from it |
 | `company/implicit-packages/<family>.targets` | in every repository, after `init.targets` | the ids and the version property of one [package family](../reference/implicit-packages.md#a-family-of-your-own) |
-| `company/init.globalconfig` | in every C# project | [rule severities](./analyzers.md#rule-files) |
-| `company/teams/<team>.props`, `.targets`, `.globalconfig` | the same three, in a repository of that team | the team's values |
+| `company/init.globalconfig`, `init.tests.globalconfig` | in every C# project, in every test project | [rule severities](./analyzers.md#rule-files) |
+| `company/teams/<team>.props`, `.targets`, `.globalconfig`, `.tests.globalconfig` | the same, in a repository of that team | the team's values |
 | `company/package.icon.png` | | the icon of the SDK package, and the default one of the packages built on it |
 | `company/folder-readme.md` | | the text of `<local-folder>/README.md` instead of the kit's; `da-sdk generate` writes the finished text into `Sdk/`, with `{docs-url}`, `{package}` and `{folder}` filled in from `sdk.yml` (without a docs site, no line that names `{docs-url}`), and a build only copies it |
 
@@ -111,7 +111,7 @@ A package of the team has the tags `team:payments` and `shop`.
 
 ### Rule severities
 
-A `.globalconfig` file sets the severity of compiler and analyzer rules, one per level, each with a fixed `global_level`: `10` for the company, `40` for a team, `20` and `30` for what is between them. An `.editorconfig` of the repository wins over all. The numbers, Microsoft's rules and an analyzer package of a level: [Analyzers and rule severities](./analyzers.md).
+A `.globalconfig` file sets the severity of compiler and analyzer rules, one per level, each with a fixed `global_level`: `10` for the company, `40` for a team, `20` and `30` for what is between them. A `<level>.tests.globalconfig` beside it is for test projects alone. An `.editorconfig` of the repository wins over all, and the build warns when it sets a rule of a level. The numbers, Microsoft's rules and the analyzer packages: [Analyzers and rule severities](./analyzers.md).
 
 ```ini
 # company/teams/payments.globalconfig
