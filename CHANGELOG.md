@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 - Two [agent skills](./README.md#agent-skills) in `skills/`: `dragoant-build-sdk` for a repository that uses the SDK, `dragoant-build-sdk-company` for a company's own copy.
+- The EF scripts use a `dotnet-tools.json` at the repository root, where `dotnet new tool-manifest` of the .NET SDK 10 and 11 writes it. Before, they looked in `.config/` alone and tried to create a manifest on every run.
 
 ## [11.0.1] - 2026-12-28
 

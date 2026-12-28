@@ -4,7 +4,7 @@
     "rollForward": "latestFeature"
   },
   "msbuild-sdks": {
-    "DragoAnt.Build.Sdk": "11.0.0"
+    "DragoAnt.Build.Sdk": "11.0.1"
   },
   "test": {
     "runner": "Microsoft.Testing.Platform"

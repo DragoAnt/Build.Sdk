@@ -232,9 +232,9 @@ for sp_f in .github/workflows/*.yml tools/*.sh tests/*.sh; do
   esac
 done
 
-# The version the docs, the skills and the sample copy pin is the last released one of the changelog (0.0.0-... is a local build).
+# The version the docs, the skills, the samples and the fixture of a full copy pin is the last released one of the changelog (0.0.0-... is a local build).
 pin_v=$(sed -n 's/^## \[\([0-9]*\.[0-9]*\.[0-9]*\)\].*/\1/p' CHANGELOG.md | sed -n '1,1p')
-{ cat "$work/docs.lst"; [ ! -f samples/CompanyCopy/sdk.yml ] || echo samples/CompanyCopy/sdk.yml; } | tr '\n' '\0' \
+{ cat "$work/docs.lst"; for pin_f in samples/CompanyCopy/sdk.yml samples/MinimalLibrary/global.json tests/fixtures/LargeCopy/sdk.yml; do [ ! -f "$pin_f" ] || echo "$pin_f"; done; } | tr '\n' '\0' \
   | xargs -0 grep -noE "\"$ns\.Sdk\": \"[0-9][^\"]*|Sdk=\"$ns\.Sdk\" Version=\"[0-9][^\"]*|^sdk: [0-9][^ ]*" /dev/null | tr -d '\r' > "$work/pins" || true
 while IFS= read -r pin_l; do
   case "$pin_l" in *[\"\ ]"$pin_v"|*\"0.0.0-*) ;; *) sdk_problem "${pin_l%%:*}:$(printf '%s' "${pin_l#*:}" | cut -d: -f1): pins ${pin_l##*[\" ]}; the last release in CHANGELOG.md is $pin_v" ;; esac

@@ -17,10 +17,11 @@ The values the SDK does not let a repository override, and why:
 
 | Value | Why | Instead |
 | --- | --- | --- |
-| `VersionPrefix` and the templates under `DevEnv` (a developer machine: `9999.0.0`) and `DateBased` (the date) | the strategy is the value | `DASDK_IsDevEnv=False` builds a CI version locally; another `DASDK_VersionStrategy` |
-| `DASDK_VersionStrategy` on a developer machine (`DevEnv`) | a local build never produces a release version | `DASDK_IsDevEnv=False` |
+| The `VersionPrefix` of `Directory.Version.props`, on a developer machine (`9999.0.0`) and under `DateBased` (the date) | the strategy is the value | `VersionPrefix` above the import or in the project wins, with [`DASDKOVR001`](./reference/codes.md#dasdkovr001) or [`DASDKOVR004`](./reference/codes.md#dasdkovr004). `DASDK_IsDevEnv=False` builds a CI version locally |
+| The version templates above the import, on a developer machine | a local build is `9999.0.0` | a template in the project wins; `DASDK_IsDevEnv=False` |
+| `DASDK_VersionStrategy` on a developer machine, but for `Manual` | a local build never produces a release version | `DASDK_IsDevEnv=False` |
 | `IsPackable` of a Roslyn component when an owner's default set it (the analyzer packs) | a component is a package; a default does not decide that | set `IsPackable` in `Directory.Build.props` above the import, or in the project |
-| `IsPackable` and `GeneratePackageOnBuild` of a test project (`False`), and of a Roslyn code-fix project (`false`) | a test assembly is never published; a code fix ships inside its analyzer's package | pack a library the tests share instead |
+| A repository-wide `IsPackable` for a test project or a Roslyn code-fix project | a test assembly is not published; a code fix ships inside its analyzer's package | pack a library the tests share instead. `IsPackable` in the project itself wins, with [`DASDKOVR002`](./reference/codes.md#dasdkovr002) or [`DASDKOVR003`](./reference/codes.md#dasdkovr003) |
 | `TargetFramework` of a Roslyn component (`netstandard2.0`) | the compiler loads only `netstandard2.0` components | none |
 | `TargetFramework` of a library, and what follows it: `IsNET*`, `TargetFrameworkVersionMajor` | the project file sets `TargetFramework` after `Directory.Build.props`; the constants follow it | set `TargetFramework` in the project file |
 | The snapshots `DASDK_TargetFramework_Shared`, `DASDK_TargetFrameworks_Shared`, `DASDK_TargetFramework_Proj`, `DASDK_TargetFrameworks_Proj`, `DASDK_TreatWarningsAsErrors_Shared`, `DASDK_DeclaredVersionPrefix` and `DASDK_IsReleaseTagValid` | they record your files or the result of a check | change the file or the value they record |
