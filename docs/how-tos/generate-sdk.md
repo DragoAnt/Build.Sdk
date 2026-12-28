@@ -9,7 +9,7 @@ Some organisations cannot build on a third-party SDK package: every package thei
 ```sh
 cd contoso-build-sdk
 dotnet new tool-manifest
-dotnet tool install --local DragoAnt.Build.Sdk.Tool --version 1.0.0
+dotnet tool install --local DragoAnt.Build.Sdk.Tool --version 1.1.0
 dotnet tool run da-sdk generate sdk.yml
 dotnet tool run da-sdk test sdk.yml
 dotnet tool run da-sdk pack sdk.yml 1.0.0

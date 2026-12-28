@@ -17,11 +17,17 @@
     <___P__OwnMicrosoftRules>$(__P__MicrosoftRules)</___P__OwnMicrosoftRules>
     <__P__MicrosoftRules></__P__MicrosoftRules>
     <!--#endif -->
-    <___P__ChapterAnalyzers Condition="'$(__P__Chapter)'!=''">$(MSBuildThisFileDirectory)../../../company/chapters/analyzers.$(__P__Chapter.Split('.')[0]).props</___P__ChapterAnalyzers>
-    <___P__PartAnalyzers Condition="$(__P__Chapter.Contains('.'))">$(MSBuildThisFileDirectory)../../../company/chapters/analyzers.$(__P__Chapter).props</___P__PartAnalyzers>
-    <___P__TeamAnalyzers Condition="'$(___P__LoadedTeam)'!=''">$(MSBuildThisFileDirectory)../../../company/teams/analyzers.$(___P__LoadedTeam.ToLowerInvariant()).props</___P__TeamAnalyzers>
+    <___P__CompanyAnalyzers>$(MSBuildThisFileDirectory)../../../company/init.analyzers.props</___P__CompanyAnalyzers>
+    <___P__ChapterAnalyzers Condition="'$(__P__Chapter)'!=''">$(MSBuildThisFileDirectory)../../../company/chapters/$(__P__Chapter.Split('.')[0]).analyzers.props</___P__ChapterAnalyzers>
+    <___P__PartAnalyzers Condition="$(__P__Chapter.Contains('.'))">$(MSBuildThisFileDirectory)../../../company/chapters/$(__P__Chapter).analyzers.props</___P__PartAnalyzers>
+    <___P__TeamAnalyzers Condition="'$(___P__LoadedTeam)'!=''">$(MSBuildThisFileDirectory)../../../company/teams/$(___P__LoadedTeam.ToLowerInvariant()).analyzers.props</___P__TeamAnalyzers>
+    <!-- Deprecated: analyzers.<name>.props, the names of 11.0, where a level has no file of the new name. -->
+    <___P__CompanyAnalyzers Condition="!Exists('$(___P__CompanyAnalyzers)')">$(MSBuildThisFileDirectory)../../../company/analyzers.init.props</___P__CompanyAnalyzers>
+    <___P__ChapterAnalyzers Condition="'$(___P__ChapterAnalyzers)'!='' AND !Exists('$(___P__ChapterAnalyzers)')">$(MSBuildThisFileDirectory)../../../company/chapters/analyzers.$(__P__Chapter.Split('.')[0]).props</___P__ChapterAnalyzers>
+    <___P__PartAnalyzers Condition="'$(___P__PartAnalyzers)'!='' AND !Exists('$(___P__PartAnalyzers)')">$(MSBuildThisFileDirectory)../../../company/chapters/analyzers.$(__P__Chapter).props</___P__PartAnalyzers>
+    <___P__TeamAnalyzers Condition="'$(___P__TeamAnalyzers)'!='' AND !Exists('$(___P__TeamAnalyzers)')">$(MSBuildThisFileDirectory)../../../company/teams/analyzers.$(___P__LoadedTeam.ToLowerInvariant()).props</___P__TeamAnalyzers>
   </PropertyGroup>
-  <Import Project="$(MSBuildThisFileDirectory)../../../company/analyzers.init.props" Condition="Exists('$(MSBuildThisFileDirectory)../../../company/analyzers.init.props')" />
+  <Import Project="$(___P__CompanyAnalyzers)" Condition="Exists('$(___P__CompanyAnalyzers)')" />
   <PropertyGroup>
     <__P__Rules>$(__P__Rules);$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesError), '[^;\s]+', '$0=error'));$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesWarn), '[^;\s]+', '$0=warning'));$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesSkip), '[^;\s]+', '$0=none'))</__P__Rules>
     <__P__RulesError></__P__RulesError>

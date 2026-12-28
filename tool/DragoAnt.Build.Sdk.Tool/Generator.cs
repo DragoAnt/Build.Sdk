@@ -59,7 +59,7 @@ internal static class Generator
             TemplateRunner.Instantiate(kit, config, selection, stage);
             Layout.NormalizeLineEnds(stage);
             foreach (var file in MsBuildFilePaths(stage)) Rewrite(file, DropComments);
-            var replaced = OwnChecks.Apply(kit, config, stage);
+            List<string> notes = [.. OwnChecks.Apply(kit, config, stage), .. CustomFiles.OldNames(config, stage)];
             Checks.Fill(kit.Checks, kit, config, selection, stage);
             Write(config, selection, stage);
             WritePackage(kit, config, selection, stage);
@@ -83,7 +83,7 @@ internal static class Generator
             var lockText = fresh.Text(config.File);
             var lockName = Path.GetFileName(LockFile.PathOf(config.File));
             var stale = locked?.Text(config.File) != lockText;
-            if (!o.Check) foreach (var line in replaced) output.WriteLine(line);
+            if (!o.Check) foreach (var line in notes) output.WriteLine(line);
             foreach (var (kind, path) in changes) output.WriteLine($"  {kind,-8} {folder}/{path}");
             if (o.Check && (changes.Count > 0 || stale))
             {
@@ -195,7 +195,7 @@ internal static class Generator
         if (config.HelpUrl.Length == 0)
             foreach (var file in files) Rewrite(file, t => Regex.Replace(t, @" HelpLink=""[^""]*""", ""));
 
-        CustomFiles.Check(config, inventory);
+        CustomFiles.Check(config, inventory, stage);
     }
 
     /// <summary>The first run for a company writes the file of its values, to fill in; it is the company's from then on.</summary>

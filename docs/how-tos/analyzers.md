@@ -80,7 +80,7 @@ A suggestion is for the IDE and is not in the build's output; `all` of `Roslynat
 Name the package and list the rules you want, in the analyzers file of the level:
 
 ```xml
-<!-- company/teams/analyzers.payments.props -->
+<!-- company/teams/payments.analyzers.props -->
 <Project>
   <PropertyGroup>
     <DASDK_Analyzers>$(DASDK_Analyzers);Meziantou;IDisposable</DASDK_Analyzers>
@@ -188,21 +188,22 @@ They also run a rule that `DASDK_MicrosoftRules` or an [analyzer package](#analy
 
 | Read | Level | File |
 | --- | --- | --- |
-| 1 | company | `company/analyzers.init.props` |
-| 2 | chapter | `company/chapters/analyzers.shop.props` |
-| 3 | part of a chapter | `company/chapters/analyzers.shop.checkout.props` |
-| 4 | team | `company/teams/analyzers.payments.props` |
+| 1 | company | `company/init.analyzers.props` |
+| 2 | chapter | `company/chapters/shop.analyzers.props` |
+| 3 | part of a chapter | `company/chapters/shop.checkout.analyzers.props` |
+| 4 | team | `company/teams/payments.analyzers.props` |
 | 5 | repository | `Directory.Build.props` |
 | 6 | project | the csproj |
 
 The company makes `CA1305` an error, and the team `payments` is not ready for it:
 
 ```xml
-<!-- company/teams/analyzers.payments.props -->
+<!-- company/teams/payments.analyzers.props -->
 <DASDK_RulesSkip>$(DASDK_RulesSkip);CA1305</DASDK_RulesSkip>
 ```
 
 - **The SDK reads these files by their names**, so none imports another, a file can be missing or an empty `<Project>`, and no line needs a condition. They are read after the csproj: what a project is, `$(IsTestsProject)` for one, can stand in a condition.
+- **The names of 11.0 are deprecated**: `analyzers.init.props` and `analyzers.<name>.props` are still read where a level has no file with the new name. The new names need the content 11.1.0 and the tool 1.1.0.
 - **A chapter says its name** in its own props file, `<DASDK_Chapter Condition="'$(DASDK_Chapter)'==''">shop.checkout</DASDK_Chapter>`; the part before the dot is the chapter above it.
 - **What counts in a project**: `dotnet build -getProperty:DASDK_Rules` prints `CA1305=none;MA0002=error`.
 - **One run**: `-p:DASDK_RulesWarn=CA1305` has the last word.
@@ -216,7 +217,7 @@ The compiler takes severities from files alone, so the build writes the lists in
 A condition on the line, in any level:
 
 ```xml
-<!-- company/analyzers.init.props: a test disposes nothing on purpose -->
+<!-- company/init.analyzers.props: a test disposes nothing on purpose -->
 <DASDK_RulesSkip Condition="'$(IsTestsProject)'=='True' OR '$(IsTestsLibProject)'=='True'">$(DASDK_RulesSkip);IDISP001</DASDK_RulesSkip>
 ```
 
@@ -358,10 +359,10 @@ Acme has the chapter `shop` with the teams `payments` and `web`:
 | File | Says |
 | --- | --- |
 | `init.targets` | the item `ShopRules` of its own package |
-| `analyzers.init.props` | `CA2016` is an error: every service has to stop when it is told to |
-| `chapters/analyzers.shop.props` | the analyzer `ShopRules`; `SHOP001` is an error |
-| `teams/analyzers.payments.props` | `DASDK_MicrosoftRules` is `recommended`, `CA1305` an error, `CA1848` skipped |
-| `teams/analyzers.web.props` | an empty `<Project>` |
+| `init.analyzers.props` | `CA2016` is an error: every service has to stop when it is told to |
+| `chapters/shop.analyzers.props` | the analyzer `ShopRules`; `SHOP001` is an error |
+| `teams/payments.analyzers.props` | `DASDK_MicrosoftRules` is `recommended`, `CA1305` an error, `CA1848` skipped |
+| `teams/web.analyzers.props` | an empty `<Project>` |
 
 | A repository of | `CA2016` | `SHOP001` | `CA1305` | the other recommended rules |
 | --- | --- | --- | --- | --- |

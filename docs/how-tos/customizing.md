@@ -22,7 +22,7 @@ A company SDK, a [generated copy](./generate-sdk.md), carries its defaults in `c
 | `company/init.props` | in every repository, before the SDK's props | the company's values: owner, licence, version strategy, warnings, `NoWarn`, banned packages. It names at least `ManufacturerName` |
 | `company/init.targets` | in every repository, before the SDK's targets | what needs the csproj: checks, properties that follow from it |
 | `company/implicit-packages/<family>.targets` | in every repository, after `init.targets` | the ids and the version property of one [package family](../reference/implicit-packages.md#a-family-of-your-own) |
-| `company/analyzers.init.props`, `chapters/analyzers.<chapter>.props`, `teams/analyzers.<team>.props` | after the csproj, company first, the last one wins | [analyzers and rules](./analyzers.md#rules) |
+| `company/init.analyzers.props`, `chapters/<chapter>.analyzers.props`, `teams/<team>.analyzers.props` | after the csproj, company first, the last one wins | [analyzers and rules](./analyzers.md#rules) |
 | `company/init.globalconfig`, `init.tests.globalconfig` | in every C# project, in every test project | [rule severities](./analyzers.md#rule-files) |
 | `company/teams/<team>.props`, `.targets`, `.globalconfig`, `.tests.globalconfig` | the same, in a repository of that team | the team's values |
 | `company/package.icon.png` | | the icon of the SDK package, and the default one of the packages built on it |
@@ -112,10 +112,10 @@ A package of the team has the tags `team:payments` and `shop`.
 
 ### Rule severities
 
-Which code rules warn, stop the build or are off is in a file of its own per level, `analyzers.<name>.props`, and the last level that names a rule wins: [Analyzers and rule severities](./analyzers.md#rules).
+Which code rules warn, stop the build or are off is in a file of its own per level, `<name>.analyzers.props`, and the last level that names a rule wins: [Analyzers and rule severities](./analyzers.md#rules).
 
 ```xml
-<!-- company/teams/analyzers.payments.props -->
+<!-- company/teams/payments.analyzers.props -->
 <Project>
   <PropertyGroup>
     <DASDK_RulesError>$(DASDK_RulesError);CA1305</DASDK_RulesError>

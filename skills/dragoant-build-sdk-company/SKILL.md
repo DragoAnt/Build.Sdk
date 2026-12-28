@@ -36,7 +36,7 @@ dotnet tool run da-sdk pack sdk.yml 1.0.0 # dist/Contoso.Build.Sdk.1.0.0.nupkg
 `sdk.yml`; the first five keys are required:
 
 ```yaml
-sdk: 11.0.1                 # the version of DragoAnt.Build.Sdk to generate from, exact
+sdk: 11.1.0                 # the version of DragoAnt.Build.Sdk to generate from, exact
 prefix: Contoso.Build       # the package is Contoso.Build.Sdk
 property-prefix: CTSDK_
 code-prefix: CTSDK
@@ -66,7 +66,7 @@ The SDK finds them by their names, all in lower case:
 | `init.targets` | checks and properties that need the csproj; imports your other `.targets` files |
 | `teams/<team>.props`, `.targets` | the values of one team. Its repositories set `<CTSDK_Team>payments</CTSDK_Team>` above the import |
 | `chapters/<chapter>.props` | a level above teams: the team's file imports it as its **last** line, and it sets `CTSDK_Chapter` |
-| `analyzers.init.props`, `chapters/analyzers.<chapter>.props`, `teams/analyzers.<team>.props` | analyzers and rules of each level; loaded by name, no import |
+| `init.analyzers.props`, `chapters/<chapter>.analyzers.props`, `teams/<team>.analyzers.props` | analyzers and rules of each level; loaded by name, no import. Before 11.1.0 the names were `analyzers.<name>.props`: rename them |
 | `implicit-packages/<family>.targets` | package ids that share one version property |
 
 How a line is written decides who wins:
@@ -86,7 +86,7 @@ How a line is written decides who wins:
 ```
 
 ```xml
-<!-- company/teams/analyzers.payments.props: needs the module Analyzers -->
+<!-- company/teams/payments.analyzers.props: needs the module Analyzers -->
 <Project>
   <PropertyGroup>
     <CTSDK_Analyzers>$(CTSDK_Analyzers);Meziantou</CTSDK_Analyzers>

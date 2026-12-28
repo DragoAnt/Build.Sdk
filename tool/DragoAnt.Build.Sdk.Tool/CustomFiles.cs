@@ -14,7 +14,7 @@ internal static class CustomFiles
             .Select(f => Config.Normal(Path.GetRelativePath(config.Directory, f))).Order(StringComparer.Ordinal).ToList();
 
     /// <summary>MSBuild lets a later file replace a target in silence, so a company file that defines one of the SDK's stops the run.</summary>
-    public static void Check(Config config, Inventory copy)
+    public static void Check(Config config, Inventory copy, string sdk)
     {
         var problems = new List<string>();
         foreach (var path in Files(config))
@@ -31,7 +31,7 @@ internal static class CustomFiles
         problems.AddRange(Families(config).Select(f => Path.GetFileName(f)).Where(f => !Regex.IsMatch(f, @"^[a-z0-9._-]+\.targets$")).Select(f => $"company/implicit-packages/{f}: name it <family>.targets, in lower case, with letters, digits and . _ - only"));
         problems.AddRange(LevelProblems(config));
         problems.AddRange(UnusedFiles(config));
-        problems.AddRange(AnalyzersProblems(config));
+        problems.AddRange(AnalyzersProblems(config, ReadsNewNames(sdk)));
         problems.AddRange(TwiceDefined(config).Distinct());
         if (config.Team.Length > 0 && !Teams(config).Contains(config.Team.ToLowerInvariant()))
             problems.Add($"team '{config.Team}': no file company/teams/{config.Team.ToLowerInvariant()}.props, .targets or .globalconfig; the teams: {(Teams(config) is { Count: > 0 } teams ? string.Join(", ", teams) : "none")}");
@@ -47,14 +47,14 @@ internal static class CustomFiles
         static IEnumerable<string> In(string dir, string at, params string[] names) => !Directory.Exists(dir) ? []
             : Directory.EnumerateFileSystemEntries(dir).Select(f => Path.GetFileName(f)).Where(f => !names.Contains(f) && names.Contains(f, StringComparer.OrdinalIgnoreCase)).Order(StringComparer.Ordinal)
                 .Select(f => $"{at}{f}: rename it to {f.ToLowerInvariant()}: the SDK looks for it in lower case, and Linux finds no other");
-        return In(config.Directory, "", "company").Concat(In(config.CompanyFolder, "company/", [.. Layout.HookFiles, CompanyAnalyzers, "init.globalconfig", "init.tests.globalconfig", "package.icon.png", "folder-readme.md", "teams", "implicit-packages"]));
+        return In(config.Directory, "", "company").Concat(In(config.CompanyFolder, "company/", [.. Layout.HookFiles, .. CompanyAnalyzers, "init.globalconfig", "init.tests.globalconfig", "package.icon.png", "folder-readme.md", "teams", "implicit-packages"]));
     }
 
     /// <summary>The MSBuild files right in company/ that no other company file names, by an Import (wildcards and properties in it included) or a property.</summary>
     static IEnumerable<string> UnusedFiles(Config config)
     {
         var texts = Files(config).ToDictionary(f => f, f => Inventory.StripComments(File.ReadAllText(config.FullPath(f))));
-        foreach (var file in texts.Keys.Where(f => f.Count(c => c == '/') == 1 && !Layout.HookFiles.Contains(Path.GetFileName(f)) && f != "company/" + CompanyAnalyzers))
+        foreach (var file in texts.Keys.Where(f => f.Count(c => c == '/') == 1 && !Layout.HookFiles.Contains(Path.GetFileName(f)) && !IsAnalyzers(f)))
         {
             var name = Path.GetFileName(file);
             bool Names(string text) => Regex.IsMatch(text, $@"(?<![A-Za-z0-9_.-]){Regex.Escape(name)}(?![A-Za-z0-9_.-])")
@@ -84,37 +84,47 @@ internal static class CustomFiles
     public static IReadOnlyList<string> Families(Config config) => Files(config).Where(f => f.StartsWith("company/implicit-packages/", StringComparison.Ordinal)).ToList();
 
     /// <summary>The files every repository loads, relative to company/: the hook files and the package families.</summary>
-    public static string[] Loaded(Config config) => [.. Layout.HookFiles, CompanyAnalyzers, .. Families(config).Select(f => f["company/".Length..])];
+    public static string[] Loaded(Config config) => [.. Layout.HookFiles, .. CompanyAnalyzers, .. Families(config).Select(f => f["company/".Length..])];
 
     /// <summary>What a repository of the team loads, relative to company/.</summary>
-    public static string[] OfTeam(string team) => [$"teams/{team}.props", $"teams/{team}.targets", $"teams/{Analyzers}{team}.props"];
+    public static string[] OfTeam(string team) => [$"teams/{team}.props", $"teams/{team}.targets", $"teams/{team}.analyzers.props", $"teams/analyzers.{team}.props"];
 
-    /// <summary>What a level says of analyzers: company/analyzers.init.props, and analyzers.&lt;name&gt;.props beside the file of a team or a chapter. The module Analyzers loads them.</summary>
-    const string Analyzers = "analyzers.", CompanyAnalyzers = "analyzers.init.props";
-    public static bool IsAnalyzers(string file) => Path.GetFileName(file).StartsWith(Analyzers, StringComparison.OrdinalIgnoreCase);
+    /// <summary>What a level says of analyzers: company/init.analyzers.props, and &lt;name&gt;.analyzers.props beside the file of a team or a chapter. The module Analyzers loads them.
+    /// The names of content 11.0, analyzers.&lt;name&gt;.props, are deprecated: a later content reads one where the new name is missing.</summary>
+    static readonly string[] CompanyAnalyzers = ["init.analyzers.props", "analyzers.init.props"];
+    static readonly Regex AnalyzersFile = new(@"^company/(?:(?:teams|chapters)/(?:(?<level>.+)\.analyzers|(?<old>analyzers)\.(?<level>.+))|(?<level>init)\.analyzers|(?<old>analyzers)\.(?<level>init))\.[^./]+$", RegexOptions.IgnoreCase);
+    public static bool IsAnalyzers(string file) => AnalyzersFile.IsMatch(file);
 
-    static IEnumerable<string> AnalyzersProblems(Config config)
+    static bool ReadsNewNames(string sdk) => Directory.EnumerateFiles(sdk, "Levels.targets", SearchOption.AllDirectories).Any(f => File.ReadAllText(f).Contains(CompanyAnalyzers[0], StringComparison.Ordinal));
+
+    /// <summary>A line per file with a deprecated name, when the copy reads the new one too.</summary>
+    public static IEnumerable<string> OldNames(Config config, string sdk) => !ReadsNewNames(sdk) ? [] : Files(config).Select(f => (File: f, Match: AnalyzersFile.Match(f))).Where(f => f.Match.Groups["old"].Success)
+        .Select(f => $"{f.File}: this name is deprecated, and the SDK still reads it; rename it to {f.Match.Groups["level"].Value}.analyzers.props");
+
+    static IEnumerable<string> AnalyzersProblems(Config config, bool newNames)
     {
         // A chapter's props file says its name, and with a dot in it the part before is the chapter above.
         var chapters = Files(config).SelectMany(f => Regex.Matches(Inventory.StripComments(File.ReadAllText(config.FullPath(f))), $@"<{Regex.Escape(config.PropertyPrefix)}Chapter\b[^>]*>([^<]*)<").Select(m => m.Groups[1].Value.Trim()))
             .SelectMany(c => new[] { c, c.Split('.')[0] }).ToHashSet(StringComparer.Ordinal);
-        foreach (var file in Files(config).Where(f => IsAnalyzers(f) && (f == "company/" + CompanyAnalyzers || f.StartsWith("company/teams/", StringComparison.Ordinal) || f.StartsWith("company/chapters/", StringComparison.Ordinal))))
+        foreach (var file in Files(config).Where(IsAnalyzers))
         {
             var name = Path.GetFileName(file);
+            var match = AnalyzersFile.Match(file);
+            var (level, old) = (match.Groups["level"].Value, match.Groups["old"].Success);
             if (!config.Modules.GetValueOrDefault("Analyzers")) yield return $"{file}: the module Analyzers loads it, and the configuration leaves the module out; add 'Analyzers: on' under module: or delete the file";
             else if (name != name.ToLowerInvariant()) yield return $"{file}: rename it to {name.ToLowerInvariant()}: the SDK looks for it in lower case, and Linux finds no other";
             else if (Path.GetExtension(name) != ".props") yield return $"{file}: name it {Path.ChangeExtension(name, ".props")}: the SDK looks for no other";
-            else if (file.StartsWith("company/chapters/", StringComparison.Ordinal))
-            {
-                if (Path.GetFileNameWithoutExtension(name)[Analyzers.Length..] is var chapter && !chapters.Contains(chapter))
-                    yield return $"{file}: no chapter has that name, so no build reads it; add <{config.PropertyPrefix}Chapter Condition=\"'$({config.PropertyPrefix}Chapter)'==''\">{chapter}</{config.PropertyPrefix}Chapter> to company/chapters/{chapter}.props";
-            }
-            else if (name != CompanyAnalyzers && !Teams(config).Contains(Path.GetFileNameWithoutExtension(name)[Analyzers.Length..])) yield return $"{file}: no team has that name, so no build reads it; a team has a .props, .targets or .globalconfig file of its own";
+            else if (file.StartsWith("company/chapters/", StringComparison.Ordinal) && !chapters.Contains(level))
+                yield return $"{file}: no chapter has that name, so no build reads it; add <{config.PropertyPrefix}Chapter Condition=\"'$({config.PropertyPrefix}Chapter)'==''\">{level}</{config.PropertyPrefix}Chapter> to company/chapters/{level}.props";
+            else if (file.StartsWith("company/teams/", StringComparison.Ordinal) && !Teams(config).Contains(level)) yield return $"{file}: no team has that name, so no build reads it; a team has a .props, .targets or .globalconfig file of its own";
+            else if (!old && !newNames) yield return $"{file}: the content of this copy does not read it; pin 'sdk: 11.1.0' or later, or name it analyzers.{level}.props";
+            else if (old && newNames && File.Exists(Path.Combine(Path.GetDirectoryName(config.FullPath(file))!, $"{level}.analyzers.props")))
+                yield return $"{file}: delete it: the SDK reads {level}.analyzers.props beside it, and never both";
         }
     }
 
     static IEnumerable<string> TeamFiles(Config config) => !Directory.Exists(Path.Combine(config.CompanyFolder, "teams")) ? []
-        : Directory.EnumerateFiles(Path.Combine(config.CompanyFolder, "teams")).Where(f => Path.GetExtension(f).ToLowerInvariant() is ".props" or ".targets" or ".globalconfig").Where(f => !IsTests(f) && !IsAnalyzers(f)).Order(StringComparer.Ordinal);
+        : Directory.EnumerateFiles(Path.Combine(config.CompanyFolder, "teams")).Where(f => Path.GetExtension(f).ToLowerInvariant() is ".props" or ".targets" or ".globalconfig").Where(f => !IsTests(f) && !IsAnalyzers("company/teams/" + Path.GetFileName(f))).Order(StringComparer.Ordinal);
 
     /// <summary>A level's rules for test projects alone, <c>&lt;level&gt;.tests.globalconfig</c> beside its <c>&lt;level&gt;.globalconfig</c>.</summary>
     const string TestsRules = ".tests.globalconfig";
@@ -150,7 +160,7 @@ internal static class CustomFiles
         var includes = Files(config).ToDictionary(f => f, f => Included(config, f).ToList());
         problems.AddRange(includes.SelectMany(i => i.Value.Where(r => !levels.ContainsKey(r)).Select(r => $"{i.Key}: includes {Path.GetFileName(r)}, and there is no such file")));
         problems.AddRange(includes.Where(i => i.Key.EndsWith(".targets", StringComparison.Ordinal) || IsAnalyzers(i.Key)).SelectMany(i => i.Value.Select(r => $"{i.Key}: includes {Path.GetFileName(r)} too late: the compiler's targets have read the list before a .targets or analyzers file of company/; move the line to the .props file of the level")));
-        problems.AddRange(levels.Keys.Where(f => IsTests(f) && f.StartsWith("company/teams/", StringComparison.Ordinal) && !Teams(config).Contains(Path.GetFileName(f)[..^TestsRules.Length]))
+        problems.AddRange(levels.Keys.Where(f => f.StartsWith("company/teams/", StringComparison.Ordinal) && (IsAnalyzers(f) || IsTests(f) && !Teams(config).Contains(Path.GetFileName(f)[..^TestsRules.Length])))
             .Select(f => $"{f}: no team has that name, so no build reads it; a team has a .props, .targets or .globalconfig file of its own"));
         bool Loads(string file) => companys.Contains(file) || file.StartsWith("company/teams/", StringComparison.Ordinal) || includes.Values.Any(i => i.Contains(file));
         problems.AddRange(levels.Keys.Where(f => !Loads(f)).Select(f => $"{f}: no file of company/ includes it, so no build reads it; add <GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory){Path.GetFileName(f)}\" /> to {(IsTests(f) ? f[..^TestsRules.Length] + ".props" : Path.ChangeExtension(f, ".props"))}"));

@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace DragoAnt.Build.Sdk.Tool.Tests;
 
-/// <summary>analyzers.init.props, analyzers.&lt;chapter&gt;.props and analyzers.&lt;team&gt;.props, and the three lists of rules: the last level that names a rule wins.</summary>
+/// <summary>init.analyzers.props, &lt;chapter&gt;.analyzers.props and &lt;team&gt;.analyzers.props, and the three lists of rules: the last level that names a rule wins.</summary>
 public sealed class LevelAnalyzersTests : IDisposable
 {
     readonly Scratch scratch = new();
@@ -55,10 +55,10 @@ public sealed class LevelAnalyzersTests : IDisposable
             ("chapters/shop.web.props", string.Format(Chapter, "shop.web", "<Import Project=\"$(MSBuildThisFileDirectory)shop.props\" />")), ("chapters/shop.props", string.Format(Chapter, "shop", "")),
             ("teams/web.props", "<Project><Import Project=\"$(MSBuildThisFileDirectory)../chapters/shop.web.props\" /></Project>"),
             ("teams/shop.props", "<Project><Import Project=\"$(MSBuildThisFileDirectory)../chapters/shop.props\" /></Project>"),
-            ("analyzers.init.props", Level("<NWB_Analyzers>$(NWB_Analyzers);Meziantou</NWB_Analyzers>" + Error("MA0047; MA0037"))),
-            ("chapters/analyzers.shop.props", Level(Skip("MA0047"))),
-            ("chapters/analyzers.shop.web.props", Level(Error("MA0047"))),
-            ("teams/analyzers.payments.props", Level(Warn("ma0047"))));
+            ("init.analyzers.props", Level("<NWB_Analyzers>$(NWB_Analyzers);Meziantou</NWB_Analyzers>" + Error("MA0047; MA0037"))),
+            ("chapters/shop.analyzers.props", Level(Skip("MA0047"))),
+            ("chapters/shop.web.analyzers.props", Level(Error("MA0047"))),
+            ("teams/payments.analyzers.props", Level(Warn("ma0047"))));
         string Said(string name) => ConsumerWinsTests.Evaluate(Repo(c, "say-" + name, Net10 + $"<NWB_Team>{name}</NWB_Team>"), null, ["NWB_Rules"], "App.csproj")["NWB_Rules"];
         Assert.Equal("MA0037=error;MA0047=none", Said("shop"));
         Assert.Equal("MA0037=error;MA0047=error", Said("web"));
@@ -77,10 +77,60 @@ public sealed class LevelAnalyzersTests : IDisposable
         Assert.Equal("fails error NWBRULE005", Built(Repo(c, "typo", Strict + Payments + Warn("MA0037=error"))));
     }
 
+    const string Rename = ": this name is deprecated, and the SDK still reads it; rename it to ";
+
     [Fact]
-    public void The_file_of_a_teams_rules_is_no_team()
+    public void The_names_before_11_1_are_read_and_generate_says_the_new_ones()
     {
-        var c = Copy(Team, ("teams/analyzers.payments.props", "<Project />"), ("init.props", TestKit.Values(("NWB_TeamRequired", "true"))));
+        const string Chapter = "<Project><PropertyGroup><NWB_Chapter Condition=\"'$(NWB_Chapter)'==''\">shop.web</NWB_Chapter></PropertyGroup></Project>";
+        var c = Config(("teams/payments.props", "<Project><Import Project=\"$(MSBuildThisFileDirectory)../chapters/shop.web.props\" /></Project>"), ("chapters/shop.web.props", Chapter),
+            ("analyzers.init.props", Level(Warn("CA1001;CA1002;CA1003;CA1005"))), ("chapters/analyzers.shop.props", Level(Error("CA1002;CA1003;CA1005"))),
+            ("chapters/analyzers.shop.web.props", Level(Skip("CA1003;CA1005"))), ("teams/analyzers.payments.props", Level(Warn("CA1005"))));
+        var r = TestKit.DaSdk("generate", c);
+        Assert.True(r.Code == 0, r.All);
+        Assert.Contains("company/analyzers.init.props" + Rename + "init.analyzers.props", r.Output);
+        Assert.Contains("company/chapters/analyzers.shop.web.props" + Rename + "shop.web.analyzers.props", r.Output);
+        Assert.Contains("company/teams/analyzers.payments.props" + Rename + "payments.analyzers.props", r.Output);
+        Assert.Equal("CA1001=warning;CA1002=error;CA1003=none;CA1005=warning", ConsumerWinsTests.Evaluate(Repo(c, "one", Net10 + Payments), null, ["NWB_Rules"], "App.csproj")["NWB_Rules"]);
+    }
+
+    [Theory]
+    [InlineData("", "init")]
+    [InlineData("teams/", "payments")]
+    public void Both_names_for_one_level_are_refused_and_a_build_reads_the_new_one(string folder, string level)
+    {
+        var c = Copy(Team, ($"{folder}{level}.analyzers.props", Level(Warn("CA1001"))));
+        TestKit.Company(c, ($"{folder}analyzers.{level}.props", Level(Error("CA1002"))));
+        var r = TestKit.DaSdk("generate", c);
+        Assert.Equal(1, r.Code);
+        Assert.Contains($"company/{folder}analyzers.{level}.props: delete it: the SDK reads {level}.analyzers.props beside it, and never both", r.Error);
+        Assert.Equal("CA1001=warning", ConsumerWinsTests.Evaluate(Repo(c, "one", Net10 + Payments), null, ["NWB_Rules"], "App.csproj")["NWB_Rules"]);
+    }
+
+    /// <summary>A content before 11.1.0 reads the old names alone.</summary>
+    [Fact]
+    public void The_new_names_need_a_content_that_reads_them()
+    {
+        var kit = TestKit.KitCopy(scratch, "before");
+        TestKit.Edit(Path.Combine(kit, "template", "__N__.Analyzers", "res", "Levels.targets"), "init.analyzers.props", "analyzers.init.props");
+        var c = Config(Team, ("init.analyzers.props", "<Project />"), ("teams/payments.analyzers.props", "<Project />"));
+        var r = TestKit.DaSdk("generate", c, "--kit", kit);
+        Assert.Equal(1, r.Code);
+        foreach (var (file, old) in new[] { ("init.analyzers.props", "analyzers.init.props"), ("teams/payments.analyzers.props", "analyzers.payments.props") })
+            Assert.Contains($"company/{file}: the content of this copy does not read it; pin 'sdk: 11.1.0' or later, or name it {old}", r.Error);
+
+        var before = TestKit.Company(TestKit.Config(scratch, "old", [.. TestKit.Minimal, "module Analyzers on"]), Team, ("analyzers.init.props", "<Project />"));
+        r = TestKit.DaSdk("generate", before, "--kit", kit);
+        Assert.True(r.Code == 0, r.All);
+        Assert.DoesNotContain("deprecated", r.Output);
+    }
+
+    [Theory]
+    [InlineData("payments.analyzers.props")]
+    [InlineData("analyzers.payments.props")]
+    public void The_file_of_a_teams_rules_is_no_team(string file)
+    {
+        var c = Copy(Team, ("teams/" + file, "<Project />"), ("init.props", TestKit.Values(("NWB_TeamRequired", "true"))));
         Assert.Contains("its teams: payments. Fix:", ConsumerWinsTests.Run(Repo(c, "unknown", Net10 + "<NWB_Team>nobody</NWB_Team>"), null, ["msbuild", "App.csproj", "-nologo", "-t:_NWB_CheckProject"]).Output);
         Assert.Contains("one of: payments)", ConsumerWinsTests.Run(Repo(c, "none", Net10 + "<IsPackable>true</IsPackable>"), null, ["pack", "App.csproj", "-nologo", "-p:Authors=Jane", "-p:NWB_DeferredVersion=true", "-p:NWB_DeferredVersionMode=version-prefix"]).Output);
     }
@@ -102,8 +152,8 @@ public sealed class LevelAnalyzersTests : IDisposable
     public void A_level_sets_rules_for_tests_alone_and_Microsofts_rules_without_a_condition_on_the_repository()
     {
         var c = Copy(Team,
-            ("analyzers.init.props", Level("<NWB_MicrosoftRules>recommended</NWB_MicrosoftRules><NWB_Analyzers>$(NWB_Analyzers);Meziantou</NWB_Analyzers>" + Warn("MA0047") + "<NWB_RulesSkip Condition=\"'$(IsTestsProject)'=='True'\">$(NWB_RulesSkip);MA0047</NWB_RulesSkip>")),
-            ("teams/analyzers.payments.props", Level("<NWB_MicrosoftRules>all</NWB_MicrosoftRules>")));
+            ("init.analyzers.props", Level("<NWB_MicrosoftRules>recommended</NWB_MicrosoftRules><NWB_Analyzers>$(NWB_Analyzers);Meziantou</NWB_Analyzers>" + Warn("MA0047") + "<NWB_RulesSkip Condition=\"'$(IsTestsProject)'=='True'\">$(NWB_RulesSkip);MA0047</NWB_RulesSkip>")),
+            ("teams/payments.analyzers.props", Level("<NWB_MicrosoftRules>all</NWB_MicrosoftRules>")));
         string Mode(string name, string shared) => ConsumerWinsTests.Evaluate(Repo(c, name, shared), null, ["AnalysisMode"], "App.csproj")["AnalysisMode"];
         Assert.Equal("recommended", Mode("company", Net10));
         Assert.Equal("all", Mode("team", Net10 + Payments));
@@ -115,27 +165,35 @@ public sealed class LevelAnalyzersTests : IDisposable
     [Fact]
     public void An_editorconfig_that_sets_a_rule_of_the_property_is_named()
     {
-        var c = Copy(("analyzers.init.props", Level("<NWB_Analyzers>$(NWB_Analyzers);Meziantou</NWB_Analyzers>" + Warn("MA0047"))));
+        var c = Copy(("init.analyzers.props", Level("<NWB_Analyzers>$(NWB_Analyzers);Meziantou</NWB_Analyzers>" + Warn("MA0047"))));
         var repo = Repo(c, "one", Net10);
         File.WriteAllText(Path.Combine(repo, ".editorconfig"), "root = true\n[*.cs]\ndotnet_diagnostic.MA0047.severity = none\n");
         Assert.Equal("passes warning NWBRULE004", Built(repo));
     }
 
     [Theory]
-    [InlineData("teams/analyzers.pay.props", "<Project />", "company/teams/analyzers.pay.props: no team has that name")]
-    [InlineData("chapters/analyzers.shop.props", "<Project />", "company/chapters/analyzers.shop.props: no chapter has that name")]
-    [InlineData("teams/analyzers.payments.targets", "<Project />", "name it analyzers.payments.props")]
-    [InlineData("teams/analyzers.payments.props", "<Project><ItemGroup><GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory)payments.globalconfig\" /></ItemGroup></Project>", "includes payments.globalconfig too late")]
+    [InlineData("teams/pay.analyzers.props", "<Project />", "company/teams/pay.analyzers.props: no team has that name")]
+    [InlineData("chapters/shop.analyzers.props", "<Project />", "company/chapters/shop.analyzers.props: no chapter has that name")]
+    [InlineData("teams/payments.analyzers.targets", "<Project />", "name it payments.analyzers.props")]
+    [InlineData("teams/payments.analyzers.props", "<Project><ItemGroup><GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory)payments.globalconfig\" /></ItemGroup></Project>", "includes payments.globalconfig too late")]
+    [InlineData("teams/payments.analyzers.globalconfig", "is_global = true\n", "company/teams/payments.analyzers.globalconfig: no team has that name")]
     public void Generate_refuses_a_file_no_build_reads(string file, string text, string problem)
     {
         var c = Config(Team, ("teams/payments.globalconfig", "is_global = true\nglobal_level = 40\n"), (file, text));
         Assert.Contains(problem, TestKit.DaSdk("generate", c).Error);
     }
 
+    /// <summary>company/ may hold a file of any name that init.props imports, also one that ends as a level's rule file does.</summary>
+    [Fact]
+    public void A_file_of_the_companys_own_is_no_level() =>
+        Copy(("init.props", "<Project><Import Project=\"$(MSBuildThisFileDirectory)common.analyzers.props\" /></Project>"),
+            ("common.analyzers.props", "<Project><ItemGroup><GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory)common.globalconfig\" /></ItemGroup></Project>"),
+            ("common.globalconfig", "is_global = true\nglobal_level = 10\n"));
+
     [Fact]
     public void Generate_refuses_the_files_without_the_module()
     {
-        var c = TestKit.Company(TestKit.Config(scratch, "c", [.. TestKit.Minimal]), ("analyzers.init.props", "<Project />"));
-        Assert.Contains("company/analyzers.init.props: the module Analyzers loads it", TestKit.DaSdk("generate", c).Error);
+        var c = TestKit.Company(TestKit.Config(scratch, "c", [.. TestKit.Minimal]), ("init.analyzers.props", "<Project />"));
+        Assert.Contains("company/init.analyzers.props: the module Analyzers loads it", TestKit.DaSdk("generate", c).Error);
     }
 }

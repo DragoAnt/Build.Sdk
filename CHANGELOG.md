@@ -4,8 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [11.1.0] - 2026-12-29
+
+- **The rule files of the levels start with the name of the level**, so each stands beside the level's other files: `company/init.analyzers.props`, `chapters/<chapter>.analyzers.props`, `teams/<team>.analyzers.props` ([Rules by level](./docs/how-tos/analyzers.md#rules)). The names of 11.0, `analyzers.<name>.props`, are deprecated: the SDK reads one where the new name is missing. A copy that uses the new names needs the tool 1.1.0. A chapter or a team can no longer have a name that ends in `.analyzers`.
 - Two [agent skills](./README.md#agent-skills) in `skills/`: `dragoant-build-sdk` for a repository that uses the SDK, `dragoant-build-sdk-company` for a company's own copy.
 - The EF scripts use a `dotnet-tools.json` at the repository root, where `dotnet new tool-manifest` of the .NET SDK 10 and 11 writes it. Before, they looked in `.config/` alone and tried to create a manifest on every run.
+
+## [tool 1.1.0] - 2026-12-29
+
+- `generate` and `test` know the rule files by their new names, `<name>.analyzers.props`. `generate` names each file with a deprecated name, and stops when a level has both, or when the content `sdk.yml` pins is older than 11.1.0 and would not read the new name.
+- A file of the company's own that ends in `.analyzers.props`, or starts with `analyzers.`, is no longer taken for the rule file of a level when it is outside `teams/` and `chapters/`.
 
 ## [11.0.1] - 2026-12-28
 
