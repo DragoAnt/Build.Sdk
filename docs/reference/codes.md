@@ -50,7 +50,7 @@ Background: [Versioning](./versioning.md).
 
 **Message:** the csproj sets &lt;Version&gt;$(Version)&lt;/Version&gt;, which wins over the version DASDK_VersionStrategy='&lt;value&gt;' renders.
 
-**Fix:** Remove that line from the csproj and declare the version in Directory.Version.props: `<VersionPrefix>1.2.0</VersionPrefix>`
+**Fix:** Remove that line from the csproj and declare the version in Directory.Version.props: `<VersionPrefix>1.2.0</VersionPrefix>`, which every strategy but DateBased reads.
 
 **Or:** Set `<DASDK_VersionStrategy>Manual</DASDK_VersionStrategy>` in Directory.Build.props above the SDK import to set every version by hand.
 
@@ -450,7 +450,7 @@ A value the SDK sets for a reason, set by the repository instead: the repository
 
 **Message:** VersionPrefix '&lt;value&gt;', set above the SDK import or in the csproj, wins over 9999.0.0, the version of every developer build, so a local package of the csproj can meet a published one.
 
-**Fix:** Move &lt;VersionPrefix&gt; from Directory.Build.props or the csproj to Directory.Version.props, which versions the CI builds only.
+**Fix:** Move &lt;VersionPrefix&gt; from Directory.Build.props or the csproj to Directory.Version.props, which versions the CI builds only (DateBased does not read it)
 
 **Or:** Pass -p:Version=1.2.0 for one local build.
 
