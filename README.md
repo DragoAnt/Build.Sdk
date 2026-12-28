@@ -76,6 +76,17 @@ The two workflows and the push of a beta: [Release it](./docs/how-tos/direct-use
 
 A copy is written by the `da-sdk` tool ([`DragoAnt.Build.Sdk.Tool`](https://www.nuget.org/packages/DragoAnt.Build.Sdk.Tool)) from the version of `DragoAnt.Build.Sdk` its `sdk.yml` pins. The two have versions of their own: a new SDK seldom needs a new tool, and a newer tool reads every older SDK ([the promise](./docs/how-tos/generate-sdk.md#the-tool-and-the-content)). Only the maintainers of a copy need the tool. [Company modes](./docs/concepts/company-modes.md) compares the two ways.
 
+## Agent skills
+
+Two skills in the open [Agent Skills](https://agentskills.io) format teach a coding agent to work with the SDK:
+
+| Skill | For |
+| --- | --- |
+| [`dragoant-build-sdk`](./skills/dragoant-build-sdk/SKILL.md) | a repository that uses the published SDK: set it up, version, rules, read a `DASDK…` code, update, remove |
+| [`dragoant-build-sdk-company`](./skills/dragoant-build-sdk-company/SKILL.md) | a company's own copy made with `da-sdk`, and whether one is needed |
+
+Copy the folder of the skill you need. For Claude Code it goes into `.claude/skills/` of the repository, or `~/.claude/skills/` for all of yours; another agent that reads the format has a skills folder of its own.
+
 ## Documentation
 
 [docs/README.md](./docs/README.md) lists the pages: how-tos, concepts, reference and troubleshooting. Every property is in the [property reference](./docs/reference/properties.md), every warning and error in the [code reference](./docs/reference/codes.md). Moving a repository from the plain-files kit of 0.4.0 and earlier to the SDK: [migration guide](./docs/how-tos/migrating-to-sdk.md). Coming from MSBuild.Routine: [migration guide](./docs/how-tos/migrating-from-msbuild-routine.md).

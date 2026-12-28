@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+- Two [agent skills](./README.md#agent-skills) in `skills/`: `dragoant-build-sdk` for a repository that uses the SDK, `dragoant-build-sdk-company` for a company's own copy.
+
 ## [11.0.1] - 2026-12-28
 
 - A project is a level of its own for `DASDK_RulesError`, `DASDK_RulesWarn` and `DASDK_RulesSkip`: its csproj can bring back a rule that its repository skips. Before, both were one level, and the skip won ([Rules by level](./docs/how-tos/analyzers.md#rules)).

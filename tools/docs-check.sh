@@ -3,8 +3,8 @@
 # with the names of sdk.yml, as da-sdk generate does): every property and item the kit defines has a row
 # in docs/reference/properties.md, every code it reports a section headed by the code id in
 # docs/reference/codes.md, every <Warning>/<Error> a HelpLink to that section, every name and code with
-# the kit's prefixes (template/kit-names) the docs mention exists in the kit, no file spells a retired name
-# outside the history, every link resolves, and every module of template/kit.modules is a folder that holds only
+# the kit's prefixes (template/kit-names) the docs and skills mention exists in the kit, no file spells a retired name
+# outside the history, every link resolves, every skill has a valid front matter, and every module of template/kit.modules is a folder that holds only
 # <name>.props, <name>.targets and res/ and is described on its doc page, and template/ spells no name but as a marker.
 # Usage: sh tools/docs-check.sh [--root DIR] [--list properties|items|codes|diagnostics|modules|features]
 set -eu
@@ -162,7 +162,8 @@ tr '\n' '\0' < "$work/files" | xargs -0 grep -nIF -e "$rstem" -e "$retired_code_
 
 # Every Markdown file a reader sees, and every path in the repository for the link check.
 { for f in README.md CONTRIBUTING.md SECURITY.md; do [ -f "$f" ] && echo "$f"; done
-  [ -d docs ] && find docs -type f -name '*.md' | sort; } > "$work/docs.lst"
+  [ -d docs ] && find docs -type f -name '*.md' | sort
+  [ ! -d skills ] || find skills -type f -name '*.md' | sort; } > "$work/docs.lst"
 find . \( -name .git -o -name bin -o -name obj -o -name dist -o -name .claude -o -name node_modules \) -prune -o -print \
   | sed 's|^\./||' > "$work/paths"
 find . \( -name .git -o -name bin -o -name obj -o -name dist -o -name .claude -o -name node_modules \) -prune -o -type d -print \
@@ -229,6 +230,31 @@ for sp_f in .github/workflows/*.yml tools/*.sh tests/*.sh; do
     *.yml) grep -nE '^[[:space:]]*(-[[:space:]]+)?run:[[:space:]]*[|>]' "$sp_f" > "$work/runs" || true
            while IFS= read -r sp_l; do sdk_problem "$sp_f:${sp_l%%:*}: a multi-line run: block; put the shell in tools/ci.sh and call it"; done < "$work/runs" ;;
   esac
+done
+
+# Agent skills (skills/<name>/SKILL.md): the front matter is `name`, the folder's own, and `description`, each on one line that
+# is plain YAML; and the text names the docs on the web, since the relative links end when the folder is installed alone.
+for sk_d in skills/*/; do
+  [ -d "$sk_d" ] || continue
+  sk_f=${sk_d}SKILL.md
+  [ -f "$sk_f" ] || { sdk_problem "$sk_d: a skill without a SKILL.md"; continue; }
+  sk_n=${sk_d%/}; sk_n=${sk_n##*/}
+  tr -d '\r' < "$sk_f" | awk -v n="$sk_n" '
+    NR == 1 { if ($0 != "---") { print "the file does not start with a front matter (---)"; bad = 1; exit }; next }
+    $0 == "---" { closed = 1; exit }
+    /^(name|description): / { k = $1; sub(/:$/, "", k); v = $0; sub(/^[a-z]+: +/, "", v); seen[k]++; val[k] = v; next }
+    { print "front matter line " NR " is not \047name: ...\047 or \047description: ...\047 on one line" }
+    END {
+      if (bad) exit
+      if (!closed) print "the front matter is not closed with ---"
+      if (seen["name"] != 1 || val["name"] != n) print "the front matter needs one \047name: " n "\047, the name of the folder"
+      if (n !~ /^[a-z0-9]+(-[a-z0-9]+)*$/ || length(n) > 64) print "the name " n " is not lower-case words with single hyphens, 64 characters at most"
+      v = val["description"]
+      if (seen["description"] != 1 || v == "" || length(v) > 1024) print "the front matter needs one description of 1 to 1024 characters"
+      if (v ~ /: | #|:$/ || v ~ /^[^A-Za-z0-9]/) print "the description is not plain YAML: no \047: \047, no \047 #\047, and a letter or digit first"
+    }' > "$work/skill"
+  while IFS= read -r sk_l; do sdk_problem "$sk_f: $sk_l"; done < "$work/skill"
+  grep -F "$kit_repository/tree/main/docs" "$sk_f" > /dev/null || sdk_problem "$sk_f: does not name the docs on the web, $kit_repository/tree/main/docs"
 done
 
 # Features: each declared feature names a module of kit.modules, has a region (<!--#if (Feature_<Module>_<Feature>) -->
