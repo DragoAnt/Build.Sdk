@@ -25,6 +25,7 @@ The values the SDK does not let a repository override, and why:
 | `TargetFramework` of a Roslyn component (`netstandard2.0`) | the compiler loads only `netstandard2.0` components | none |
 | `TargetFramework` of a library, and what follows it: `IsNET*`, `TargetFrameworkVersionMajor` | the project file sets `TargetFramework` after `Directory.Build.props`; the constants follow it | set `TargetFramework` in the project file |
 | The snapshots `DASDK_TargetFramework_Shared`, `DASDK_TargetFrameworks_Shared`, `DASDK_TargetFramework_Proj`, `DASDK_TargetFrameworks_Proj`, `DASDK_TreatWarningsAsErrors_Shared`, `DASDK_DeclaredVersionPrefix` and `DASDK_IsReleaseTagValid` | they record your files or the result of a check | change the file or the value they record |
+| `CustomAfterDirectoryBuildProps` | MSBuild's own list of files it imports before the csproj; the SDK's file there makes a project a level of its own for the [rules](./how-tos/analyzers.md#rules) | add yours: `$(CustomAfterDirectoryBuildProps);<file>` |
 
 ## SDK delivery
 

@@ -1,0 +1,11 @@
+<Project>
+
+  <!-- Read right after Directory.Build.props: the repository's lists are put aside and empty again, so that the project's are a level of their own. -->
+  <PropertyGroup>
+    <___P__RepositoryRules>$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesError), '[^;\s]+', '$0=error'));$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesWarn), '[^;\s]+', '$0=warning'));$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesSkip), '[^;\s]+', '$0=none'))</___P__RepositoryRules>
+    <__P__RulesError></__P__RulesError>
+    <__P__RulesWarn></__P__RulesWarn>
+    <__P__RulesSkip></__P__RulesSkip>
+  </PropertyGroup>
+
+</Project>

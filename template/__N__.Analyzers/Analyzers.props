@@ -1,0 +1,8 @@
+<Project>
+
+  <!-- MSBuild imports these files between Directory.Build.props and the csproj. -->
+  <PropertyGroup>
+    <CustomAfterDirectoryBuildProps>$(CustomAfterDirectoryBuildProps);$(MSBuildThisFileDirectory)res/Repository.props</CustomAfterDirectoryBuildProps>
+  </PropertyGroup>
+
+</Project>

@@ -1,8 +1,8 @@
 <Project>
 
-  <!-- What the levels say of analyzers and rules: the company, the chapter, the part of it, the team, and last the repository and the
-       project, whose own values wait until then. After each level its lists move to the end of __P__Rules and are empty again, so
-       the last level that names a rule wins, and no line in these files needs a condition. -->
+  <!-- What the levels say of analyzers and rules: the company, the chapter, the part of it, the team, and last the repository
+       (put aside in Repository.props) and the project, whose own values wait until then. After each level its lists move to the end of
+       __P__Rules and are empty again, so the last level that names a rule wins, and no line in these files needs a condition. -->
   <PropertyGroup>
     <___P__OwnAnalyzers>$(__P__Analyzers)</___P__OwnAnalyzers>
     <___P__OwnRulesError>$(__P__RulesError)</___P__OwnRulesError>
@@ -50,6 +50,7 @@
     <__P__RulesSkip></__P__RulesSkip>
   </PropertyGroup>
   <PropertyGroup>
+    <__P__Rules>$(__P__Rules);$(___P__RepositoryRules)</__P__Rules>
     <__P__Analyzers Condition="'$(___P__OwnAnalyzers)'!=''">$(__P__Analyzers);$(___P__OwnAnalyzers)</__P__Analyzers>
     <__P__RulesError>$(___P__OwnRulesError)</__P__RulesError>
     <__P__RulesWarn>$(___P__OwnRulesWarn)</__P__RulesWarn>
