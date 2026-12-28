@@ -108,7 +108,8 @@
     <ItemGroup>
       <___P__RuleFile Include="@(EditorConfigFiles->'%(FullPath)'->Exists())" />
       <___P__RuleFile Level="$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('%(Identity)')), '(?m)(?&lt;=^\s*global_level\s*=\s*)-?\d+').Value)" />
-      <___P__RuleFile Condition="'%(Level)'=='' AND '%(Extension)'=='.globalconfig'" Level="100" />
+      <___P__RuleFile Condition="'%(Level)'=='' AND '%(Extension)'=='.globalconfig' AND '%(Filename)'==''" Level="100" />
+      <___P__RuleFile Condition="'%(Level)'=='' AND '%(Extension)'=='.globalconfig'" Level="0" />
       <___P__RuleFile Condition="'%(Extension)'=='.editorconfig'" Level="101" />
       <___P__RuleFile Condition="'%(Level)'=='' OR '%(Level)' &lt; 0" Remove="@(___P__RuleFile)" />
       <___P__RuleFile Rank="$([System.String]::Copy('').PadLeft(%(Level)).Replace(' ', 'x'))" />

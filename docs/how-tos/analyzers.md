@@ -201,7 +201,7 @@ A severity here also runs a rule that `DASDK_MicrosoftRules` or an [analyzer pac
 | repository | `.globalconfig` in its root | `100`, by its name | the .NET SDK |
 | repository | `.editorconfig` | above every number | the .NET SDK |
 
-A severity in an `.editorconfig` beats all levels, in this version of the SDK and in every later one. When it sets a rule that a level sets, the build says so with the file and the lines ([`DASDKRULE004`](../reference/codes.md#dasdkrule004)).
+A severity in an `.editorconfig` beats all levels, in this version of the SDK and in every later one. When it sets a rule that a level sets, the build says so with the file and the lines ([`DASDKRULE004`](../reference/codes.md#dasdkrule004)). An `error` in one of its sections keeps the rule an error in the whole project.
 
 The SDK knows no chapters: the [file of a chapter](./customizing.md#levels-between-team-and-company), which its teams import, names the rule file beside it:
 

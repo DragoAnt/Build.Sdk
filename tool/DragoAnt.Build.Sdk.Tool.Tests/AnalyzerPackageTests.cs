@@ -165,6 +165,12 @@ public sealed class AnalyzerPackageTests : IDisposable
         File.WriteAllText(Path.Combine(repo, "analysislevel_custom.globalconfig"), Rules(50, "CA1707.severity = warning"));
         File.WriteAllText(Path.Combine(repo, "Class1.cs"), Text);
         Assert.Equal("warning CA1050 warning CA1305", Codes(ConsumerWinsTests.Run(repo, null, "build", "App.csproj", "-nologo").Output));
+        // Without a global_level only a file named .globalconfig is 100; any other is 0, below an error at 40.
+        repo = RepositoryWinsTests.Repo(c, "no-level", "App.csproj", Strict + mine, "", "", "<GlobalAnalyzerConfigFiles Include=\"strict.globalconfig;defaults.globalconfig\" />");
+        File.WriteAllText(Path.Combine(repo, "strict.globalconfig"), Rules(40, "MA0047.severity = error"));
+        File.WriteAllText(Path.Combine(repo, "defaults.globalconfig"), "is_global = true\ndotnet_diagnostic.MA0047.severity = warning\n");
+        File.WriteAllText(Path.Combine(repo, "Class1.cs"), Text);
+        Assert.Contains("error MA0047", Codes(ConsumerWinsTests.Run(repo, null, "build", "App.csproj", "-nologo").Output));
     }
 
     [Fact]
