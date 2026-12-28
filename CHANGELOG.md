@@ -9,7 +9,7 @@ All notable changes to this project are documented here. The format follows [Kee
 The first release of `DragoAnt.Build.Sdk.Tool` with a version of its own: the command `da-sdk`, for a company's own copy of the SDK.
 
 - `generate` writes the copy into `Sdk/` from one `sdk.yml` and the folder `company/`, with its reference pages; `--check` fails when it is not what they give.
-- `test` is the copy's whole CI: the package as a repository receives it, every check, and the company's values, teams and lists.
+- `test` is the copy's whole CI: the package as a repository receives it, every check, and the company's values, teams and lists. Its own test projects are always built whole.
 - `update` pins a newer content and generates; `pack` packs the copy.
 - `migrate` moves a git repository to an SDK as one `migration.yml` says.
 - It reads every content from 11.0 on ([The tool and the content](./docs/how-tos/generate-sdk.md#the-tool-and-the-content)).

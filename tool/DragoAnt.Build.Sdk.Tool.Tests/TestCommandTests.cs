@@ -36,11 +36,10 @@ public sealed class TestCommandTests : IDisposable
             Assert.Matches($"(?m)^ok:   .*{System.Text.RegularExpressions.Regex.Escape(line)}", r.Output);
         Assert.False(Directory.Exists(Path.Combine(Path.GetDirectoryName(c)!, "dist")));
 
-        File.WriteAllText(Path.Combine(tests, "Program.cs"), "System.Console.WriteLine(\"the reason\");\nreturn 1;\n");
-        // Newer than the build before on every file system, or that build counts as up to date.
-        File.SetLastWriteTimeUtc(Path.Combine(tests, "Program.cs"), DateTime.UtcNow.AddSeconds(5));
+        var ran = Path.Combine(tests, "ran.txt");
+        File.WriteAllText(Path.Combine(tests, "Program.cs"), $"System.IO.File.WriteAllText(@\"{ran}\", \"\");\nSystem.Console.WriteLine(\"the reason\");\nreturn 1;\n");
         var bad = TestKit.DaSdk("test", c);
-        Assert.True(bad.Code == 1, bad.All);
+        Assert.True(bad.Code == 1, $"{(File.Exists(ran) ? "the changed program ran, and its exit code was lost" : "the program before the change ran")}:\n{bad.All}");
         Assert.Contains("FAIL: tests/Own/Own.csproj passes\n      the reason", bad.Output.Replace("\r\n", "\n"));
         Assert.Contains("1 check(s) failed", bad.Output);
     }

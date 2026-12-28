@@ -105,8 +105,10 @@ internal static class TestSdk
         var env = new Dictionary<string, string> { ["DA_SDK_PACKAGE"] = package, ["DA_SDK_VERSION"] = version };
         var type = Exec("dotnet", config.Directory, null, "msbuild", project, "-nologo", "-getProperty:OutputType");
         // A Microsoft.Testing.Platform project is a program; any other one needs dotnet test.
-        string[] args = type.Output.Trim().EndsWith("Exe", StringComparison.OrdinalIgnoreCase) ? ["run", "--project", project] : ["test", project];
-        var r = Exec("dotnet", config.Directory, env, args);
+        var program = type.Output.Trim().EndsWith("Exe", StringComparison.OrdinalIgnoreCase);
+        // Built whole, so a test never passes on the program of the run before.
+        var r = Exec("dotnet", config.Directory, env, "build", project, "--no-incremental", "-nologo");
+        if (r.Code == 0) r = Exec("dotnet", config.Directory, env, program ? ["run", "--project", project, "--no-build"] : ["test", project, "--no-build"]);
         return new(r.Code == 0, $"{name} passes", string.Join("\n", r.Output.Split('\n').TakeLast(60)));
     }
 
