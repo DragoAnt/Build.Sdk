@@ -94,6 +94,52 @@
     <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage" />
   </ItemGroup>
 
+  <!-- <level>.tests.globalconfig of company/ is for test projects and their helper libraries. The compiler's targets have copied
+       GlobalAnalyzerConfigFiles to EditorConfigFiles by now. -->
+  <ItemGroup Condition="'$(IsTestsProject)'!='True' AND '$(IsTestsLibProject)'!='True'">
+    <EditorConfigFiles Remove="$(MSBuildThisFileDirectory)../../company/**/*.tests.globalconfig" />
+  </ItemGroup>
+
+  <!-- What the rule files the compiler gets say of a rule, |<id>=<severity>:<level in strokes>| each, for the files that count above
+       an analyzer's own, and what is an error on purpose: the rules WarningsAsErrors names, and those whose highest file has
+       error. A list for WarningsNotAsErrors leaves them out: for a rule that is a warning by default the compiler takes that
+       property over the error of a rule file. -->
+  <Target Name="___P__ReadRuleFiles">
+    <ItemGroup>
+      <___P__RuleFile Include="@(EditorConfigFiles->'%(FullPath)'->Exists())" />
+      <___P__RuleFile Level="$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('%(Identity)')), '(?m)(?&lt;=^\s*global_level\s*=\s*)-?\d+').Value)" />
+      <___P__RuleFile Condition="'%(Level)'=='' AND '%(Extension)'=='.globalconfig'" Level="100" />
+      <___P__RuleFile Condition="'%(Extension)'=='.editorconfig'" Level="101" />
+      <___P__RuleFile Condition="'%(Level)'=='' OR '%(Level)' &lt; 0" Remove="@(___P__RuleFile)" />
+      <___P__RuleFile Rank="$([System.String]::Copy('').PadLeft(%(Level)).Replace(' ', 'x'))" />
+      <___P__RuleFile Rules="$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('%(Identity)')), '(?ms).*?^[ \t]*dotnet_diagnostic\.(\w+)\.severity\s*=\s*(\w+)|.+', '|$1=$2:%(Rank)|'))" />
+    </ItemGroup>
+    <PropertyGroup>
+      <___P__RuleLines>@(___P__RuleFile->'%(Rules)', '')</___P__RuleLines>
+      <___P__RulesAsErrors>$([System.Text.RegularExpressions.Regex]::Replace($(___P__RuleLines), '(?is).*?\|(\w+)=error:(x*)\|(?!.*\|\1=\w+:\2x)(?&lt;!\|\1=\w+:\2x.*)|.+', '$1;'))</___P__RulesAsErrors>
+    </PropertyGroup>
+    <ItemGroup>
+      <___P__RuleAsError Include="$([MSBuild]::Unescape($(___P__RulesAsErrors)));$([MSBuild]::Unescape($(WarningsAsErrors.Replace(',', ';').Replace(' ', ';'))))" />
+    </ItemGroup>
+  </Target>
+
+  <!-- __C__RULE004: an .editorconfig the compiler gets sets a rule that a rule file of company/ sets. -->
+  <Target Name="___P__CheckEditorConfig" BeforeTargets="CoreCompile" DependsOnTargets="___P__ReadRuleFiles" Condition="'@(GlobalAnalyzerConfigFiles)'!='' AND '$(DesignTimeBuild)'!='true'">
+    <ItemGroup>
+      <___P__LevelRules Include="@(___P__RuleFile->'%(Rules)')" Condition="$([System.String]::Copy('%(Identity)').StartsWith('$(___P__CompanyDirectory)', StringComparison.OrdinalIgnoreCase))" />
+    </ItemGroup>
+    <PropertyGroup>
+      <___P__LevelRules>@(___P__LevelRules, '')</___P__LevelRules>
+      <___P__LevelRules>$([System.Text.RegularExpressions.Regex]::Replace($(___P__LevelRules), '=\w*:x*|\|(?=\|)', '').Trim('|'))</___P__LevelRules>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(___P__LevelRules)'!=''">
+      <___P__Overruling Include="@(EditorConfigFiles)" Condition="'%(Extension)'=='.editorconfig'" EditorConfigFile="%(FullPath)" />
+      <___P__Overruling Lines="$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('%(FullPath)')), '(?msi).*?^[ \t]*(dotnet_diagnostic\.($(___P__LevelRules))\.severity[^\r\n]*)|.+', '$1, ').TrimEnd(', '))" />
+    </ItemGroup>
+    <Warning Condition="'%(___P__Overruling.Lines)'!=''" Code="__C__RULE004" HelpLink="$(__P__CodesHelpBaseUrl)#__c__rule004"
+             File="%(___P__Overruling.EditorConfigFile)" Text="__CHECK__" />
+  </Target>
+
   <!--#if (Feature_Core_MicrosoftRules) -->
   <!-- Microsoft's code-quality rules (CA...), which ship in the .NET SDK. The .NET SDK reads the two properties after this file, and
        what the repository sets of them itself wins. No analysis level means no rules, and only .NET has one by default. -->
@@ -102,21 +148,23 @@
     <AnalysisMode Condition="'$(AnalysisMode)'==''">$(__P__MicrosoftRules)</AnalysisMode>
     <AnalysisLevel Condition="'$(AnalysisLevel)'=='' AND '$(TargetFrameworkIdentifier)'!='.NETCoreApp'">latest</AnalysisLevel>
   </PropertyGroup>
-  <!-- The compiler's targets have copied GlobalAnalyzerConfigFiles to EditorConfigFiles by now. -->
   <ItemGroup Condition="'$(___P__MicrosoftRulesOn)'=='true' AND ('$(IsTestsProject)'=='True' OR '$(IsTestsLibProject)'=='True')">
     <EditorConfigFiles Include="$(MSBuildThisFileDirectory)res/microsoft-rules.tests.globalconfig" />
   </ItemGroup>
   <!-- The rules the set switches on, read from the .NET SDK's file of it, stay warnings. CodeAnalysisTreatWarningsAsErrors=false names every
-       rule instead: those that are warnings without a set would be errors no more, and the compiler reports some that no set has. -->
-  <Target Name="___P__MicrosoftRulesAreWarnings" AfterTargets="AddGlobalAnalyzerConfigForPackage_MicrosoftCodeAnalysisNetAnalyzers"
-          Condition="'$(___P__MicrosoftRulesOn)'=='true' AND '$(CodeAnalysisTreatWarningsAsErrors)'==''">
+       rule instead: those that are warnings without a set would be errors no more, and the compiler reports some that no set has.
+       Not in a design-time build: dotnet format takes a rule WarningsNotAsErrors names for one that is off, and fixes nothing. -->
+  <Target Name="___P__MicrosoftRulesAreWarnings" AfterTargets="AddGlobalAnalyzerConfigForPackage_MicrosoftCodeAnalysisNetAnalyzers" DependsOnTargets="___P__ReadRuleFiles"
+          Condition="'$(___P__MicrosoftRulesOn)'=='true' AND '$(CodeAnalysisTreatWarningsAsErrors)'=='' AND '$(DesignTimeBuild)'!='true'">
+    <PropertyGroup Condition="Exists('$(_GlobalAnalyzerConfigFile_MicrosoftCodeAnalysisNetAnalyzers)')">
+      <___P__MicrosoftRuleSet>$([System.IO.File]::ReadAllText('$(_GlobalAnalyzerConfigFile_MicrosoftCodeAnalysisNetAnalyzers)'))</___P__MicrosoftRuleSet>
+      <___P__MicrosoftRuleSet>$([System.Text.RegularExpressions.Regex]::Replace($(___P__MicrosoftRuleSet), '[\s\S]*?(CA\d+)\.severity = warning|[\s\S]+', '$1;'))</___P__MicrosoftRuleSet>
+    </PropertyGroup>
     <ItemGroup>
-      <___P__MicrosoftRuleSet Include="@(EditorConfigFiles)" Condition="$([System.String]::Copy('%(Filename)').StartsWith('analysislevel_', StringComparison.OrdinalIgnoreCase))" />
+      <___P__MicrosoftWarning Include="$([MSBuild]::Unescape($(___P__MicrosoftRuleSet)))" Exclude="@(___P__RuleAsError)" />
     </ItemGroup>
-    <PropertyGroup Condition="'@(___P__MicrosoftRuleSet)'!=''">
-      <___P__MicrosoftRuleSetFile>@(___P__MicrosoftRuleSet)</___P__MicrosoftRuleSetFile>
-      <___P__MicrosoftRuleSetText>$([System.IO.File]::ReadAllText('$(___P__MicrosoftRuleSetFile)'))</___P__MicrosoftRuleSetText>
-      <WarningsNotAsErrors>$(WarningsNotAsErrors);$([System.Text.RegularExpressions.Regex]::Replace($(___P__MicrosoftRuleSetText), '[\s\S]*?(CA\d+)\.severity = warning|[\s\S]+', '$1;'))</WarningsNotAsErrors>
+    <PropertyGroup>
+      <WarningsNotAsErrors>$(WarningsNotAsErrors);@(___P__MicrosoftWarning)</WarningsNotAsErrors>
     </PropertyGroup>
   </Target>
   <!--#endif -->
@@ -168,7 +216,7 @@
   <Target Name="___P__CheckProject">
     <!-- The team as the files were loaded for it, not as a csproj sets it later. -->
     <ItemGroup Condition="'$(__P__Team)'!='$(___P__LoadedTeam)'">
-      <___P__TeamFiles Include="$(MSBuildThisFileDirectory)../../company/teams/*.props;$(MSBuildThisFileDirectory)../../company/teams/*.targets;$(MSBuildThisFileDirectory)../../company/teams/*.globalconfig" />
+      <___P__TeamFiles Include="$(MSBuildThisFileDirectory)../../company/teams/*.props;$(MSBuildThisFileDirectory)../../company/teams/*.targets;$(MSBuildThisFileDirectory)../../company/teams/*.globalconfig" Exclude="$(MSBuildThisFileDirectory)../../company/teams/*.tests.globalconfig" />
       <___P__KnownTeam Include="@(___P__TeamFiles->'%(Filename)'->Distinct())" />
       <___P__KnownTeam Include="none" Condition="'@(___P__TeamFiles)'==''" />
       <___P__Error Include="__C__TEAM001" Text="__CHECK__" />

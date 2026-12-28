@@ -28,6 +28,10 @@ intro = A value the company fixed for every repository. Background: [Company and
 module = Core
 intro = Background: [Analyzers and rule severities](../how-tos/analyzers.md).
 
+[family Analyzers]
+module = Analyzers
+intro = Background: [Analyzer packages](../how-tos/analyzers.md#analyzer-packages).
+
 [family Implicit packages]
 module = ImplicitPackages
 intro = Background: [implicit package versions](./implicit-packages.md).
@@ -170,6 +174,36 @@ when = `__P__MicrosoftRules` is none of `off`, `recommended` and `all`
 text = __P__MicrosoftRules='$(__P__MicrosoftRules)' is no set of Microsoft's rules; the sets: off, recommended, all.
 fix = name one of them in Directory.Build.props, above the Sdk.props import: <__P__MicrosoftRules>recommended</__P__MicrosoftRules>
 silence = none
+
+[RULE002]
+severity = error
+family = Analyzers
+title = `__P__Analyzers` names an analyzer the SDK does not know
+when = a name in `__P__Analyzers` is neither one of the SDK's [analyzer packages](../how-tos/analyzers.md#analyzer-packages) nor one the company added
+text = __P__Analyzers names @(___P__UnknownAnalyzer, ', '), no analyzer of this SDK; the names: @(__P__Analyzer, ', ').
+fix = correct the name where the property is set: <__P__Analyzers>%24(__P__Analyzers);Meziantou</__P__Analyzers>
+or = add the analyzer to the SDK in company/init.targets: <__P__Analyzer Include="..." Package="..." Version="..." />
+silence = none
+
+[RULE003]
+severity = error
+family = Analyzers
+title = `__P__AnalyzerRules` is neither `chosen` nor `all`
+when = an analyzer is named and `__P__AnalyzerRules` is neither `chosen` nor `all`
+text = __P__AnalyzerRules='$(__P__AnalyzerRules)' is no choice of rules; the values: chosen, all.
+fix = delete the line to get the rules the rule files choose: <__P__AnalyzerRules>$(__P__AnalyzerRules)</__P__AnalyzerRules>
+or = see every rule a package has on, for one build: dotnet build --no-incremental -p:__P__AnalyzerRules=all
+silence = none
+
+[RULE004]
+severity = warning
+family = Rules
+title = An `.editorconfig` overrules a rule of the SDK
+when = an `.editorconfig` of the repository has a `dotnet_diagnostic.<id>.severity` for a rule that a rule file of the company, a chapter or the team sets: the `.editorconfig` wins over every rule file, of this and every later version of the SDK
+text = %(___P__Overruling.EditorConfigFile) sets a rule the SDK sets, and wins over it: %(___P__Overruling.Lines).
+fix = delete these lines, and silence what this repository is not ready for in Directory.Build.props: <NoWarn>%24(NoWarn);CA1305</NoWarn>
+or = change the rule in the rule file of the team or the company, for every repository
+silence = nowarn
 
 [DUP001]
 severity = warning

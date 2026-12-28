@@ -96,8 +96,8 @@ public sealed class AnalyzerTests : IDisposable
         const string Team = "<NWB_Team>payments</NWB_Team>";
         Assert.Equal("passes", Built(c, "other", ""));
         Assert.Equal("fails error CA1305 warning CA1707", Built(c, "team", Team));
-        Assert.Equal("passes", Built(c, "off", Team + Set("off"), editorconfig: "[*.cs]\ndotnet_diagnostic.CA1305.severity = none\n"));
-        Assert.Equal("passes warning CA1305", Built(c, "editor", Team, editorconfig: "[*.cs]\ndotnet_diagnostic.CA1305.severity = warning\ndotnet_diagnostic.CA1707.severity = none\n"));
+        Assert.Equal("passes warning NWBRULE004", Built(c, "off", Team + Set("off"), editorconfig: "[*.cs]\ndotnet_diagnostic.CA1305.severity = none\n"));
+        Assert.Equal("passes warning CA1305 warning NWBRULE004", Built(c, "editor", Team, editorconfig: "[*.cs]\ndotnet_diagnostic.CA1305.severity = warning\ndotnet_diagnostic.CA1707.severity = none\n"));
     }
 
     static string Level(string? imports, params string[] rules) =>
@@ -147,13 +147,16 @@ public sealed class AnalyzerTests : IDisposable
         Assert.Equal(0, Of("apart", ("teams/payments.globalconfig", Rules(30)), ("teams/web.globalconfig", Rules(30))).Code);
     }
 
-    /// <summary>The pattern of docs/how-tos/analyzers.md: a family file with the reference, and the version in the file of the level.</summary>
+    /// <summary>The pattern of docs/how-tos/analyzers.md: an item with the version, and its name in the list of the level.</summary>
     [Fact]
     public void An_analyzer_package_of_a_team_has_its_own_version_and_reaches_no_consumer()
     {
-        var family = Regex.Match(File.ReadAllText(Path.Combine(TestKit.Root, "docs/how-tos/analyzers.md")), @"```xml\n<!-- company/implicit-packages/shop-analyzers\.targets -->\n(.*?)```", RegexOptions.Singleline).Groups[1].Value.Replace("DASDK_", "NWB_").Replace("ACME_", "NWB_");
-        Assert.Contains("PrivateAssets=\"all\"", family);
-        var c = Copy("c", ("implicit-packages/shop-analyzers.targets", family), ("teams/payments.props", TestKit.Values(("NWB_ShopAnalyzersVersion", "1.4.0"))));
+        var item = Regex.Match(File.ReadAllText(Path.Combine(TestKit.Root, "docs/how-tos/analyzers.md")), @"```xml\n<!-- company/init\.targets -->\n(.*?)```", RegexOptions.Singleline).Groups[1].Value
+            .Replace("DASDK_", "NWB_").Replace("ACME_QueryTagVersion", "NWB_ShopAnalyzersVersion").Replace("Acme.EF.QueryTag.Analyzers", "Acme.Shop.Analyzers");
+        item = Regex.Replace(item, @"\s(With|Rules)=""[^""]*""", "");
+        Assert.Contains("Version=\"$(NWB_ShopAnalyzersVersion)\"", item);
+        var c = TestKit.Company(TestKit.Config(scratch, "c", [.. TestKit.Minimal, "module Analyzers on"]), ("init.targets", item), ("teams/payments.props", "<Project>\n  <PropertyGroup>\n    <NWB_Analyzers>$(NWB_Analyzers);EFQueryTag</NWB_Analyzers>\n  </PropertyGroup>\n</Project>\n"));
+        Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         var feed = scratch.Dir("feed");
         foreach (var version in new[] { "1.4.0", "2.0.0" })
         {
@@ -170,10 +173,10 @@ public sealed class AnalyzerTests : IDisposable
             var restore = ConsumerWinsTests.Run(repo, env, "restore", "App.csproj", "-nologo");
             Assert.True(restore.Code == 0, restore.Output);
             var pack = ConsumerWinsTests.Run(repo, env, "msbuild", "App.csproj", "-nologo", "-t:Build;GenerateNuspec", "-p:ContinuePackingAfterGeneratingNuspec=false");
-            Assert.DoesNotContain("Acme.Shop", string.Concat(Directory.EnumerateFiles(Path.Combine(repo, "obj"), "*.nuspec", SearchOption.AllDirectories).Select(File.ReadAllText).DefaultIfEmpty("Acme.Shop: no nuspec: " + pack.Output)));
+            Assert.DoesNotContain("Acme.Shop", string.Concat(Directory.EnumerateFiles(Path.Combine(repo, "obj"), "*.nuspec", SearchOption.AllDirectories).Select(File.ReadAllText).DefaultIfEmpty("Acme.Shop: no nuspec: " + pack.Output[..Math.Min(1500, pack.Output.Length)])));
             return Regex.Match(ConsumerWinsTests.Run(repo, env, "msbuild", "App.csproj", "-nologo", "-t:ResolvePackageAssets;ResolveLockFileAnalyzers", "-getItem:Analyzer").Output, @"acme\.shop\.analyzers[\\/]+([0-9.]+)[\\/]").Groups[1].Value;
         }
         const string Team = "<NWB_Team>payments</NWB_Team>";
-        Assert.Equal(["", "1.4.0", "2.0.0", "", "2.0.0"], [Of("none", ""), Of("team", Team), Of("own", Team + "<NWB_ShopAnalyzersVersion>2.0.0</NWB_ShopAnalyzersVersion>"), Of("off", Team + "<NWB_ShopAnalyzersVersion>off</NWB_ShopAnalyzersVersion>"), Of("no-team", "<NWB_ShopAnalyzersVersion>2.0.0</NWB_ShopAnalyzersVersion>")]);
+        Assert.Equal(["", "1.4.0", "2.0.0", "", "2.0.0"], [Of("none", ""), Of("team", Team), Of("own", Team + "<NWB_ShopAnalyzersVersion>2.0.0</NWB_ShopAnalyzersVersion>"), Of("off", Team + "<NWB_ShopAnalyzersVersion>off</NWB_ShopAnalyzersVersion>"), Of("no-team", "<NWB_Analyzers>EFQueryTag</NWB_Analyzers><NWB_ShopAnalyzersVersion>2.0.0</NWB_ShopAnalyzersVersion>")]);
     }
 }

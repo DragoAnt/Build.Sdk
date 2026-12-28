@@ -26,7 +26,7 @@ public sealed class Round8Tests : IDisposable
     [Fact]
     public void Every_check_of_a_copy_has_the_one_shape_with_its_docs_url_in_the_text()
     {
-        var c = Copy("c", "module Roslyn on", "module EF on");
+        var c = Copy("c", "module Roslyn on", "module EF on", "module Analyzers on");
         var sdk = TestKit.Gen(c);
         var (count, reports) = (0, 0);
         foreach (var f in Directory.EnumerateFiles(sdk, "*", SearchOption.AllDirectories).Where(f => f.EndsWith(".props") || f.EndsWith(".targets")))
@@ -36,7 +36,7 @@ public sealed class Round8Tests : IDisposable
                 count++;
                 var code = Regex.Match(m.Value, @"Code=""(NWB[A-Z]+[0-9]{3})""").Groups[1].Value;
                 var text = Regex.Match(m.Value, @"Text=""([^""]*)""").Groups[1].Value;
-                Assert.Matches($@"^<{m.Groups["k"].Value}( Condition=""[^""]*"")?\s+Code=""{code}""\s+HelpLink=""\$\(NWB_CodesHelpBaseUrl\)#{code.ToLowerInvariant()}""\s+File=""(\$\((MSBuildProjectFullPath|ParityFile)\)|%\(_NWB_Duplicate\.RepositoryFile\))""(\s+ContinueOnError=""[^""]*"")?\s+Text=", Regex.Replace(m.Value, @"\s+", " "));
+                Assert.Matches($@"^<{m.Groups["k"].Value}( Condition=""[^""]*"")?\s+Code=""{code}""\s+HelpLink=""\$\(NWB_CodesHelpBaseUrl\)#{code.ToLowerInvariant()}""\s+File=""(\$\((MSBuildProjectFullPath|ParityFile)\)|%\(_NWB_(Duplicate\.Repository|Overruling\.EditorConfig)File\))""(\s+ContinueOnError=""[^""]*"")?\s+Text=", Regex.Replace(m.Value, @"\s+", " "));
                 Assert.Contains(" Fix: ", text);
                 Assert.EndsWith($" Docs: $(NWB_CodesHelpBaseUrl)#{code.ToLowerInvariant()}", text);
                 if (m.Groups["k"].Value == "Warning") Assert.Contains($"Silence: &lt;NoWarn&gt;%24(NoWarn);{code}&lt;/NoWarn&gt;", text);

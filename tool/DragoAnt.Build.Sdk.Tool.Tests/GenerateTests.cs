@@ -234,7 +234,7 @@ public sealed class GenerateTests : IDisposable
     public void Every_MSBuild_condition_of_the_kit_survives_the_template_engine()
     {
         var c = TestKit.Config(scratch, "c", "prefix Fabrikam.Kit", "property-prefix PX_", "code-prefix PX", "ci github", "ci gitlab",
-            "help-url https://example.test/codes.md", "module Roslyn on", "module EF on", "module Parity on");
+            "help-url https://example.test/codes.md", "module Roslyn on", "module EF on", "module Parity on", "module Analyzers on");
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         var gen = TestKit.Gen(c);
         foreach (var src in Directory.EnumerateFiles(Path.Combine(TestKit.Root, "template"), "*.*", SearchOption.AllDirectories)

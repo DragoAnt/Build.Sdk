@@ -13,6 +13,7 @@ Locals default docs/reference/local-files.md props+targets
 Roslyn optional docs/how-tos/roslyn.md targets
 Packaging default docs/reference/packaging.md props+targets
 Testing default docs/reference/testing.md props+targets
+Analyzers optional docs/how-tos/analyzers.md targets
 EF optional docs/how-tos/ef.md props
 Parity optional docs/reference/parity.md targets
 ImplicitPackages required docs/reference/implicit-packages.md last
@@ -43,8 +44,8 @@ feature Packaging.CsprojDocumentation docs/reference/packaging.md
 feature Packaging.Changes docs/reference/packaging.md
 feature Packaging.Scaffold docs/reference/packaging.md
 feature Packaging.NuGetAudit docs/reference/packaging.md
-feature Testing.Stack docs/reference/testing.md __N__.ImplicitPackages/families/testing.targets
-feature Testing.Assertions docs/reference/testing.md
+feature Testing.Stack docs/reference/testing.md __N__.ImplicitPackages/families/testing.targets __N__.Analyzers/res/NSubstitute.all.globalconfig __N__.Analyzers/res/NSubstitute.chosen.globalconfig
+feature Testing.Assertions docs/reference/testing.md __N__.Analyzers/res/NSubstitute.all.globalconfig __N__.Analyzers/res/NSubstitute.chosen.globalconfig
 feature Testing.InternalsVisibleTo docs/reference/testing.md
 feature Testing.Scaffold docs/reference/testing.md
 feature Packaging.LicenseCheck docs/reference/packaging.md

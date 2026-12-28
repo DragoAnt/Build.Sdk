@@ -7,7 +7,8 @@ Every warning and error of DragoAnt.Build.Sdk, one section per code, written by 
 | [Teams](#teams) | Core | `TEAM001` |
 | [Versioning](#versioning) | Core | `VER001`, `VER002`, `VER004`, `VER006`, `VER007`, `VER008`, `VER009`, `VER010`, `VER012` |
 | [Company values](#company-values) | Core | `FIX001` |
-| [Rules](#rules) | Core | `RULE001` |
+| [Rules](#rules) | Core | `RULE001`, `RULE004` |
+| [Analyzers](#analyzers) | Analyzers | `RULE002`, `RULE003` |
 | [Implicit packages](#implicit-packages) | ImplicitPackages | `DUP001`, `FAM001` |
 | [Packages](#packages) | Packaging | `PACK001`, `PACK002`, `PACK003` |
 | [References](#references) | Core | `PRE001`, `RES001`, `RES002`, `RES003`, `RES004` |
@@ -195,6 +196,52 @@ Background: [Analyzers and rule severities](../how-tos/analyzers.md).
 **Message:** DASDK_MicrosoftRules='&lt;value&gt;' is no set of Microsoft's rules; the sets: off, recommended, all.
 
 **Fix:** Name one of them in Directory.Build.props, above the Sdk.props import: `<DASDK_MicrosoftRules>recommended</DASDK_MicrosoftRules>`
+
+It cannot be switched off.
+
+### DASDKRULE004
+
+**An `.editorconfig` overrules a rule of the SDK**
+
+`DASDKRULE004` (warning) — an `.editorconfig` of the repository has a `dotnet_diagnostic.<id>.severity` for a rule that a rule file of the company, a chapter or the team sets: the `.editorconfig` wins over every rule file, of this and every later version of the SDK.
+
+**Message:** &lt;id&gt; sets a rule the SDK sets, and wins over it: &lt;id&gt;.
+
+**Fix:** Delete these lines, and silence what this repository is not ready for in Directory.Build.props: `<NoWarn>$(NoWarn);CA1305</NoWarn>`
+
+**Or:** Change the rule in the rule file of the team or the company, for every repository.
+
+**Silence:** `<NoWarn>$(NoWarn);DASDKRULE004</NoWarn>` in the csproj or `Directory.Build.props`.
+
+## Analyzers
+
+Background: [Analyzer packages](../how-tos/analyzers.md#analyzer-packages).
+
+### DASDKRULE002
+
+**`DASDK_Analyzers` names an analyzer the SDK does not know**
+
+`DASDKRULE002` (error) — a name in `DASDK_Analyzers` is neither one of the SDK's [analyzer packages](../how-tos/analyzers.md#analyzer-packages) nor one the company added.
+
+**Message:** DASDK_Analyzers names &lt;id&gt;, no analyzer of this SDK; the names: &lt;id&gt;.
+
+**Fix:** Correct the name where the property is set: `<DASDK_Analyzers>$(DASDK_Analyzers);Meziantou</DASDK_Analyzers>`
+
+**Or:** Add the analyzer to the SDK in company/init.targets: `<DASDK_Analyzer Include="..." Package="..." Version="..." />`
+
+It cannot be switched off.
+
+### DASDKRULE003
+
+**`DASDK_AnalyzerRules` is neither `chosen` nor `all`**
+
+`DASDKRULE003` (error) — an analyzer is named and `DASDK_AnalyzerRules` is neither `chosen` nor `all`.
+
+**Message:** DASDK_AnalyzerRules='&lt;value&gt;' is no choice of rules; the values: chosen, all.
+
+**Fix:** Delete the line to get the rules the rule files choose: `<DASDK_AnalyzerRules>$(DASDK_AnalyzerRules)</DASDK_AnalyzerRules>`
+
+**Or:** See every rule a package has on, for one build: `dotnet build --no-incremental -p:DASDK_AnalyzerRules=all`
 
 It cannot be switched off.
 

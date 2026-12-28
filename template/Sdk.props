@@ -45,10 +45,13 @@
     <IsPackable Condition="'$(IsPackable)'==''">false</IsPackable>
   </PropertyGroup>
 
-  <!-- Rule severities. The files' own global_level decides between them, and an .editorconfig wins over both. -->
+  <!-- Rule severities. The files' own global_level decides between them, and an .editorconfig wins over both. A <level>.tests.globalconfig
+       is for test projects: Core.targets takes it from the others, once the csproj has said what the project is. -->
   <ItemGroup Condition="'$(MSBuildProjectExtension)'=='.csproj'">
     <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)../company/init.globalconfig" Condition="Exists('$(MSBuildThisFileDirectory)../company/init.globalconfig')" />
+    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)../company/init.tests.globalconfig" Condition="Exists('$(MSBuildThisFileDirectory)../company/init.tests.globalconfig')" />
     <GlobalAnalyzerConfigFiles Include="$(___P__TeamFile).globalconfig" Condition="'$(___P__LoadedTeam)'!='' AND Exists('$(___P__TeamFile).globalconfig')" />
+    <GlobalAnalyzerConfigFiles Include="$(___P__TeamFile).tests.globalconfig" Condition="'$(___P__LoadedTeam)'!='' AND Exists('$(___P__TeamFile).tests.globalconfig')" />
   </ItemGroup>
 
   <!-- The module switches, __P__Module_<name>. The imports read the internal ___P__Module_<name> copies, so a

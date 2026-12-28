@@ -14,6 +14,7 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | Name | Kind | Default | Meaning |
 | --- | --- | --- | --- |
 | `DASDK_Module_GitHub`, `DASDK_Module_GitLab`, `DASDK_Module_CiMetadata`, `DASDK_Module_Locals`, `DASDK_Module_Packaging`, `DASDK_Module_Testing` | set | `true` | `false` switches the module off. Set above the `Sdk.props` import ([Choosing modules](./modules.md#choosing-modules)) |
+| `DASDK_Module_Analyzers` | set | `true` | `false` switches the module off |
 | `DASDK_Module_Roslyn`, `DASDK_Module_EF`, `DASDK_Module_Parity` | set | `false` | `true` switches the module on, `false` off |
 
 ## Machine, CI and paths
@@ -170,6 +171,17 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `DASDK_MicrosoftRuntimePackagesVersion` | set | `DASDK_MicrosoftPackagesVersion` | One version of the runtime packages (`Microsoft.Extensions.*`, `System.*`, `Microsoft.Bcl.*`) for every target |
 | `DASDK_MicrosoftRuntimePackagesVersion_Net8`, `DASDK_MicrosoftRuntimePackagesVersion_Net9`, `DASDK_MicrosoftRuntimePackagesVersion_Net10`, `DASDK_MicrosoftRuntimePackagesVersion_Net11` | set | `DASDK_MicrosoftRuntimePackagesVersion` | The same for one target framework |
 | `DASDK_MicrosoftTestedVersions` | set | empty | `true`: what is unset above takes the [versions this SDK is tested with](./implicit-packages.md#the-tested-versions) |
+
+## Analyzer packages
+
+Topic page: [Analyzers](../how-tos/analyzers.md#analyzer-packages).
+
+| Name | Kind | Default | Meaning |
+| --- | --- | --- | --- |
+| `DASDK_Analyzers` | read | none | The analyzers by name, a list that grows: `$(DASDK_Analyzers);Meziantou`. `Threading`, `BannedApi`, `Meziantou`, `Roslynator`, `StyleCop`, `NSubstitute` (test projects), `IDisposable` and a company's own |
+| `DASDK_AnalyzerRules` | set | `chosen` | What a named analyzer reports: `chosen`, the rules a rule file sets, or `all`, the package's own, as warnings |
+| `DASDK_Analyzer` | item | the seven | A name for the list: `Package`, `Version`, `VersionProperty`, `For`, `With`, `Rules` ([one of your own](../how-tos/analyzers.md#an-analyzer-package-of-your-own)) |
+| `DASDK_PackageVersion_MicrosoftVisualStudioThreadingAnalyzers`, `DASDK_PackageVersion_MicrosoftCodeAnalysisBannedApiAnalyzers`, `DASDK_PackageVersion_MeziantouAnalyzer`, `DASDK_PackageVersion_RoslynatorAnalyzers`, `DASDK_PackageVersion_StyleCopAnalyzers`, `DASDK_PackageVersion_IDisposableAnalyzers` | set | the version the SDK is tested with | The version of a named analyzer; `off` drops it. |
 
 ## Package parity
 

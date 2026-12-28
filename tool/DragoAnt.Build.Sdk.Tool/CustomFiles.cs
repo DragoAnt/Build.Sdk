@@ -46,7 +46,7 @@ internal static class CustomFiles
         static IEnumerable<string> In(string dir, string at, params string[] names) => !Directory.Exists(dir) ? []
             : Directory.EnumerateFileSystemEntries(dir).Select(f => Path.GetFileName(f)).Where(f => !names.Contains(f) && names.Contains(f, StringComparer.OrdinalIgnoreCase)).Order(StringComparer.Ordinal)
                 .Select(f => $"{at}{f}: rename it to {f.ToLowerInvariant()}: the SDK looks for it in lower case, and Linux finds no other");
-        return In(config.Directory, "", "company").Concat(In(config.CompanyFolder, "company/", [.. Layout.HookFiles, "init.globalconfig", "package.icon.png", "folder-readme.md", "teams", "implicit-packages"]));
+        return In(config.Directory, "", "company").Concat(In(config.CompanyFolder, "company/", [.. Layout.HookFiles, "init.globalconfig", "init.tests.globalconfig", "package.icon.png", "folder-readme.md", "teams", "implicit-packages"]));
     }
 
     /// <summary>The MSBuild files right in company/ that no other company file names, by an Import (wildcards and properties in it included) or a property.</summary>
@@ -86,41 +86,59 @@ internal static class CustomFiles
     public static string[] Loaded(Config config) => [.. Layout.HookFiles, .. Families(config).Select(f => f["company/".Length..])];
 
     static IEnumerable<string> TeamFiles(Config config) => !Directory.Exists(Path.Combine(config.CompanyFolder, "teams")) ? []
-        : Directory.EnumerateFiles(Path.Combine(config.CompanyFolder, "teams")).Where(f => Path.GetExtension(f).ToLowerInvariant() is ".props" or ".targets" or ".globalconfig").Order(StringComparer.Ordinal);
+        : Directory.EnumerateFiles(Path.Combine(config.CompanyFolder, "teams")).Where(f => Path.GetExtension(f).ToLowerInvariant() is ".props" or ".targets" or ".globalconfig").Where(f => !IsTests(f)).Order(StringComparer.Ordinal);
+
+    /// <summary>A level's rules for test projects alone, <c>&lt;level&gt;.tests.globalconfig</c> beside its <c>&lt;level&gt;.globalconfig</c>.</summary>
+    const string TestsRules = ".tests.globalconfig";
+    static bool IsTests(string file) => file.EndsWith(TestsRules, StringComparison.OrdinalIgnoreCase);
+    static string TestsOf(string file) => Path.ChangeExtension(file, TestsRules);
 
     /// <summary>
     /// The rule files (.globalconfig) of company/: init's, a team's by its name, any other one by the MSBuild file that includes it. For a rule two of them set the
-    /// higher global_level wins, and on one level the compiler drops both, so of the files one repository loads each is above those of the levels its own file imports.
+    /// higher global_level wins, and on one level the compiler drops both, so of the files one repository loads each is above those of the levels its own file imports,
+    /// and a level's file for tests is above the level's own. The list of an analyzer package's rules (Rules= of its item) is below them all.
     /// </summary>
     static IEnumerable<string> LevelProblems(Config config)
     {
         const string company = "company/init.globalconfig";
+        string[] companys = [company, TestsOf(company)];
         if (!Directory.Exists(config.CompanyFolder)) return [];
         var problems = new List<string>();
         var levels = new Dictionary<string, int>(StringComparer.Ordinal);
+        var lists = Files(config).SelectMany(f => Named(config, f, @"\bRules=""")).ToHashSet(StringComparer.Ordinal);
         foreach (var file in Tree.Files(config.CompanyFolder).Where(f => Path.GetExtension(f) == ".globalconfig").Select(f => Config.Normal(Path.GetRelativePath(config.Directory, f))).Order(StringComparer.Ordinal))
         {
             var text = File.ReadAllText(config.FullPath(file));
             levels[file] = Regex.Match(text, @"(?im)^\s*global_level\s*=\s*(-?[0-9]+)") is { Success: true } m && int.TryParse(m.Groups[1].Value, out var level) ? level : 0;
             if (!Regex.IsMatch(text, @"(?im)^\s*is_global\s*=\s*true\s*$")) problems.Add($"{file}: no line 'is_global = true', so the compiler takes no rule of it");
-            if (levels[file] is < 0 or > 99) problems.Add($"{file}: its global_level {levels[file]} is not between 0 and 99, above the SDK's rule files and below a .globalconfig of the repository's own (100)");
+            if (lists.Contains(file))
+            {
+                if (levels[file] is < -99 or > -1) problems.Add($"{file}: its global_level {levels[file]} is not between -99 and -1: it switches off the rules of an analyzer package, below the files that switch one on");
+                levels.Remove(file);
+            }
+            else if (levels[file] is < 0 or > 99) problems.Add($"{file}: its global_level {levels[file]} is not between 0 and 99, above the SDK's rule files and below a .globalconfig of the repository's own (100)");
         }
 
         var includes = Files(config).ToDictionary(f => f, f => Included(config, f).ToList());
         problems.AddRange(includes.SelectMany(i => i.Value.Where(r => !levels.ContainsKey(r)).Select(r => $"{i.Key}: includes {Path.GetFileName(r)}, and there is no such file")));
         problems.AddRange(includes.Where(i => i.Key.EndsWith(".targets", StringComparison.Ordinal)).SelectMany(i => i.Value.Select(r => $"{i.Key}: includes {Path.GetFileName(r)} too late: the compiler's targets have read the list before a .targets file of company/; move the line to a .props file")));
-        bool Loads(string file) => file == company || file.StartsWith("company/teams/", StringComparison.Ordinal) || includes.Values.Any(i => i.Contains(file));
-        problems.AddRange(levels.Keys.Where(f => !Loads(f)).Select(f => $"{f}: no file of company/ includes it, so no build reads it; add <GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory){Path.GetFileName(f)}\" /> to {Path.ChangeExtension(f, ".props")}"));
+        problems.AddRange(levels.Keys.Where(f => IsTests(f) && f.StartsWith("company/teams/", StringComparison.Ordinal) && !Teams(config).Contains(Path.GetFileName(f)[..^TestsRules.Length]))
+            .Select(f => $"{f}: no team has that name, so no build reads it; a team has a .props, .targets or .globalconfig file of its own"));
+        bool Loads(string file) => companys.Contains(file) || file.StartsWith("company/teams/", StringComparison.Ordinal) || includes.Values.Any(i => i.Contains(file));
+        problems.AddRange(levels.Keys.Where(f => !Loads(f)).Select(f => $"{f}: no file of company/ includes it, so no build reads it; add <GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory){Path.GetFileName(f)}\" /> to {(IsTests(f) ? f[..^TestsRules.Length] + ".props" : Path.ChangeExtension(f, ".props"))}"));
 
         List<string> Of(IEnumerable<string> files) => files.SelectMany(f => includes[f]).Where(levels.ContainsKey).ToList();
         HashSet<string> Reached(params string[] files) => OwnChecks.Reached(config, files, imports: true, []);
         foreach (var team in Teams(config).Append(""))
         {
             var chain = Reached($"teams/{team}.props", $"teams/{team}.targets");
-            var everyones = Of(Reached(Loaded(config)).Except(chain)).Append(company).Where(levels.ContainsKey).ToList();
+            var everyones = Of(Reached(Loaded(config)).Except(chain)).Concat(companys).Where(levels.ContainsKey).ToList();
             var own = $"company/teams/{team}.globalconfig";
+            var owns = new[] { own, TestsOf(own) }.Where(levels.ContainsKey).ToList();
             var above = chain.SelectMany(f => includes[f].Where(levels.ContainsKey).SelectMany(r => Of(Reached(f["company/".Length..]).Where(b => b != f)).Concat(everyones).Select(b => (Upper: r, Lower: b)))).ToList();
-            if (levels.ContainsKey(own)) above.AddRange(Of(chain).Concat(everyones).Select(b => (own, b)));
+            above.AddRange(owns.SelectMany(o => Of(chain).Concat(everyones).Select(b => (o, b))));
+            var loaded = Of(chain).Concat(everyones).Concat(owns).Distinct().ToList();
+            above.AddRange(loaded.Where(f => loaded.Contains(TestsOf(f))).Select(f => (TestsOf(f), f)));
             foreach (var pairs in above.Where(p => p.Upper != p.Lower && levels[p.Upper] <= levels[p.Lower]).GroupBy(p => p.Upper))
             {
                 var over = pairs.MaxBy(p => levels[p.Lower]).Lower;
@@ -133,7 +151,9 @@ internal static class CustomFiles
     }
 
     /// <summary>The rule files an MSBuild file of the company includes, relative to the configuration.</summary>
-    static IEnumerable<string> Included(Config config, string file) =>
-        Regex.Matches(Inventory.StripComments(File.ReadAllText(config.FullPath(file))), @"<GlobalAnalyzerConfigFiles\s[^>]*?\bInclude=""\$\(MSBuildThisFileDirectory\)([^""$;*]+)""")
+    static IEnumerable<string> Included(Config config, string file) => Named(config, file, @"<GlobalAnalyzerConfigFiles\s[^>]*?\bInclude=""");
+
+    static IEnumerable<string> Named(Config config, string file, string attribute) =>
+        Regex.Matches(Inventory.StripComments(File.ReadAllText(config.FullPath(file))), attribute + @"\$\(MSBuildThisFileDirectory\)([^""$;*]+)""")
             .Select(m => Config.Normal(Path.GetRelativePath(config.Directory, Path.GetFullPath(Path.Combine(Path.GetDirectoryName(config.FullPath(file))!, m.Groups[1].Value)))));
 }
