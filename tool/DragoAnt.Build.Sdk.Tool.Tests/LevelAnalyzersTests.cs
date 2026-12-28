@@ -69,9 +69,20 @@ public sealed class LevelAnalyzersTests : IDisposable
         Assert.Equal("passes warning MA0037", Built(Repo(c, "repository", Strict + Payments + Skip("MA0047") + Warn("MA0037"))));
         Assert.Equal("fails error MA0047", Built(Repo(c, "stricter", Strict + Payments + Error("MA0047") + Skip("MA0037"))));
         Assert.Equal("passes", Built(Repo(c, "project", Strict + Payments, properties: Skip("MA0037;MA0047"))));
+        // The project is a level of its own: it brings back what its repository skipped, and the repository's other rules stay.
+        Assert.Equal("fails error MA0047", Built(Repo(c, "back", Strict + Payments + Skip("MA0037;MA0047"), properties: Error("MA0047"))));
+        Assert.Equal("fails error MA0047 warning MA0037", Built(Repo(c, "replaced", Strict + Payments + Skip("MA0047") + Warn("MA0037"), properties: "<NWB_RulesError>MA0047</NWB_RulesError>")));
         // One run: the command line has the last word.
         Assert.Equal("fails error MA0037", Built(Repo(c, "command", Strict + Payments), "-p:NWB_RulesSkip=MA0047"));
         Assert.Equal("fails error NWBRULE005", Built(Repo(c, "typo", Strict + Payments + Warn("MA0037=error"))));
+    }
+
+    [Fact]
+    public void The_file_of_a_teams_rules_is_no_team()
+    {
+        var c = Copy(Team, ("teams/analyzers.payments.props", "<Project />"), ("init.props", TestKit.Values(("NWB_TeamRequired", "true"))));
+        Assert.Contains("its teams: payments. Fix:", ConsumerWinsTests.Run(Repo(c, "unknown", Net10 + "<NWB_Team>nobody</NWB_Team>"), null, ["msbuild", "App.csproj", "-nologo", "-t:_NWB_CheckProject"]).Output);
+        Assert.Contains("one of: payments)", ConsumerWinsTests.Run(Repo(c, "none", Net10 + "<IsPackable>true</IsPackable>"), null, ["pack", "App.csproj", "-nologo", "-p:Authors=Jane", "-p:NWB_DeferredVersion=true", "-p:NWB_DeferredVersionMode=version-prefix"]).Output);
     }
 
     [Fact]

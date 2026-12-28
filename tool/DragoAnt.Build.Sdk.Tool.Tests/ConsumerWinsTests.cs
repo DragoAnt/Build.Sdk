@@ -146,6 +146,7 @@ public sealed class ConsumerWinsTests : IDisposable
         ["DASDK_DeclaredVersionPrefix"] = "a snapshot of VersionPrefix",
         ["DASDK_TreatWarningsAsErrors_Shared"] = "a snapshot of TreatWarningsAsErrors",
         ["DASDK_IsReleaseTagValid"] = "the result of a check",
+        ["CustomAfterDirectoryBuildProps"] = "MSBuild imports each file it names",
     };
 
     static bool Excepted(string name) => Exceptions.Keys.Any(k => k.EndsWith('*') ? name.StartsWith(k[..^1], StringComparison.Ordinal) : name == k);

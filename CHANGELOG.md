@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [11.0.1] - 2026-12-28
+
+- A project is a level of its own for `DASDK_RulesError`, `DASDK_RulesWarn` and `DASDK_RulesSkip`: its csproj can bring back a rule that its repository skips. Before, both were one level, and the skip won ([Rules by level](./docs/how-tos/analyzers.md#rules)).
+- `DASDKTEAM001` and `DASDKPACK001` no longer offer a team's rule file, `analyzers.<team>`, as a team.
+
 ## [tool 1.0.0] - 2026-12-28
 
 The first release of `DragoAnt.Build.Sdk.Tool` with a version of its own: the command `da-sdk`, for a company's own copy of the SDK.

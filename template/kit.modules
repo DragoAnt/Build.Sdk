@@ -13,7 +13,7 @@ Locals default docs/reference/local-files.md props+targets
 Roslyn optional docs/how-tos/roslyn.md targets
 Packaging default docs/reference/packaging.md props+targets
 Testing default docs/reference/testing.md props+targets
-Analyzers optional docs/how-tos/analyzers.md targets
+Analyzers optional docs/how-tos/analyzers.md props+targets
 EF optional docs/how-tos/ef.md props
 Parity optional docs/reference/parity.md targets
 ImplicitPackages required docs/reference/implicit-packages.md last

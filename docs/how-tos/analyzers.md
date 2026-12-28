@@ -192,7 +192,8 @@ They also run a rule that `DASDK_MicrosoftRules` or an [analyzer package](#analy
 | 2 | chapter | `company/chapters/analyzers.shop.props` |
 | 3 | part of a chapter | `company/chapters/analyzers.shop.checkout.props` |
 | 4 | team | `company/teams/analyzers.payments.props` |
-| 5 | repository, then project | `Directory.Build.props`, then the csproj |
+| 5 | repository | `Directory.Build.props` |
+| 6 | project | the csproj |
 
 The company makes `CA1305` an error, and the team `payments` is not ready for it:
 
