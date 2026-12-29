@@ -9,21 +9,29 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Breaking change of a company's own copy
 
 - **The levels between company and team are folders of `company/teams/`, to any depth.** `init.*` in a folder counts for every team in it and below, and any other name is a team ([Folders of teams](./docs/how-tos/customizing.md#folders-of-teams)). `company/chapters/`, `DASDK_Chapter`, the imports between these files and the names `analyzers.<name>.props` are gone; a rule file is `init.analyzers.props` or `<team>.analyzers.props`. The steps:
-    1. `dotnet tool update --local DragoAnt.Build.Sdk.Tool`, then `da-sdk update sdk.yml 11.1.0`. It stops, and prints the `git mv` lines and the lines to delete.
-    2. Do what it prints, and run it again.
+    1. `dotnet tool update --local DragoAnt.Build.Sdk.Tool`, then `da-sdk update sdk.yml 11.1.0`. It stops and names what has the old layout.
+    2. Move the files [by the table](./docs/how-tos/customizing.md#from-the-layout-of-110), and run it again.
 - The rule files (`.globalconfig`) and the banned symbols of a folder are read by their names, as those of a team.
-- It needs the tool 1.1.0. A repository that uses `DragoAnt.Build.Sdk` as it is, or a copy without `chapters/` and `analyzers.*`, changes nothing.
+- It needs the tool 1.1.0. A repository that uses `DragoAnt.Build.Sdk` as it is changes nothing.
+- **A copy without `chapters/` and `analyzers.*`** has to look at two things: a `.props`, `.targets` or `.globalconfig` file in a folder below `company/teams/`, which was the company's own, is a team now, so move it to another folder of `company/`; and `init`, `tests` and `analyzers` name no team any more.
+- The second number of the version grows when a copy has to change something, as here; the first is the .NET SDK ([Which version to pin](./docs/concepts/sdk.md#which-version-to-pin)).
 
 ### Other changes
 
 - Two [agent skills](./README.md#agent-skills) in `skills/`: `dragoant-build-sdk` for a repository that uses the SDK, `dragoant-build-sdk-company` for a company's own copy.
 - The EF scripts use a `dotnet-tools.json` at the repository root, where `dotnet new tool-manifest` of the .NET SDK 10 and 11 writes it. Before, they looked in `.config/` alone and tried to create a manifest on every run.
+- `DASDK_ImplicitPackageVersions=False` switches off the package families alone. Before, a named analyzer lost its version too, and every project stopped with `DASDKFAM001`.
+- A test helper library whose name makes it a test project gets no rules that a level sets for `IsTestsProject` alone.
+- `DASDKPAR001` for a version newer than the one asked for first shows the line that keeps it, and never sends a stable version back to a prerelease.
+- The properties page of a copy names only the analyzers the copy has.
 
 ## [tool 1.1.0] - 2026-12-29
 
-- `generate` reads the folders of `company/teams/` and writes the files each team loads into the copy as plain imports. It refuses a team that is there twice, a folder without a team, and a `global_level` that does not rise from level to level. For a copy with the layout of 11.0 it prints the steps to the new one.
-- `da-sdk test` fails on a project in `tests/` that is no program and no test project. Before, `dotnet test` passed on it without running anything.
-- `da-sdk changes` lists what changed in a copy since its last release by who gets it, everyone, the teams in a folder or one team, and checks `CHANGES.md` in the copy's repository; `--write` starts the entry. `da-sdk test` reads the file, and the copy's package carries it ([The changes of a version](./docs/how-tos/generate-sdk.md#the-changes-of-a-version)).
+- **It reads the contents from 11.1.0 on.** A copy of 11.0 moves to 11.1.0, or stays on the tool 1.0 ([The tool and the content](./docs/how-tos/generate-sdk.md#the-tool-and-the-content)).
+- `generate` reads the folders of `company/teams/` and writes the files each team loads into the copy as plain imports. It refuses a team that is there twice, a folder with an `init.*` and no team, a name such as `tests` that it would misread, and a `global_level` that does not rise from level to level. It also refuses a rule file or a list of banned symbols that stands where no build reads it, a file whose name is only an ending, such as `.globalconfig`, and the layout of 11.0.
+- `da-sdk test` fails on a project in `tests/` that is no program and no test project. Before, `dotnet test` passed on it without running anything. A test project that runs no test fails too, whatever its runner. The projects run one after the other, in each of their target frameworks, and one in another language, such as `.fsproj`, is no longer passed over.
+- `da-sdk pack` no longer takes the version from a comment in `Directory.Version.props`.
+- `da-sdk changes` lists what changed in a copy since its last release by who gets it, everyone, the teams in a folder or one team, and checks `CHANGES.md` in the copy's repository; `--write` starts the entry. `da-sdk test` reads the file, and the copy's package carries it by the feature `Packaging.Changes` ([The changes of a version](./docs/how-tos/generate-sdk.md#the-changes-of-a-version)).
 
 ## [11.0.1] - 2026-12-28
 

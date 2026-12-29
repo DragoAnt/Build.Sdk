@@ -57,6 +57,54 @@ public sealed class TestCommandTests : IDisposable
         Assert.Contains("FAIL: tests/Own/Own.csproj passes\n      It is no program and no test project, so nothing ran.", r.Output.Replace("\r\n", "\n"));
     }
 
+    /// <summary>Microsoft.NET.Test.Sdk makes a VSTest project a program too, one that runs no test.</summary>
+    [Fact]
+    public void A_VSTest_project_runs_its_tests()
+    {
+        var c = Generated("vstest", ("init.targets", Good));
+        var tests = Path.Combine(Path.GetDirectoryName(c)!, "tests");
+        foreach (var (name, equal) in new[] { ("Fails", "1, 2"), ("Passes", "1, 1"), ("Empty", "") })
+        {
+            Directory.CreateDirectory(Path.Combine(tests, name));
+            File.WriteAllText(Path.Combine(tests, name, name + ".csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n  </PropertyGroup>\n  <ItemGroup>\n    <PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"18.11.0\" />\n    <PackageReference Include=\"xunit\" Version=\"2.9.3\" />\n    <PackageReference Include=\"xunit.runner.visualstudio\" Version=\"3.1.5\" />\n  </ItemGroup>\n</Project>\n");
+            File.WriteAllText(Path.Combine(tests, name, "A.cs"), equal.Length == 0 ? "public class A;\n" : $"public class A {{ [Xunit.Fact] public void The_one_test() => Xunit.Assert.Equal({equal}); }}\n");
+        }
+        var r = TestKit.DaSdk("test", c);
+        Assert.Contains("FAIL: tests/Fails/Fails.csproj passes", r.Output);
+        Assert.Contains("A.The_one_test", r.Output);
+        Assert.Contains("ok:   tests/Passes/Passes.csproj passes", r.Output);
+        Assert.Contains("FAIL: tests/Empty/Empty.csproj passes", r.Output);
+        Assert.Contains("2 check(s) failed", r.Output);
+    }
+
+    /// <summary>Each in a folder of its own below tests/: what the command says of it.</summary>
+    [Fact]
+    public void Every_project_in_tests_runs_one_after_the_other_in_each_framework_and_has_a_test()
+    {
+        var c = Generated("kinds", ("init.targets", Good));
+        void Project(string file, string properties, string items, string source, string code)
+        {
+            var dir = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(c)!, "tests", Path.GetFileNameWithoutExtension(file))).FullName;
+            File.WriteAllText(Path.Combine(dir, file), $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    {properties}\n  </PropertyGroup>\n  <ItemGroup>{items}</ItemGroup>\n</Project>\n");
+            File.WriteAllText(Path.Combine(dir, source), code);
+        }
+        const string Net10 = "<TargetFramework>net10.0</TargetFramework>", Two = "<TargetFrameworks>\n      net8.0;\n      net10.0\n    </TargetFrameworks>", Xunit = "<PackageReference Include=\"xunit.v3.mtp-off\" Version=\"4.0.4\" />";
+        Project("Nothing.csproj", Net10, Xunit, "A.cs", "public class A;\n");
+        Project("Something.csproj", Net10, Xunit, "A.cs", "public class A { [Xunit.Fact] public void One() { } }\n");
+        Project("Sharp.fsproj", Net10, "<Compile Include=\"P.fs\" />", "P.fs", "[<EntryPoint>]\nlet main _ = 7\n");
+        Project("Twice.csproj", Two, "", "P.cs", "return 0;\n");
+        Project("Both.csproj", Two + Net10, "", "P.cs", "return 0;\n");
+        Project("Half.csproj", Two, "", "P.cs", "#if NET8_0\nreturn 7;\n#else\nreturn 0;\n#endif\n");
+        // Two that would meet if they ran at once.
+        var here = Path.Combine(Path.GetDirectoryName(c)!, "here.txt").Replace('\\', '/');
+        foreach (var name in new[] { "Alone1", "Alone2" })
+            Project(name + ".csproj", Net10, "", "P.cs", $"if (System.IO.File.Exists(\"{here}\")) return 3;\nSystem.IO.File.WriteAllText(\"{here}\", \"\");\nSystem.Threading.Thread.Sleep(8000);\nSystem.IO.File.Delete(\"{here}\");\nreturn 0;\n");
+        var said = TestKit.DaSdk("test", c).Output;
+        Assert.Equal(["ok:   tests/Alone1/Alone1.csproj passes", "ok:   tests/Alone2/Alone2.csproj passes", "ok:   tests/Both/Both.csproj passes", "FAIL: tests/Half/Half.csproj passes", "FAIL: tests/Nothing/Nothing.csproj passes", "FAIL: tests/Sharp/Sharp.fsproj passes",
+            "ok:   tests/Something/Something.csproj passes", "ok:   tests/Twice/Twice.csproj passes"], said.Replace("\r\n", "\n").Split('\n').Where(l => l.Contains(": ") && l.Contains(" tests/", StringComparison.Ordinal)));
+        Assert.Contains("It ran no test", said);
+    }
+
     static string Props(string properties, string items = "") => $"<Project>\n  <PropertyGroup>{properties}</PropertyGroup>\n  <ItemGroup>{items}</ItemGroup>\n</Project>\n";
 
     /// <summary>What a company adds is checked with no test of its own: a good company passes, and each line here that does not arrive is named.</summary>

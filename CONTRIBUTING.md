@@ -71,7 +71,7 @@ The self-test restores into folders of its own and shares third-party packages b
 
 The tool reads a content, the package `DragoAnt.Build.Sdk` or a checkout with `--kit`, in one place, `Kit.Read`. It looks at `template/tool-version` before anything else; the path and the form of that file, one line `<major>.<minor>`, never change.
 
-- **A newer tool reads every older content**, from tool 1.0 on. `sh tools/compat.sh content` generates the kit's own copy from the last released content of every major and compares it with the `Sdk/` that package holds.
+- **A newer tool reads every older content** from 11.1.0 on (`Oldest` in `Kit.cs`); 11.0 had another layout of `company/` and needs the tool 1.0. `sh tools/compat.sh content` generates the kit's own copy from the last released content of every major and compares it with the `Sdk/` that package holds.
 - **A tool the content does not name must do.** `sh tools/compat.sh tool` generates the kit's own copy, the sample and `tests/fixtures/LargeCopy` with two released tools, the oldest that `template/tool-version` admits and the newest, and with this one. Other files mean a change of structure: raise `template/tool-version` and the `<Version>` in the tool's project together, the minor version for something new in the content, the major one when its structure changes. The next major version of the tool then brings older contents into the present form, with one adapter per older major in `Kit.Read`.
 - Both run in CI on every change against nuget.org, and offline with a folder of packages as the second argument. Only released versions count, so before the first ones the checks say so and pass; when nuget.org cannot be read they fail.
 
@@ -94,7 +94,7 @@ Two packages, two tags; each release publishes one of them:
 
 | Tag | Publishes | Version |
 | --- | --- | --- |
-| `v11.0.0` | `DragoAnt.Build.Sdk`, the SDK and the content | major and minor of the newest .NET SDK it is tested for, then the count of the releases on that line ([Which version to pin](./docs/concepts/sdk.md#which-version-to-pin)) |
+| `v11.0.0` | `DragoAnt.Build.Sdk`, the SDK and the content | the newest .NET SDK it is tested for; then a number that grows when a company's own copy has to change something; then the count of the other releases ([Which version to pin](./docs/concepts/sdk.md#which-version-to-pin)) |
 | `tool-v1.0.0` | `DragoAnt.Build.Sdk.Tool`, the command `da-sdk` | the `<Version>` in the tool's project without `-local`; raise it after a release |
 
 A content goes out after a tool it needs (`template/tool-version`): the workflow stops a `v` tag while nuget.org has none. A prerelease of the tool is enough for a prerelease of the content only. So the first release is `tool-v1.0.0-beta.1`, then `v11.0.0-beta.5`.

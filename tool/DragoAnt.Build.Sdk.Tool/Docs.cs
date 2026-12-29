@@ -92,6 +92,10 @@ internal sealed class DocsWriter(Kit kit, Config config, string sdk)
         string[] values = File.Exists(config.Values) && !own ? [File.ReadAllText(config.Values)] : [];
         var inventory = Inventory.Of(generated, pp, cp);
         var fixedNames = own ? [] : CompanyValues.Fixed(config).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // An analyzer a copy leaves out goes from the list in the row of the property.
+        static IEnumerable<string> Analyzers(IEnumerable<string> texts, string pp) => texts.SelectMany(t => Regex.Matches(Inventory.StripComments(t), $@"<{pp}Analyzer Include=""(\w+)""")).Select(m => m.Groups[1].Value);
+        var left = string.Join("|", Analyzers(Directory.EnumerateFiles(kit.Source, "Analyzers.targets", SearchOption.AllDirectories).Select(File.ReadAllText), Kit.P).Except(Analyzers(generated.Select(f => f.Text), pp)));
+        if (left.Length > 0 && rows.TryGetValue(pp + "Analyzers", out var listed)) rows[pp + "Analyzers"] = listed with { Meaning = Regex.Replace(listed.Meaning ?? "", $@" `({left})`(?: \([^)]*\))?,", "") };
         // The kit's page has the defaults of its own package.
         var switches = selection.Kept.Select(m => Generator.CopyName(config, "Module_" + m.Name)).ToHashSet();
         var sb = new StringBuilder();
@@ -197,7 +201,7 @@ internal sealed class DocsWriter(Kit kit, Config config, string sdk)
     static string Values(string text)
     {
         text = text.Replace("%24", "$").Replace("$(MSBuildProjectFile)", "the csproj").Replace("$(MSBuildProjectName)", "<project>");
-        text = Regex.Replace(text, @"[@%]\([A-Za-z_][^)]*?(?:->'[^']*'(?:, '[^']*')?)?\)", "<id>");
+        text = Regex.Replace(text, @"[@%]\([A-Za-z_][^)]*?(?:->'[^']*'(?:->\w+\(\))?(?:, '[^']*')?)?\)", "<id>");
         text = Regex.Replace(text, @"\$\(_[A-Za-z0-9_]+\)", "<value>");
         return Regex.Replace(text, @"(?<!\$\(NoWarn\);)(?<![`<>])\$\((?!NoWarn\)|WarningsAsErrors\)|CI\)|MSBuildThisFileDirectory\))[A-Za-z_][A-Za-z0-9_.]*(?:\([^)]*\))?\)", "<value>");
     }

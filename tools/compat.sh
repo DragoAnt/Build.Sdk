@@ -3,7 +3,8 @@
 #   tool      the oldest released tool this content's template/tool-version admits and the newest one generate from this
 #             checkout the files this checkout's tool generates, for the kit's own copy, the sample and
 #             tests/fixtures/LargeCopy; else template/tool-version has to be higher than that tool
-#   content   this checkout's tool generates from the last published content of every major the Sdk/ its package holds
+#   content   this checkout's tool generates from the last published content of every major the Sdk/ its package holds; one
+#             older than the first that tool reads (Oldest in Kit.cs) is passed over
 #   needs     a tool this checkout's content needs is published, a prerelease only for a prerelease of the content
 # Only releases count, a tool from 1.0 on and a content with a template/tool-version. None yet: it says so and passes.
 # Usage: sh tools/compat.sh tool|content [<folder of packages>]   (default: nuget.org)
@@ -87,18 +88,20 @@ case "$mode" in
     echo "compat needs: DragoAnt.Build.Sdk $content finds the tool $tool" ;;
   content)
     bad=0; seen=""
+    oldest=$(sed -n 's/.* Oldest = new(\([0-9]*\), \([0-9]*\));.*/\1.\2/p' "$here/tool/DragoAnt.Build.Sdk.Tool/Kit.cs"); [ -n "$oldest" ] || { echo "compat content: Kit.cs says no Oldest" >&2; exit 1; }
     all=$(releases DragoAnt.Build.Sdk)
     for major in $(printf '%s\n' "$all" | cut -d. -f1 | uniq); do
       v=$(printf '%s\n' "$all" | grep "^$major\." | tail -n 1)
       unpack DragoAnt.Build.Sdk "$v" "$work/$v"
       [ -f "$work/$v/template/tool-version" ] || continue
+      tr -d '\r' < "$work/$v/template/tool-version" | awk -F. -v o="$oldest" '{ split(o, n, "."); exit !($1 + 0 < n[1] + 0 || $1 + 0 == n[1] + 0 && $2 + 0 < n[2] + 0) }' && continue
       seen="$seen $v"
       copy "$work/$v" "$work/copy-$v"
       sh "$here/tools/da-sdk.sh" generate "$(native "$work/copy-$v/sdk.yml")" --kit "$(native "$work/$v")" > "$work/log" 2>&1 || { cat "$work/log"; bad=1; continue; }
       mkdir "$work/sdk-$v"; cp -R "$work/copy-$v"/Sdk/Sdk.* "$work/copy-$v"/Sdk/*/ "$work/sdk-$v/"; rm -r "$work/sdk-$v/docs"
       diff -r "$work/$v/Sdk" "$work/sdk-$v" || bad=1
     done
-    [ -n "$seen" ] || { echo "compat content: no content with a template/tool-version is released yet"; exit 0; }
+    [ -n "$seen" ] || { echo "compat content: no content with a template/tool-version is released yet that this tool reads"; exit 0; }
     [ "$bad" -eq 0 ] || { echo "compat content: this tool does not generate what the released contents hold ($(echo $seen)); it has to read every older content" >&2; exit 1; }
     echo "compat content: this tool generates the Sdk/ of the released$seen" ;;
   *) echo "usage: sh tools/compat.sh tool|content [<folder of packages>] | needs <version> [<folder of packages>]" >&2; exit 2 ;;

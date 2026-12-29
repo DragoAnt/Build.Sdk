@@ -143,6 +143,11 @@ public sealed class AnalyzerTests : IDisposable
         Assert.Contains("company/teams/a.props: includes a.globalconfig, which the SDK loads by its name; delete the line", Of("named", ("teams/a.props", Level(null, "a.globalconfig")), ("teams/a.globalconfig", Rules(10))).Error);
         Assert.Contains("company/teams/a.targets: includes b.globalconfig too late: the compiler's targets have read the list before a .targets or analyzers file of company/; move the line to the .props file of the level", Of("late", ("teams/a.targets", Level(null, "b.globalconfig")), ("teams/b.globalconfig", Rules(10))).Error);
         Assert.Equal((1, 1, 1), (two.Code, unread.Code, Of("again", ("teams/a.props", Level(null, "b.globalconfig"))).Code));
+        // MSBuild reads a file that two levels import once, so its rules are of the upper level alone.
+        const string shared = "<Project>\n  <Import Project=\"$(MSBuildThisFileDirectory)../../shared/rules.props\" />\n</Project>\n";
+        (string, string)[] both = [("shared/rules.props", Level(null, "extra.globalconfig")), ("shared/extra.globalconfig", Rules(20)), ("teams/shop/init.props", shared), ("teams/shop/web.props", shared)];
+        Assert.Equal("", Of("both", both).Error);
+        Assert.Contains("company/teams/shop/web.globalconfig: its global_level 20 does not win over company/shared/extra.globalconfig; write 'global_level = 21'", Of("below", [.. both, ("teams/shop/web.globalconfig", Rules(20))]).Error);
         // Teams that never meet may share a level.
         Assert.Equal(0, Of("apart", ("teams/payments.globalconfig", Rules(30)), ("teams/web.globalconfig", Rules(30))).Code);
     }

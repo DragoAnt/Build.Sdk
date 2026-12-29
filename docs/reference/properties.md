@@ -98,7 +98,7 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | Name | Kind | Default | Meaning |
 | --- | --- | --- | --- |
 | `IsPackable` | set | `false`; `False` for test projects and code fixes | A test project or code fix is packed only by a line of its own csproj, with [`DASDKOVR002`](./codes.md#dasdkovr002) / [`DASDKOVR003`](./codes.md#dasdkovr003) |
-| `PackageTags` | set | empty | The tags the repository, its team, the levels above it and the company each add with `$(PackageTags);<tag>` ([Teams](../how-tos/customizing.md#teams)); a project whose csproj does not set them gets the Roslyn kind's tags and `DASDK_TicketPackageTag` too |
+| `PackageTags` | set | empty | The tags the repository, its team, the levels above it and the company each add with `$(PackageTags);<tag>` ([Teams](../how-tos/customizing.md#teams)); a project whose csproj does not set them gets the Roslyn kind's tags and `DASDK_TicketPackageTag` too, and one that sets or adds some has written its own |
 | `DASDK_ScaffoldPackageFiles` | set | empty (off) | `True` writes the missing readme and changes stubs of a packed project on a developer build ([Packaging](./packaging.md#features)) |
 | `DASDK_TicketPackageTag` | set | `ticket:ABC-123` on a branch whose name holds a ticket: no stable branch, no release tag, no deferred build | Added to the tags of a project whose csproj sets none |
 | `PackageIconPath` | set | none | The icon (PNG or JPEG), packed as `icon<extension, lowercased>` |
@@ -182,7 +182,7 @@ Topic page: [Analyzers](../how-tos/analyzers.md#analyzer-packages).
 | `DASDK_RulesError`, `DASDK_RulesWarn`, `DASDK_RulesSkip` | read | none | [Rule ids](../how-tos/analyzers.md#rules) that stop the build, warn, or are off. The last level that names a rule wins |
 | `DASDK_Rules` | set | none | What counts of the three lists, `CA1305=error;MA0002=none`, for a look: `-getProperty:DASDK_Rules` |
 | `DASDK_AnalyzerRules` | set | `chosen` | What a named analyzer reports: `chosen`, the rules a rule file sets, or `all`, the package's own, as warnings |
-| `DASDK_Analyzer` | item | the seven | A name for the list: `Package`, `Version`, `VersionProperty`, `For`, `With`, `Rules` ([one of your own](../how-tos/analyzers.md#an-analyzer-package-of-your-own)) |
+| `DASDK_Analyzer` | item | those above | A name for the list: `Package`, `Version`, `VersionProperty`, `For`, `With`, `Rules` ([one of your own](../how-tos/analyzers.md#an-analyzer-package-of-your-own)) |
 | `DASDK_PackageVersion_MicrosoftVisualStudioThreadingAnalyzers`, `DASDK_PackageVersion_MicrosoftCodeAnalysisBannedApiAnalyzers`, `DASDK_PackageVersion_MeziantouAnalyzer`, `DASDK_PackageVersion_RoslynatorAnalyzers`, `DASDK_PackageVersion_StyleCopAnalyzers`, `DASDK_PackageVersion_IDisposableAnalyzers` | set | the version the SDK is tested with | The version of a named analyzer; `off` drops it. |
 
 ## Package parity

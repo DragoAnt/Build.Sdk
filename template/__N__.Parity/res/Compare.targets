@@ -177,6 +177,7 @@
     <PropertyGroup>
       <_Place>$([System.IO.Path]::GetFileName('$(ParityFile)'))</_Place>
       <_Before Condition="'$(ParityBefore)'!=''">$(ParityBefore) </_Before>
+      <_Set>$(ParitySet)</_Set>
       <_Kind>Version</_Kind>
       <_Attribute>Version</_Attribute>
       <_Or>delete that line when no project references $(ParityId) directly: it comes with $(ParityBy)</_Or>
@@ -187,6 +188,16 @@
       <_AskedId>$([MSBuild]::ValueOrDefault('$(ParityWith)', '$(ParityId)'))</_AskedId>
       <_AskedText Condition="'$(ParityWith)'!=''">$(ParityWith) </_AskedText>
       <_AskedText>$(_AskedText)$(ParityAsked)</_AskedText>
+      <_Or>$(_Or); or keep the version of this one package with NoWarn="__C__PAR001" on its line</_Or>
+      <!-- Going back can lose a security fix, and a prerelease is no version to go to from a stable one: there the line that keeps the version comes first. -->
+      <_ToPrerelease Condition="$(ParityAsked.Contains('-')) AND !$(ParityDeclared.Contains('-'))">true</_ToPrerelease>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(ParityDifference)'=='newer'">
+      <_Or>take a version of $(ParityBy) that asks for $(_AskedId) $(ParityDeclared)</_Or>
+      <_Or Condition="'$(_ToPrerelease)'!='true'">$(_Before)&lt;Package$(_Kind) Include="$(ParityId)" $(_Attribute)="$(ParitySet)" /&gt;; or $(_Or)</_Or>
+      <_Before></_Before>
+      <_Set>$(ParityDeclared)</_Set>
+      <_NoWarn> NoWarn="__C__PAR001"</_NoWarn>
     </PropertyGroup>
     <!-- __C__PAR001: the repository declares another version of a package than the first source that asks for it. -->
     <Warning Condition="'$(ParityCode)'=='__C__PAR001'" Code="__C__PAR001" HelpLink="$(__P__CodesHelpBaseUrl)#__c__par001"

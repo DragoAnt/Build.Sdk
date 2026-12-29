@@ -22,7 +22,7 @@
     <___P__RepositoryPin Include="@(___P__RepositoryPackageVersion)" Exclude="@(___P__RepositoryOnlyPackageVersion)" />
     <___P__UnsetPackageVersion Include="@(___P__SdkPackageVersion)" Exclude="@(___P__SdkPackageVersion->HasMetadata('Version'))" />
     <___P__UnsetPackageVersion Include="@(___P__SdkPackageVersion->WithMetadataValue('Version', 'off'))" />
-    <___P__UnsetPackageVersion Condition="'$(__P__ImplicitPackageVersions)'!='True'" Include="@(___P__SdkPackageVersion)" Exclude="@(___P__UnsetPackageVersion)" />
+    <___P__UnsetPackageVersion Condition="'$(__P__ImplicitPackageVersions)'!='True'" Include="@(___P__SdkPackageVersion)" Exclude="@(___P__UnsetPackageVersion);@(___P__SdkPackageVersion->HasMetadata('NoFamily'))" />
     <___P__SdkPackageVersion Remove="@(___P__UnsetPackageVersion)" />
     <PackageVersion Remove="@(___P__UnsetPackageVersion);@(___P__RepositoryPin)" />
     <PackageVersion Include="@(___P__RepositoryPin)" />

@@ -5,7 +5,7 @@ The repository of your own copy of the SDK ([Generating it](../how-tos/generate-
 ```text
 sdk.yml                     the configuration of the generator: the content's version, names, modules, features
 sdk.lock                    written by generate: the tool and the content that wrote Sdk/, and each file's hash
-CHANGES.md                  what each version changes and for which teams; da-sdk changes checks it, and the package carries it
+CHANGES.md                  what each version changes and for which teams; da-sdk changes checks it
 migration.yml               what a repository changes when it moves to your SDK
 company/                    everything of the company, packed whole: MSBuild files, scripts, package.icon.png, folder-readme.md
   init.props, init.targets  its values, and what needs the csproj

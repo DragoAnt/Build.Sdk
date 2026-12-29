@@ -285,7 +285,7 @@ Background: [implicit package versions](./implicit-packages.md).
 
 **Message:** No version for &lt;id&gt;: the SDK takes each from the property in brackets, which is &lt;value&gt; (NuGet alone stops with NU1010).
 
-**Fix:** Set each in Directory.Packages.props to the release you use: &lt;id&gt;&gt;1.2.3&lt;/&lt;id&gt;&gt;'-&gt;Distinct(), ' ')&lt;value&gt;.
+**Fix:** Set each in Directory.Packages.props to the release you use: &lt;id&gt;&lt;value&gt;.
 
 **Or:** Pin a package alone there: `<PackageVersion Include="..." Version="1.2.3" />`
 
@@ -561,15 +561,13 @@ A version the repository declares itself, against what the packages of its sourc
 
 **A version differs from the one a source asks for**
 
-`DASDKPAR001` (warning) — the repository declares an older or a newer version of a package than the first [source](./parity.md) that asks for it; a source with `Newer="ignore"`, as Microsoft's packages are, reports only an older one.
+`DASDKPAR001` (warning) — the repository declares an older or a newer version of a package than the first [source](./parity.md) that asks for it; a source with `Newer="ignore"`, as Microsoft's packages are, reports only an older one. For a newer version the fix is the line that keeps it, with `NoWarn`, as going back can lose a security fix; an older one can be kept in the same way.
 
 **Message:** &lt;value&gt; declares &lt;value&gt; &lt;value&gt;, &lt;value&gt; than the &lt;value&gt; &lt;value&gt; asks for.
 
-**Fix:** &lt;value&gt;`<Package<value> Include="<value>" <value>="<value>" />` in &lt;value&gt;.
+**Fix:** &lt;value&gt;`<Package<value> Include="<value>" <value>="<value>"<value> />` in &lt;value&gt;.
 
 **Or:** &lt;value&gt;.
-
-**Or:** Keep the version of this one package with NoWarn="DASDKPAR001" on its line.
 
 **Silence:** `<NoWarn>$(NoWarn);DASDKPAR001</NoWarn>` in the csproj or `Directory.Build.props`.
 

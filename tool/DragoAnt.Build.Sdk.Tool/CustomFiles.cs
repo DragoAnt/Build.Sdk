@@ -13,10 +13,16 @@ internal static class CustomFiles
         : Tree.Files(config.CompanyFolder).Where(f => Path.GetExtension(f) is ".props" or ".targets")
             .Select(f => Config.Normal(Path.GetRelativePath(config.Directory, f))).Order(StringComparer.Ordinal).ToList();
 
-    /// <summary>MSBuild lets a later file replace a target in silence, so a company file that defines one of the SDK's stops the run.</summary>
-    public static void Check(Config config, Inventory copy, bool readsFolders)
+    /// <summary>The names in company/teams/, which the generator writes into the copy: before it does.</summary>
+    public static void CheckTeams(Config config)
     {
         if (OldLayout.Problem(config) is { } old) throw new ConfigException(old);
+        if (TeamTree.Of(config).Problems(config).ToList() is { Count: > 0 } problems) throw new ConfigException(string.Join(Environment.NewLine, problems));
+    }
+
+    /// <summary>MSBuild lets a later file replace a target in silence, so a company file that defines one of the SDK's stops the run.</summary>
+    public static void Check(Config config, Inventory copy)
+    {
         var problems = new List<string>();
         foreach (var path in Files(config))
         {
@@ -30,10 +36,8 @@ internal static class CustomFiles
         problems.AddRange(Families(config).Select(f => Path.GetFileName(f)).Where(f => !Regex.IsMatch(f, @"^[a-z0-9._-]+\.targets$")).Select(f => $"company/implicit-packages/{f}: name it <family>.targets, in lower case, with letters, digits and . _ - only"));
         problems.AddRange(RuleFileProblems(config));
         problems.AddRange(UnusedFiles(config));
-        problems.AddRange(TeamTree.Of(config).Problems(config, readsFolders));
-        if (File.Exists(config.FullPath("company/" + CompanyAnalyzers)))
-            if (!config.Modules.GetValueOrDefault("Analyzers")) problems.Add(TeamTree.NeedsModule("company/" + CompanyAnalyzers));
-            else if (!readsFolders) problems.Add($"company/{CompanyAnalyzers}: the content of this copy does not read it; pin 'sdk: 11.1.0' or later");
+        if (File.Exists(config.FullPath("company/" + CompanyAnalyzers)) && !config.Modules.GetValueOrDefault("Analyzers")) problems.Add(TeamTree.NeedsModule("company/" + CompanyAnalyzers));
+        problems.AddRange(NeverLoaded(config));
         problems.AddRange(TwiceDefined(config).Distinct());
         if (config.Team.Length > 0 && !Teams(config).Contains(config.Team.ToLowerInvariant()))
             problems.Add($"team '{config.Team}': no file company/teams/{config.Team.ToLowerInvariant()}.props, .targets or .globalconfig; the teams: {(Teams(config) is { Count: > 0 } teams ? string.Join(", ", teams) : "none")}");
@@ -64,6 +68,25 @@ internal static class CustomFiles
                     .Any(p => p.Trim('*').Length > 0 && Regex.IsMatch(name, "^" + Regex.Escape(p).Replace(@"\*", ".*").Replace(@"\?", ".") + "$"));
             if (!texts.Any(t => t.Key != file && Names(t.Value))) yield return $"{file}: nothing imports it, so no build reads it; rename it to init{Path.GetExtension(name)} or import it";
         }
+    }
+
+    /// <summary>A list of symbols and a file of rules in a place where the SDK looks for none, and that no MSBuild file of the company names.</summary>
+    static IEnumerable<string> NeverLoaded(Config config)
+    {
+        if (!Directory.Exists(config.CompanyFolder)) yield break;
+        var tree = TeamTree.Of(config);
+        var texts = string.Concat(Files(config).Select(f => Inventory.StripComments(File.ReadAllText(config.FullPath(f)))));
+        var paths = Tree.Files(config.CompanyFolder).Select(f => Config.Normal(Path.GetRelativePath(config.CompanyFolder, f))).ToList();
+        // The ending alone.
+        foreach (var (path, m) in paths.Select(p => (p, Regex.Match(p, @"^(teams/(?:.+/)?)?(?:\.[^/]*)??(\.tests\.globalconfig|\.analyzers\.props|\.globalconfig|\.props|\.targets)$", RegexOptions.IgnoreCase))).Where(p => p.Item2.Success).OrderBy(p => p.p, StringComparer.Ordinal))
+            yield return $"company/{path}: name it init{m.Groups[2].Value.ToLowerInvariant()}{(m.Groups[1].Success ? $", or <team>{m.Groups[2].Value.ToLowerInvariant()}" : "")}: a file of a level has a name before its ending";
+        foreach (var path in paths.Where(f => !texts.Contains(Path.GetFileName(f), StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+            if (Regex.Match(Path.GetFileName(path), @"^BannedSymbols(?:\.(.+))?\.txt$", RegexOptions.IgnoreCase) is { Success: true } m)
+            {
+                var name = $"BannedSymbols.{m.Groups[1].Value.ToLowerInvariant()}.txt";
+                if ((!m.Groups[1].Success ? "name it BannedSymbols.init.txt for its folder, or BannedSymbols.<team>.txt" : name != Path.GetFileName(path) ? $"rename it to {name}" : tree.Misplaced(path)) is { } why) yield return $"company/{path}: {why}";
+            }
+            else if (path.Contains('/') && !path.StartsWith("teams/", StringComparison.Ordinal) && path.EndsWith(TeamTree.Analyzers, StringComparison.Ordinal)) yield return $"company/{path}: no build reads it; the rules of a level are in company/ or company/teams/";
     }
 
     /// <summary>MSBuild keeps the target it reads last, the company's before a team's: no two files one repository loads define the same.</summary>
@@ -137,7 +160,7 @@ internal static class CustomFiles
         foreach (var team in tree.Teams.Append(null))
         {
             var above = new List<string>();
-            foreach (var level in team == null ? [top] : tree.ByLevel(team, TeamTree.Rules, TeamTree.TestsRules, TeamTree.Props).Select(l => With(l.Select(f => "company/" + f), l.Where(f => f.EndsWith(TeamTree.Props, StringComparison.Ordinal)).ToArray()).Except(top).ToList()).Prepend(top))
+            foreach (var level in team == null ? [top] : tree.ByLevel(team, TeamTree.Rules, TeamTree.TestsRules, TeamTree.Props).Select(l => With(l.Select(f => "company/" + f), l.Where(f => f.EndsWith(TeamTree.Props, StringComparison.Ordinal)).ToArray()).Except(above).ToList()).Prepend(top))
             {
                 var lower = level.ToDictionary(f => f, f => above.Concat(level.Where(o => TestsOf(o) == f && o != f)).Where(o => levels[f] <= levels[o]).ToList());
                 foreach (var (file, over) in lower.Where(l => l.Value.Count > 0).Select(l => (l.Key, l.Value.MaxBy(o => levels[o])!)))

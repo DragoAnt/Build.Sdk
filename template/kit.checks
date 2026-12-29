@@ -634,11 +634,10 @@ silence = none
 severity = warning
 family = Package parity
 title = A version differs from the one a source asks for
-when = the repository declares an older or a newer version of a package than the first [source](./parity.md) that asks for it; a source with `Newer="ignore"`, as Microsoft's packages are, reports only an older one
+when = the repository declares an older or a newer version of a package than the first [source](./parity.md) that asks for it; a source with `Newer="ignore"`, as Microsoft's packages are, reports only an older one. For a newer version the fix is the line that keeps it, with `NoWarn`, as going back can lose a security fix; an older one can be kept in the same way
 text = $(_Place) declares $(ParityId) $(ParityDeclared), $(ParityDifference) than the $(_AskedText) $(ParityBy) asks for.
-fix = $(_Before)<Package$(_Kind) Include="$(ParityId)" $(_Attribute)="$(ParitySet)" /> in $(_Place)
+fix = $(_Before)<Package$(_Kind) Include="$(ParityId)" $(_Attribute)="$(_Set)"$(_NoWarn) /> in $(_Place)
 or = $(_Or)
-or = keep the version of this one package with NoWarn="__C__PAR001" on its line
 silence = nowarn
 
 [PAR002]

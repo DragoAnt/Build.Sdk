@@ -74,6 +74,19 @@ public sealed class DocsTests : IDisposable
     }
 
     [Fact]
+    public void The_page_names_the_analyzers_the_copy_has()
+    {
+        string Row(string name, params string[] more)
+        {
+            var c = TestKit.Config(scratch, name, [.. TestKit.Minimal, "module Analyzers on", .. more]);
+            Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
+            return TestKit.Read(c, "docs/properties.md").Split('\n').Single(l => l.Contains("`NWB_Analyzers` |"));
+        }
+        Assert.Contains("`StyleCop`, `NSubstitute` (test projects), `IDisposable`", Row("all"));
+        Assert.Contains("`StyleCop`, `IDisposable`", Row("none", "module Testing off"));
+    }
+
+    [Fact]
     public void The_code_reference_of_the_kit_is_the_one_a_run_writes()
     {
         var c = TestKit.OwnCopy(scratch);
