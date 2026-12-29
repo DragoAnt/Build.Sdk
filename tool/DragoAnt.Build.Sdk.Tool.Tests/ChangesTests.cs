@@ -93,7 +93,56 @@ public sealed class ChangesTests : IDisposable
         Assert.Equal("from pkg/1.0.0 to 1.1.0, what is not committed included\n\n", Changes(c, 0));
         Assert.StartsWith("from pkg/0.9.0 to 1.1.0", Changes(c, 0, "--from", "pkg/0.9.0"));
         File.Move(At(c, "company/teams/plain.props"), At(c, "company/teams/shop/plain.props"));
-        Assert.Contains("\n\nTeam plain\n  company/teams/shop/: it was in company/teams/\n\nCHANGES.md: 1.1.0 has no section 'Team plain'", Changes(c, 1));
+        Assert.Contains("\n\nTeam plain\n  company/teams/shop/plain.props (was company/teams/plain.props)\n\nCHANGES.md: 1.1.0 has no section 'Team plain'", Changes(c, 1));
+    }
+
+    /// <summary>Every step commits and tags, so each case starts from the one before.</summary>
+    [Fact]
+    public void A_move_counts_where_somebody_gets_something_else()
+    {
+        var c = Copy();
+        Write(c, "company/teams/shop/init.props", "<Project><!-- shop --></Project>\n");
+        Write(c, "company/teams/store/kiosk.props", "<Project><!-- kiosk --></Project>\n");
+        Commit(c, "v1.0.1");
+        string After(string tag, params (string From, string To)[] moves)
+        {
+            foreach (var (from, to) in moves)
+                if (to.Length == 0) File.Delete(At(c, from)); else File.Move(At(c, from), At(c, to));
+            var o = Changes(c, 1);
+            Commit(c, tag);
+            return string.Join("\n", o.Split('\n').Skip(2).TakeWhile(l => !l.StartsWith("CHANGES.md", StringComparison.Ordinal) && !l.StartsWith("notice", StringComparison.Ordinal))).Trim();
+        }
+        Assert.Equal("Teams in shop\n  company/teams/shop/init.props (now company/teams/store/init.props)\n\nTeams in store\n  company/teams/store/init.props (was company/teams/shop/init.props)", After("v1.0.2", ("company/teams/shop/init.props", "company/teams/store/init.props")));
+        Assert.Equal("Team booth\n  company/teams/store/booth.props (was company/teams/store/kiosk.props)\n\nTeam kiosk\n  company/teams/store/kiosk.props (now company/teams/store/booth.props)", After("v1.0.3", ("company/teams/store/kiosk.props", "company/teams/store/booth.props")));
+        Assert.Equal("Team plain\n  company/teams/plain.props", After("v1.0.4", ("company/teams/plain.props", "")));
+        Assert.Equal("Everyone\n  company/shared.props (was company/init.props)", After("v1.0.5", ("company/init.props", "company/shared.props")));
+    }
+
+    /// <summary>A new team is in the lists of the copy; for everyone else nothing changes.</summary>
+    [Fact]
+    public void A_new_team_is_a_change_of_that_team_alone()
+    {
+        var c = Copy();
+        Write(c, "company/init.props", "<Project>\n  <PropertyGroup>\n    <ManufacturerName>Northwind</ManufacturerName>\n  </PropertyGroup>\n</Project>\n");
+        Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
+        Commit(c, "v1.0.1");
+        Write(c, "company/teams/shop/new.props", "<Project />\n");
+        Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
+        Assert.Equal("from v1.0.1 to 1.1.0, what is not committed included\n\nTeam new\n  company/teams/shop/new.props\n\nCHANGES.md: no heading '## 1.1.0'; --write adds it\n", Changes(c, 1));
+    }
+
+    [Fact]
+    public void Write_changes_no_line_of_a_person_that_starts_as_its_own()
+    {
+        var c = Copy();
+        const string text = "- One.\n\nTeams: please read this.\n\n**Affected teams:** see above.\n";
+        Write(c, "company/teams/shop/init.props", "<Project />\n");
+        Write(c, "CHANGES.md", "# Changes\n\n## 1.1.0\n\n### Teams in shop\n\n" + text);
+        Changes(c, 0, "--write");
+        Assert.Equal("# Changes\n\n## 1.1.0\n\n**Affected teams:** `pay`, `web`\n\n### Teams in shop\n\nTeams: `pay`, `web`\n\n" + text, Read(c));
+        Write(c, "CHANGES.md", Read(c).Replace("Teams: `pay`, `web`", "Teams: read this."));
+        Changes(c, 0, "--write");
+        Assert.Contains("\n\nTeams: `pay`, `web`\n\nTeams: read this.\n", Read(c));
     }
 
     [Theory]
@@ -141,13 +190,48 @@ public sealed class ChangesTests : IDisposable
     }
 
     [Fact]
+    public void A_later_version_is_no_start()
+    {
+        var c = Copy();
+        Commit(c, "pkg/2.0.0", "other/1.1.1");
+        Assert.StartsWith("from pkg/1.0.0 to 1.1.0", Changes(c, 1));
+    }
+
+    [Fact]
+    public void Code_is_no_heading_and_a_v_is_no_part_of_the_version()
+    {
+        var c = Copy();
+        const string text = "# Changes\n\n## [v1.0.0](https://example.com)\n\n### Everyone\n\n````sh\n## 9.9.9\n```\n### Nobody\n````\n\n- The first.\n";
+        Write(c, "CHANGES.md", text);
+        Assert.Equal(["CHANGES.md:3: 1.0.0 lacks the line '**Affected teams:** all'; da-sdk changes --write sets it"], DragoAnt.Build.Sdk.Tool.Changes.Problems(Config.Load(c, checkFiles: false), "1.0.0"));
+        Changes(c, 0, "--write");
+        Assert.Equal("# Changes\n\n## 1.1.0\n\n**Affected teams:** none\n\n" + text["# Changes\n\n".Length..], Read(c));
+    }
+
+    [Fact]
+    public void Write_keeps_the_bytes_of_the_text()
+    {
+        var c = Copy();
+        const string text = "# Änderungen\r\n\r\n## 1.0.0\r\n\r\n- Größer.\r\n";
+        File.WriteAllText(At(c, "CHANGES.md"), text, new System.Text.UTF8Encoding(true));
+        Changes(c, 0, "--write");
+        var bytes = File.ReadAllBytes(At(c, "CHANGES.md"));
+        Assert.Equal([0xEF, 0xBB, 0xBF, (byte)'#'], bytes[..4]);
+        Assert.Equal(text.Replace("## 1.0.0", "## 1.1.0\r\n\r\n**Affected teams:** none\r\n\r\n## 1.0.0"), File.ReadAllText(At(c, "CHANGES.md")));
+        bytes = System.Text.Encoding.Latin1.GetBytes(text);
+        File.WriteAllBytes(At(c, "CHANGES.md"), bytes);
+        Assert.Contains("CHANGES.md is no UTF-8 text", TestKit.DaSdk("changes", c, "--write").Error);
+        Assert.Equal(bytes, File.ReadAllBytes(At(c, "CHANGES.md")));
+    }
+
+    [Fact]
     public void Without_a_release_the_command_asks_for_the_start()
     {
         var c = Copy();
         TestKit.Git(Path.GetDirectoryName(c)!, "tag", "-d", "pkg/0.9.0", "pkg/0.10.0", "pkg/1.0.0");
         var r = TestKit.DaSdk("changes", c);
         Assert.Equal(1, r.Code);
-        Assert.Contains("no tag of a stable version is reachable from HEAD: git fetch --tags, or name the start with --from", r.Error);
+        Assert.Contains("no tag of a stable version up to 1.1.0 is reachable from HEAD: git fetch --tags, or name the start with --from", r.Error);
         Assert.Contains("--from: git knows no 'nowhere'", TestKit.DaSdk("changes", c, "--from", "nowhere").Error);
     }
 
@@ -161,11 +245,12 @@ public sealed class ChangesTests : IDisposable
         Assert.Empty(Problems("1.1.0"));
         Assert.Empty(Problems("0.0.0-ci.7"));
         Assert.Equal(["CHANGES.md:3: the first version is 1.1.0, and the package is 1.2.0"], Problems("1.2.0"));
+        Write(c, "CHANGES.md", "## 1.1.0\n\n**Affected teams:** `gone`, `plain`\n\n### Team gone\n\n- **Breaking:** it is `web` now.\n\n### Team plain\n\n- New.\n");
+        Assert.Empty(Problems("1.1.0"));
 
         Write(c, "CHANGES.md", good.Replace("`pay`, `plain`, `web`", "`plain`").Replace("Teams: `pay`, `web`\n\n- **Breaking:** new.\n", "<!-- Write here what changes, in place of this comment. Changed since a:\nb\n-->\n").Replace("Team plain\n\n- New.", "Team gone\n\n- New.").Replace("### Team gone\n\n- The first.", "### Web\n\n## 1.0.5\n"));
         Assert.Equal(["CHANGES.md:3: 1.1.0: 'Teams in shop' still has the list of files; write what changes in its place", "CHANGES.md:3: 1.1.0: 'Teams in shop' lacks the line 'Teams: `pay`, `web`'; da-sdk changes --write sets it",
-            "CHANGES.md:3: 1.1.0: 'Team gone' is no team or folder of teams; a section is 'Everyone', 'Teams in <folder>' or 'Team <team>'",
-            "CHANGES.md:3: 1.1.0 lacks the line '**Affected teams:** `pay`, `web`'; da-sdk changes --write sets it",
+            "CHANGES.md:3: 1.1.0 lacks the line '**Affected teams:** `gone`, `pay`, `web`'; da-sdk changes --write sets it",
             "CHANGES.md:17: 1.0.0: 'Web' is no team or folder of teams; a section is 'Everyone', 'Teams in <folder>' or 'Team <team>'", "CHANGES.md:17: 1.0.0: 'Web' is empty; write what changes, or delete it",
             "CHANGES.md:21: 1.0.5 stands below 1.0.0; the newest version is on top"], Problems("1.1.0"));
     }

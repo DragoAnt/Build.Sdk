@@ -72,7 +72,7 @@ A repository names its team above the `Sdk.props` import, in any case; the files
 </Project>
 ```
 
-**Tags** add up in `PackageTags`, as every list in MSBuild: a repository, a team, a [folder of teams](#folders-of-teams) and the company each write `<PackageTags>$(PackageTags);money</PackageTags>`, without a condition; the SDK adds none for a team. A csproj adds in the same form, and one that writes `<PackageTags>api</PackageTags>` has that tag alone. No tag is packed twice.
+**Tags** add up in `PackageTags`, as every list in MSBuild: a repository, a team, a [folder of teams](#folders-of-teams) and the company each write `<PackageTags>$(PackageTags);money</PackageTags>`, without a condition; the SDK adds none for a team. A csproj adds in the same form, and one that writes `<PackageTags>api</PackageTags>` has that tag alone. Only a project whose csproj leaves `PackageTags` alone also gets the tags of its [Roslyn kind](./roslyn.md) and of the ticket of its branch. No tag is packed twice.
 
 A name without a file, or one set too late, stops the build with [`DASDKTEAM001`](../reference/codes.md#dasdkteam001), which lists the teams. A repository without a team gets the company's defaults; `<DASDK_TeamRequired>true</DASDK_TeamRequired>` in `company/init.props` asks every package that is packed on a CI for one ([Packaging](../reference/packaging.md#what-a-package-needs)).
 
@@ -95,7 +95,8 @@ company/
 
 - **A repository names only its team**, `payments`; so a name is in the whole tree once. `generate` names both files when it is not.
 - **The order for `payments`**: a value goes to the first that sets it, of the repository, `payments.props`, `checkout/init.props`, `shop/init.props` and `company/init.props`. Of the [rules](./analyzers.md#rules) the last one counts: the company, `shop`, `checkout`, `payments`, the repository, the csproj.
-- **A folder needs no file of its own**, but a team in it or below it. A team has a `.props`, `.targets` or `.globalconfig` file, which can be an empty `<Project />`. All names are in lower case.
+- **A folder needs no file of its own**, but a team in it or below it. A team has a `.props`, `.targets` or `.globalconfig` file, which can be an empty `<Project />`. All names are in lower case; `init`, `tests` and `analyzers` name no team and no folder of teams.
+- **Every `.props`, `.targets` or `.globalconfig` file in `teams/` is a team or an `init.*`.** MSBuild files that several levels import go into another folder of `company/`. Scripts and texts can stand anywhere.
 - **Generate after you add, move or delete a file there.** `da-sdk generate` writes the files of each team as a plain list of imports, `Sdk/<prefix>.Core/res/teams/payments.props`, so a build searches nothing and a binary log shows the order. `generate --check` fails when a list is old.
 
 ```xml
@@ -109,7 +110,27 @@ company/
 
 A package of the team `payments` has the tags `team:payments` and `shop`.
 
-**From 11.0**, where a chapter was a file in `company/chapters/` that its teams import, and a rule file was `analyzers.<name>.props`: `da-sdk generate` prints the `git mv` line for each file and each line to delete. A path in a moved file that starts with `$(MSBuildThisFileDirectory)..` needs one more `../` for each folder.
+### From the layout of 11.0
+
+11.0 had a file per chapter in `company/chapters/`, which its teams import. `da-sdk generate` refuses that layout and names what it found. Move the files with `git mv`:
+
+| 11.0 | From 11.1.0 on |
+| --- | --- |
+| `company/analyzers.init.props` | `company/init.analyzers.props` |
+| `company/chapters/shop.props`, `.globalconfig`, `.tests.globalconfig` | `company/teams/shop/init.props`, `.globalconfig`, `.tests.globalconfig` |
+| `company/chapters/shop.checkout.props`, a part of `shop` | `company/teams/shop/checkout/init.props` |
+| `company/chapters/analyzers.shop.props` | `company/teams/shop/init.analyzers.props` |
+| `company/chapters/BannedSymbols.shop.txt` | `company/teams/shop/BannedSymbols.init.txt` |
+| `company/teams/payments.*` of a team that imports `shop` | `company/teams/shop/payments.*` |
+| `company/teams/analyzers.payments.props` | `company/teams/shop/payments.analyzers.props` |
+
+These lines are no longer needed:
+
+- the `Import` of a chapter, in a team's file and in another chapter's;
+- the property with the name of the chapter, `…_Chapter`;
+- the `GlobalAnalyzerConfigFiles` and `AdditionalFiles` lines of a chapter's `.globalconfig` and `BannedSymbols` file. Any other line of that kind stays.
+
+A team that imports two chapters goes into the folder of one, and its own file gets what it needs of the other. A path in a moved file that starts with `$(MSBuildThisFileDirectory)..` needs one more `../` for each folder.
 
 ### Rule severities
 

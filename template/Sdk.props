@@ -19,9 +19,7 @@
   <!-- keep: The company's files, each optional. A value goes to the first that sets it: the repository (above the import), its team
        (__P__Team) and the folders above it, the company, the SDK. The files of a team stand in __N__.Core/res/teams/<team>.props,
        its name in lower case, which the generator writes from company/teams/; a name with no such file is __C__TEAM001. -->
-  <PropertyGroup>
-    <!-- generator:teams -->
-  </PropertyGroup>
+  <Import Project="$(MSBuildThisFileDirectory)__N__.Core/res/teams.props" />
   <PropertyGroup Condition="'$(__P__Team)'!=''">
     <___P__TeamFile Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(__P__Team), '^[A-Za-z0-9._-]+$'))">$(MSBuildThisFileDirectory)__N__.Core/res/teams/$(__P__Team.ToLowerInvariant())</___P__TeamFile>
     <___P__LoadedTeam Condition="'$(___P__TeamFile)'!='' AND Exists('$(___P__TeamFile).props')">$(__P__Team)</___P__LoadedTeam>

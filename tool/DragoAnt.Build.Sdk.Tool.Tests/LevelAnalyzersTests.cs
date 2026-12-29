@@ -73,54 +73,68 @@ public sealed class LevelAnalyzersTests : IDisposable
         Assert.Equal("fails error NWBRULE005", Built(Repo(c, "typo", Strict + Payments + Warn("MA0037=error"))));
     }
 
-    /// <summary>A content before 11.1.0 finds the files of a team by its name, and no folder.</summary>
-    [Fact]
-    public void The_folders_and_the_rule_files_need_a_content_that_reads_them()
+    [Theory]
+    [InlineData("chapters/shop.props", "<Project />", "company/chapters/shop.props")]
+    [InlineData("chapters/readme.txt", "", "company/chapters/readme.txt")]
+    [InlineData("analyzers.init.props", "<Project />", "company/analyzers.init.props")]
+    [InlineData("teams/analyzers.payments.props", "<Project />", "company/teams/analyzers.payments.props")]
+    [InlineData("teams/shop/analyzers.web.props", "<Project />", "company/teams/shop/analyzers.web.props")]
+    [InlineData("init.props", "<Project><PropertyGroup><NWB_Chapter Condition=\"'$(NWB_Chapter)'==''\">shop</NWB_Chapter></PropertyGroup></Project>", "NWB_Chapter in company/init.props")]
+    public void The_layout_of_11_0_is_refused_with_what_was_found(string file, string text, string found)
     {
-        var kit = TestKit.KitCopy(scratch, "before");
-        TestKit.Edit(Path.Combine(kit, "template", "Sdk.props"), "<!-- generator:teams -->", "");
-        var levels = Path.Combine(kit, "template", "__N__.Analyzers", "res", "Levels.targets");
-        File.WriteAllText(levels, Regex.Replace(File.ReadAllText(levels), "<!-- generator:.*?-->", ""));
-        TestKit.Result With(string name, params (string, string)[] company) => TestKit.DaSdk("generate", TestKit.Company(TestKit.Config(scratch, name, [.. TestKit.Minimal, "module Analyzers on"]), company), "--kit", kit);
-        var r = With("new", Team, ("init.analyzers.props", "<Project />"), ("teams/payments.analyzers.props", "<Project />"), ("teams/shop/web.props", "<Project />"));
+        var r = TestKit.DaSdk("generate", Config(Team, (file, text)));
         Assert.Equal(1, r.Code);
-        foreach (var file in new[] { "init.analyzers.props", "teams/payments.analyzers.props", "teams/shop/web.props" })
-            Assert.Contains($"company/{file}: the content of this copy does not read it; pin 'sdk: 11.1.0' or later", r.Error);
-        r = With("flat", Team);
-        Assert.True(r.Code == 0, r.All);
+        Assert.Matches($@"company/ has the layout of 11\.0, .* by the table in https://\S+#from-the-layout-of-110\. Found:\s+{Regex.Escape(found)}\s+$", r.Error);
+        Assert.Contains("\n### From the layout of 11.0\n", File.ReadAllText(Path.Combine(TestKit.Root, "docs", "how-tos", "customizing.md")));
+    }
+
+    [Theory]
+    [InlineData("teams/BannedSymbols.web.txt", "company/teams/BannedSymbols.web.txt: the team web is in company/teams/shop/, so no build reads it; move it there")]
+    [InlineData("BannedSymbols.web.txt", "company/BannedSymbols.web.txt: the team web is in company/teams/shop/")]
+    [InlineData("teams/shop/BannedSymbols.wob.txt", "company/teams/shop/BannedSymbols.wob.txt: no team has that name")]
+    [InlineData("teams/store/BannedSymbols.init.txt", "company/teams/store/BannedSymbols.init.txt: no team is in its folder")]
+    [InlineData("teams/web.analyzers.props", "company/teams/web.analyzers.props: the team web is in company/teams/shop/")]
+    [InlineData("teams/web.tests.globalconfig", "company/teams/web.tests.globalconfig: the team web is in company/teams/shop/")]
+    [InlineData("shop/init.analyzers.props", "company/shop/init.analyzers.props: no build reads it")]
+    public void A_file_of_a_level_in_the_wrong_place_is_refused(string file, string problem)
+    {
+        var r = TestKit.DaSdk("generate", Config(Team, ("teams/shop/web.props", "<Project />"), (file, file.EndsWith(".globalconfig", StringComparison.Ordinal) ? "is_global = true\nglobal_level = 31\n" : "<Project />")));
+        Assert.Equal(1, r.Code);
+        Assert.Contains(problem, r.Error);
+        Assert.Equal(0, TestKit.DaSdk("generate", TestKit.Company(TestKit.Config(scratch, "named", TestKit.Minimal), ("init.targets", "<Project><ItemGroup><AdditionalFiles Include=\"$(MSBuildThisFileDirectory)lists/BannedSymbols.own.txt\" /></ItemGroup></Project>"), ("lists/BannedSymbols.own.txt", ""))).Code);
+    }
+
+    /// <summary>By its name it is a test project, and its csproj says a helper library.</summary>
+    [Fact]
+    public void A_helper_library_named_as_tests_gets_no_rule_for_test_projects()
+    {
+        var c = Copy(("init.analyzers.props", $"<Project><PropertyGroup Condition=\"'$(IsTestsProject)'=='True'\">{Skip("CA1001")}</PropertyGroup></Project>"));
+        string Rules(string name, string properties) => ConsumerWinsTests.Evaluate(Repo(c, name, Net10, "App.Tests.csproj", properties), null, ["NWB_Rules"], "App.Tests.csproj")["NWB_Rules"];
+        Assert.Equal("CA1001=none", Rules("tests", ""));
+        Assert.Equal("", Rules("library", "<IsTestsLibProject>True</IsTestsLibProject>"));
     }
 
     [Fact]
-    public void The_layout_of_11_0_is_refused_with_the_way_out_of_it()
-    {
-        const string Chapter = "<Project>\n  <PropertyGroup>\n    <NWB_Chapter Condition=\"'$(NWB_Chapter)'==''\">{0}</NWB_Chapter>\n  </PropertyGroup>\n  <ItemGroup>\n    <GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory){0}.globalconfig\" />\n  </ItemGroup>\n{1}</Project>\n";
-        var r = TestKit.DaSdk("generate", Config(("analyzers.init.props", "<Project />"), ("chapters/shop.props", string.Format(Chapter, "shop", "")), ("chapters/shop.globalconfig", ""), ("chapters/analyzers.shop.props", "<Project />"), ("chapters/BannedSymbols.shop.txt", ""),
-            ("chapters/shop.web.props", string.Format(Chapter, "shop.web", "  <Import Project=\"$(MSBuildThisFileDirectory)shop.props\" />\n")), ("chapters/analyzers.shop.web.props", "<Project />"), ("chapters/readme.txt", ""),
-            ("teams/payments.props", "<Project>\n  <Import Project=\"$(MSBuildThisFileDirectory)../chapters/shop.web.props\" />\n</Project>\n"), ("teams/analyzers.payments.props", "<Project />"), ("teams/payments.tests.globalconfig", ""), ("teams/plain.props", "<Project />")));
-        Assert.Equal(1, r.Code);
-        Assert.Equal("""
-            da-sdk generate: company/ has the layout of 11.0. From 11.1.0 on a level between company and team is a folder of company/teams/, and its files are named init.*. Move the files, delete the lines, then generate:
-              mkdir -p company/teams/shop
-              mkdir -p company/teams/shop/web
-              git mv company/analyzers.init.props company/init.analyzers.props
-              git mv company/chapters/BannedSymbols.shop.txt company/teams/shop/BannedSymbols.init.txt
-              git mv company/chapters/analyzers.shop.props company/teams/shop/init.analyzers.props
-              git mv company/chapters/analyzers.shop.web.props company/teams/shop/web/init.analyzers.props
-              git mv company/chapters/shop.globalconfig company/teams/shop/init.globalconfig
-              git mv company/chapters/shop.props company/teams/shop/init.props
-              git mv company/chapters/shop.web.props company/teams/shop/web/init.props
-              git mv company/teams/analyzers.payments.props company/teams/shop/web/payments.analyzers.props
-              git mv company/teams/payments.props company/teams/shop/web/payments.props
-              git mv company/teams/payments.tests.globalconfig company/teams/shop/web/payments.tests.globalconfig
-              delete company/teams/shop/init.props:3: <NWB_Chapter Condition="'$(NWB_Chapter)'==''">shop</NWB_Chapter>
-              delete company/teams/shop/init.props:6: <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)shop.globalconfig" />
-              delete company/teams/shop/web/init.props:3: <NWB_Chapter Condition="'$(NWB_Chapter)'==''">shop.web</NWB_Chapter>
-              delete company/teams/shop/web/init.props:6: <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)shop.web.globalconfig" />
-              delete company/teams/shop/web/init.props:8: <Import Project="$(MSBuildThisFileDirectory)shop.props" />
-              delete company/teams/shop/web/payments.props:2: <Import Project="$(MSBuildThisFileDirectory)../chapters/shop.web.props" />
-              move company/chapters/readme.txt by hand: no chapter has its name
+    public void A_property_that_only_starts_as_the_chapter_did_is_no_old_layout() => Copy(Team, ("init.props", TestKit.Values(("NWB_ChapterCode", "7"))));
 
-            """.Replace("\r\n", "\n"), r.Error.Replace("\r\n", "\n"));
+    /// <summary>A file of a folder that every team in it loads needs a team; any other folder is the company's own.</summary>
+    [Fact]
+    public void A_folder_for_the_companys_own_files_needs_no_team() => Copy(Team, ("teams/scripts/a.ps1", "1"), ("teams/Docs & more/read.txt", "1"));
+
+    [Theory]
+    [InlineData("teams/a&b/web.props", "company/teams/a&b: name it with letters, digits and . _ - only")]
+    [InlineData("teams/a&b.props", "company/teams/a&b.props: name it with letters, digits and . _ - only")]
+    [InlineData("teams/x%2e/web.props", "company/teams/x%2e: name it with letters, digits and . _ - only")]
+    [InlineData("teams/q;z/web.props", "company/teams/q;z: name it with letters, digits and . _ - only")]
+    [InlineData("teams/tests.props", "company/teams/tests.props: 'tests' is no name for a team")]
+    [InlineData("teams/analyzers.targets", "company/teams/analyzers.targets: 'analyzers' is no name for a team")]
+    [InlineData("teams/tests/web.props", "company/teams/tests: 'tests' is no name for a folder")]
+    [InlineData("teams/init/web.props", "company/teams/init: 'init' is no name for a folder")]
+    public void Generate_refuses_a_name_it_could_misread(string file, string problem)
+    {
+        var r = TestKit.DaSdk("generate", Config((file, "<Project />")));
+        Assert.Equal(1, r.Code);
+        Assert.Contains(problem, r.Error);
     }
 
     [Fact]

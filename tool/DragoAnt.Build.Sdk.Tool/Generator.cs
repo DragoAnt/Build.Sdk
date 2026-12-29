@@ -42,6 +42,7 @@ internal static class Generator
         var selection = Selection.Of(kit, config);
         var own = kit.IsOwn(config);
         if (!own) CheckOwnNames(kit, config);
+        CustomFiles.CheckTeams(config);
         // The first run for a company writes the file of its values, before the copy is made: its fixed values are in the copy.
         var starts = !o.Check && !File.Exists(config.Values) && !File.Exists(LockFile.PathOf(config.File));
         if (starts)
@@ -176,8 +177,7 @@ internal static class Generator
         foreach (var ext in new[] { "props", "targets" })
             Rewrite(core + ext, text => Regex.Replace(text, @"^ *<!-- generator:part (\S+) -->\n(.*?)^ *<!-- generator:end -->\n", m => parts[m.Groups[1].Value] = m.Groups[2].Value, RegexOptions.Multiline | RegexOptions.Singleline));
         Placeholders(core + "targets", parts);
-        var readsFolders = File.ReadAllText(Path.Combine(stage, "Sdk.props")).Contains(TeamsLine, StringComparison.Ordinal);
-        if (readsFolders) WriteTeams(config, selection, stage);
+        WriteTeams(config, selection, stage);
 
         var files = MsBuildFilePaths(stage);
         foreach (var file in files) Rewrite(file, t => RenameWhole(t, config.Renames.Select(r => (pp + r.Name, r.NewName))));
@@ -197,7 +197,7 @@ internal static class Generator
         if (config.HelpUrl.Length == 0)
             foreach (var file in files) Rewrite(file, t => Regex.Replace(t, @" HelpLink=""[^""]*""", ""));
 
-        CustomFiles.Check(config, inventory, readsFolders);
+        CustomFiles.Check(config, inventory);
     }
 
     /// <summary>The first run for a company writes the file of its values, to fill in; it is the company's from then on.</summary>
@@ -254,16 +254,12 @@ internal static class Generator
     }
 
     /// <summary>A placeholder line "  &lt;!-- generator:&lt;name&gt; --&gt;" becomes its text wherever it stands (empty: the line goes).</summary>
-    /// <summary>Where a content from 11.1.0 on takes the teams; an older one looks for the files of a team by name.</summary>
-    const string TeamsLine = "<!-- generator:teams -->";
-
-    /// <summary>The chain of each team, from the folders of company/teams/: plain imports in &lt;Core&gt;/res/teams/&lt;team&gt;.props and .targets, and the rules in &lt;Analyzers&gt;/res/teams/&lt;team&gt;.targets.</summary>
+    /// <summary>The chain of each team, from the folders of company/teams/: plain imports in &lt;Core&gt;/res/teams/&lt;team&gt;.props and .targets, the rules in &lt;Analyzers&gt;/res/teams/&lt;team&gt;.targets, and the names in &lt;Core&gt;/res/teams.props.</summary>
     static void WriteTeams(Config config, Selection selection, string stage)
     {
         const string up = "$(MSBuildThisFileDirectory)../../../../company/";
         var pp = config.PropertyPrefix;
         var tree = TeamTree.Of(config);
-        Placeholders(Path.Combine(stage, "Sdk.props"), new() { ["teams"] = $"    <_{pp}Teams>{(tree.Teams.Count == 0 ? "none" : string.Join(", ", tree.Teams.Select(t => t.Name)))}</_{pp}Teams>\n" });
         var taken = "";
         if (selection.Has("Analyzers"))
         {
@@ -273,20 +269,21 @@ internal static class Generator
         }
         void Write(string module, string file, string comment, string text)
         {
-            var path = Path.Combine(stage, $"{config.Prefix}.{module}", "res", "teams", file);
+            var path = Path.Combine(stage, $"{config.Prefix}.{module}", "res", file);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.WriteAllText(path, $"<Project>\n\n  <!-- {comment} -->\n{text}\n</Project>\n");
         }
         static string Import(string file) => $"  <Import Project=\"{up}{file}\" />\n";
         static string Items(string name, IEnumerable<string> files, string condition = "") => !files.Any() ? "" : $"  <ItemGroup{condition}>\n{string.Concat(files.Select(f => $"    <{name} Include=\"{up}{f}\" />\n"))}  </ItemGroup>\n";
-        foreach (var team in tree.Teams.DistinctBy(t => t.Name))
+        Write("Core", "teams.props", "The teams, for the checks that name them.", $"  <PropertyGroup>\n    <_{pp}Teams>{(tree.Teams.Count == 0 ? "none" : string.Join(", ", tree.Teams.Select(t => t.Name)))}</_{pp}Teams>\n  </PropertyGroup>\n");
+        foreach (var team in tree.Teams)
         {
             const string first = "The team, then the folders above it: the first that sets a value wins.";
-            Write("Core", team.Name + ".props", first, string.Concat(tree.Files(team, TeamTree.Props).Reverse().Select(Import))
+            Write("Core", $"teams/{team.Name}.props", first, string.Concat(tree.Files(team, TeamTree.Props).Reverse().Select(Import))
                 + Items("GlobalAnalyzerConfigFiles", tree.Files(team, TeamTree.Rules).Concat(tree.Files(team, TeamTree.TestsRules)), " Condition=\"'$(MSBuildProjectExtension)'=='.csproj'\""));
-            if (tree.Files(team, TeamTree.Targets).Reverse().ToList() is { Count: > 0 } targets) Write("Core", team.Name + ".targets", first, string.Concat(targets.Select(Import)));
+            if (tree.Files(team, TeamTree.Targets).Reverse().ToList() is { Count: > 0 } targets) Write("Core", $"teams/{team.Name}.targets", first, string.Concat(targets.Select(Import)));
             var rules = string.Concat(tree.Files(team, TeamTree.Analyzers).Select(f => Import(f) + taken)) + Items($"_{pp}TeamBannedSymbols", tree.BannedSymbols(team));
-            if (selection.Has("Analyzers") && rules.Length > 0) Write("Analyzers", team.Name + ".targets", "The folders above the team, then the team: the last that names a rule wins.", rules);
+            if (selection.Has("Analyzers") && rules.Length > 0) Write("Analyzers", $"teams/{team.Name}.targets", "The folders above the team, then the team: the last that names a rule wins.", rules);
         }
     }
 

@@ -24,7 +24,7 @@ public sealed class ContentTests : IDisposable
 
     string Feed => scratch.Dir("feed");
 
-    string Publish(string version, string toolVersion = "1.0", Action<string>? change = null)
+    string Publish(string version, string toolVersion = "1.1", Action<string>? change = null)
     {
         var kit = TestKit.KitCopy(scratch, "content-" + version);
         File.WriteAllText(Path.Combine(kit, "template", "tool-version"), toolVersion + "\n");
@@ -147,6 +147,19 @@ public sealed class ContentTests : IDisposable
         var r = Cli("generate", Repo("c", version));
         Assert.Equal(1, r.Code);
         Assert.Contains($"DragoAnt.Build.Sdk {version} has no template/tool-version, one line such as 1.0", r.Error);
+    }
+
+    /// <summary>11.0 had another layout of company/.</summary>
+    [Fact]
+    public void A_content_before_11_1_is_for_the_tool_1_0()
+    {
+        var version = Publish(NewVersion(), "1.0");
+        foreach (var args in new string[][] { ["generate", Repo("c", version)], ["test", Repo("c", version)] })
+        {
+            var r = Cli(args);
+            Assert.Equal(1, r.Code);
+            Assert.Contains($"DragoAnt.Build.Sdk {version} is older than 11.1.0, the first content this tool reads: pin 11.1.0 or later (da-sdk update), or stay on the tool 1.0", r.Error);
+        }
     }
 
     [Fact]

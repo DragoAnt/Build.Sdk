@@ -71,7 +71,7 @@ The self-test restores into folders of its own and shares third-party packages b
 
 The tool reads a content, the package `DragoAnt.Build.Sdk` or a checkout with `--kit`, in one place, `Kit.Read`. It looks at `template/tool-version` before anything else; the path and the form of that file, one line `<major>.<minor>`, never change.
 
-- **A newer tool reads every older content**, from tool 1.0 on. `sh tools/compat.sh content` generates the kit's own copy from the last released content of every major and compares it with the `Sdk/` that package holds.
+- **A newer tool reads every older content** from 11.1.0 on (`Oldest` in `Kit.cs`); 11.0 had another layout of `company/` and needs the tool 1.0. `sh tools/compat.sh content` generates the kit's own copy from the last released content of every major and compares it with the `Sdk/` that package holds.
 - **A tool the content does not name must do.** `sh tools/compat.sh tool` generates the kit's own copy, the sample and `tests/fixtures/LargeCopy` with two released tools, the oldest that `template/tool-version` admits and the newest, and with this one. Other files mean a change of structure: raise `template/tool-version` and the `<Version>` in the tool's project together, the minor version for something new in the content, the major one when its structure changes. The next major version of the tool then brings older contents into the present form, with one adapter per older major in `Kit.Read`.
 - Both run in CI on every change against nuget.org, and offline with a folder of packages as the second argument. Only released versions count, so before the first ones the checks say so and pass; when nuget.org cannot be read they fail.
 
