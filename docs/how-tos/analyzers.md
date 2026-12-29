@@ -183,7 +183,7 @@ Three lists of rule ids, for every rule: Microsoft's, the compiler's (`CS…`) a
 
 They also run a rule that `DASDK_MicrosoftRules` or an [analyzer package](#analyzer-packages) leaves off, so a level can have two rules and no set.
 
-**Everybody adds to the same lists**, with the plain increment:
+**Everybody adds to the same lists, always with `$(…)`**: `<DASDK_RulesWarn>$(DASDK_RulesWarn);CA1822</DASDK_RulesWarn>`. A line without it replaces what everybody before it put in, in a csproj the company's rules, the team's and the repository's. `da-sdk generate` refuses such a line in `company/`; in a repository nothing says so.
 
 | Who | File |
 | --- | --- |
@@ -203,6 +203,7 @@ The company makes `CA1305` an error, and the team `payments` is not ready for it
 
 - **What counts in a project**: `dotnet build -getProperty:DASDK_Rules` prints `CA1305=none;MA0002=error`.
 - **One run**: `-p:DASDK_RulesSkip=CA1305` replaces that list, for everybody, and the other two stay.
+- **An item beside the lists**, a `PackageReference` or a `Using` that only an analyzer needs, has the condition `'$(DASDK_Module_Analyzers)'=='true'`: a repository can switch the module off, and the files of the company and the team are read all the same.
 - An entry that is no rule id, such as `CA1305=error`, stops the build with [`DASDKRULE005`](../reference/codes.md#dasdkrule005).
 - `DASDK_Analyzers` grows the same way. `DASDK_MicrosoftRules` is one value: a default, with the condition [above](#microsofts-rules).
 

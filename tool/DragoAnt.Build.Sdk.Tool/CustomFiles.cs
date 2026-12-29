@@ -76,14 +76,14 @@ internal static class CustomFiles
         if (!Directory.Exists(config.CompanyFolder)) yield break;
         var texts = Files(config).Select(f => (Folder: f["company/".Length..(f.LastIndexOf('/') + 1)], Text: Inventory.StripComments(File.ReadAllText(config.FullPath(f))))).ToList();
         // By a file beside it, or with its folder: two folders have a file of the same name.
-        bool Named(string path) => texts.Any(t => t.Text.Contains(Path.GetFileName(path), StringComparison.Ordinal) && (path == t.Folder + Path.GetFileName(path) && Regex.IsMatch(t.Text, $@"(?<![A-Za-z0-9_./-]){Regex.Escape(Path.GetFileName(path))}")
+        bool IsNamed(string path) => texts.Any(t => t.Text.Contains(Path.GetFileName(path), StringComparison.Ordinal) && (path == t.Folder + Path.GetFileName(path) && Regex.IsMatch(t.Text, $@"(?<![A-Za-z0-9_./-]){Regex.Escape(Path.GetFileName(path))}")
             || path.Contains('/') && Regex.IsMatch(t.Text, $@"[/\\]{Regex.Escape(string.Join('/', path.Split('/').TakeLast(2))).Replace("/", @"[/\\]")}")
-            || Regex.Matches(t.Text, @"\$\(MSBuildThisFileDirectory\)([^""$;<]+)").Any(m => path == Config.Normal(Path.GetRelativePath(config.CompanyFolder, Path.GetFullPath(Path.Combine(config.CompanyFolder, t.Folder, m.Groups[1].Value)))))));
+            || Regex.Matches(t.Text, @"\$\(MSBuildThisFileDirectory\)([^""'$;<]+)").Any(m => path == Config.Normal(Path.GetRelativePath(config.CompanyFolder, Path.GetFullPath(Path.Combine(config.CompanyFolder, t.Folder, m.Groups[1].Value)))))));
         var paths = Tree.Files(config.CompanyFolder).Select(f => Config.Normal(Path.GetRelativePath(config.CompanyFolder, f))).ToList();
         // The ending alone.
         foreach (var (path, m) in paths.Select(p => (p, Regex.Match(p, @"^(teams/(?:.+/)?)?(?:\.[^/]*)??(\.tests\.globalconfig|\.globalconfig|\.props|\.targets)$", RegexOptions.IgnoreCase))).Where(p => p.Item2.Success).OrderBy(p => p.p, StringComparer.Ordinal))
             yield return $"company/{path}: name it init{m.Groups[2].Value.ToLowerInvariant()}{(m.Groups[1].Success ? $", or <team>{m.Groups[2].Value.ToLowerInvariant()}" : "")}: a file of a level has a name before its ending";
-        foreach (var path in paths.Where(f => f != "BannedSymbols.init.txt" && !Named(f)).Order(StringComparer.Ordinal))
+        foreach (var path in paths.Where(f => f != "BannedSymbols.init.txt" && !IsNamed(f)).Order(StringComparer.Ordinal))
             if (Regex.Match(Path.GetFileName(path), @"^BannedSymbols(?:\.(.+))?\.txt$", RegexOptions.IgnoreCase) is { Success: true } m)
                 yield return $"company/{path}: no file of company/ names it, so no build reads it; " + (!path.Contains('/') ? "name it BannedSymbols.init.txt, for every repository"
                     : $"add <AdditionalFiles Include=\"$(MSBuildThisFileDirectory){Path.GetFileName(path)}\" /> to company/{path[..(path.LastIndexOf('/') + 1)]}{(m.Groups[1].Success ? m.Groups[1].Value : "init")}.props");
@@ -131,7 +131,7 @@ internal static class CustomFiles
         if (!Directory.Exists(config.CompanyFolder)) return [];
         var problems = new List<string>();
         var levels = new Dictionary<string, int>(StringComparer.Ordinal);
-        var lists = Files(config).SelectMany(f => Named(config, f, @"\bRules=""")).ToHashSet(StringComparer.Ordinal);
+        var lists = Files(config).SelectMany(f => Named(config, f, @"\bRules=[""']")).ToHashSet(StringComparer.Ordinal);
         foreach (var file in Tree.Files(config.CompanyFolder).Where(f => Path.GetExtension(f) == ".globalconfig").Select(f => Config.Normal(Path.GetRelativePath(config.Directory, f))).Order(StringComparer.Ordinal))
         {
             var text = File.ReadAllText(config.FullPath(file));
@@ -174,9 +174,9 @@ internal static class CustomFiles
     }
 
     /// <summary>The rule files an MSBuild file of the company includes, relative to the configuration.</summary>
-    static IEnumerable<string> Included(Config config, string file) => Named(config, file, @"<GlobalAnalyzerConfigFiles\s[^>]*?\bInclude=""");
+    static IEnumerable<string> Included(Config config, string file) => Named(config, file, @"<GlobalAnalyzerConfigFiles\s[^>]*?\bInclude=[""']");
 
     static IEnumerable<string> Named(Config config, string file, string attribute) =>
-        Regex.Matches(Inventory.StripComments(File.ReadAllText(config.FullPath(file))), attribute + @"\$\(MSBuildThisFileDirectory\)([^""$;*]+)""")
+        Regex.Matches(Inventory.StripComments(File.ReadAllText(config.FullPath(file))), attribute + @"\$\(MSBuildThisFileDirectory\)([^""'$;*]+)[""']")
             .Select(m => Config.Normal(Path.GetRelativePath(config.Directory, Path.GetFullPath(Path.Combine(Path.GetDirectoryName(config.FullPath(file))!, m.Groups[1].Value)))));
 }

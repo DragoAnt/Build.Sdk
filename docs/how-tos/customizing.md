@@ -67,13 +67,13 @@ Write a value once. `Authors` and `LegalTrademarks` follow `ManufacturerName`, `
   <Target Name="_CTSDK_Co_FixedValues" Condition="'$(_CTSDK_IsSdkPackage)'!='true'">
     <!-- CTSDKFIX001: a repository, a csproj or a -p: sets a value the company fixes. -->
     <Error Condition="'$(_CTSDK_Co_Before)'!='' OR '$(_CTSDK_Co_Fixed)'!='$(ManufacturerName)|$(CTSDK_GitLabHost)'"
-           Code="CTSDKFIX001" File="$(MSBuildProjectFullPath)" HelpLink="https://contoso.example/build/company-codes.html#ctsdkfix001"
+           Code="CTSDKFIX001" File="$(MSBuildProjectFullPath)" ContinueOnError="$(_CTSDK_DesignTime)" HelpLink="https://contoso.example/build/company-codes.html#ctsdkfix001"
            Text="$(MSBuildProjectName) sets ManufacturerName or CTSDK_GitLabHost, which the company fixes. Fix: delete the line in Directory.Build.props or the csproj, or the -p: argument. Cannot be switched off. Docs: https://contoso.example/build/company-codes.html#ctsdkfix001" />
   </Target>
 </Project>
 ```
 
-A variable of the environment with such a name counts as set too. [`samples/CompanyCopy`](https://github.com/DragoAnt/MSBuildKit/blob/main/samples/CompanyCopy/company/init.targets) has the check whole.
+`ContinueOnError` makes it a warning in the design-time build of an IDE, which would get no package and no reference otherwise. A variable of the environment with such a name counts as set too. [`samples/CompanyCopy`](https://github.com/DragoAnt/MSBuildKit/blob/main/samples/CompanyCopy/company/init.targets) has the check whole.
 
 ### Teams
 
@@ -174,7 +174,7 @@ Change the lines:
 | `teams/shop/init.props`, `init.targets`, loaded for every team in `shop/` | the same files, and the last line of each team's `.props` or `.targets` imports them |
 | a team with a `.targets` or a `.globalconfig` file alone | a `.props` file too, which can be an empty `<Project />` |
 | `company/init.analyzers.props` | its lines in `company/init.targets` |
-| `<team>.analyzers.props`, a folder's `init.analyzers.props` | its lines in the `.props` beside it, those that ask `$(IsTestsProject)` in the `.targets` |
+| `<team>.analyzers.props`, a folder's `init.analyzers.props` | its lines in the `.props` beside it, those that ask `$(IsTestsProject)` in the `.targets`; each list with `$(…)`, an item with `Condition="'$(DASDK_Module_Analyzers)'=='true'"` |
 | `.globalconfig` and `BannedSymbols.*.txt` in `teams/`, loaded by their names | [an item in the `.props` beside them](./analyzers.md#rule-files) |
 | the error `FIX001` for a value without a condition that somebody sets again | [a check of your own](#a-fixed-value) |
 | a check of yours in place of one of the SDK | its feature `off`, or [a code of its own](./generate-sdk.md#a-check-of-your-own) |

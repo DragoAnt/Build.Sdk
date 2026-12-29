@@ -238,7 +238,9 @@ public sealed class LevelAnalyzersTests : IDisposable
         Assert.Contains("company/teams/ops/BannedSymbols.init.txt: no file of company/ names it", one.Error);
         Assert.DoesNotContain("company/teams/shop/BannedSymbols.init.txt", one.Error);
         Assert.Equal("", TestKit.DaSdk("generate", Config([.. both, ("teams/shop/init.props", Item), ("teams/ops/init.props", Item)])).Error);
+        // In single quotes too, a rule file as well.
+        Assert.Equal("", TestKit.DaSdk("generate", Config([.. both, ("teams/shop/init.props", Item.Replace('"', '\'')), ("teams/ops/init.props", Item.Replace('"', '\'').Replace("</ItemGroup>", "<GlobalAnalyzerConfigFiles Include='$(MSBuildThisFileDirectory)init.globalconfig' /></ItemGroup>")), ("teams/ops/init.globalconfig", "is_global = true\nglobal_level = 20\n")])).Error);
         // From another folder it is named with its own.
-        Assert.Equal("", TestKit.DaSdk("generate", Config([.. both, ("teams/shop/init.props", Item), ("teams/ops/init.props", "<Project />"), ("init.targets", Item.Replace(")Banned", ")teams/ops/Banned"))])).Error);
+        Assert.Equal("", TestKit.DaSdk("generate", Config([.. both, ("teams/shop/init.props", Item), ("teams/ops/init.props", "<Project><ItemGroup><GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory)init.globalconfig\" /></ItemGroup></Project>"), ("init.targets", Item.Replace(")Banned", ")teams/ops/Banned"))])).Error);
     }
 }

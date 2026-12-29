@@ -8,7 +8,7 @@ gn_out="$out/company-copy"
 gn_id=Contoso.Build.Sdk
 gn_a="$gn_out/a"
 rm -rf "$gn_out"; mkdir -p "$gn_a"
-cp "$here/samples/CompanyCopy/sdk.yml" "$gn_a/"; cp -R "$here/samples/CompanyCopy/company" "$gn_a/"
+cp "$here/samples/CompanyCopy/sdk.yml" "$gn_a/"; cp -R "$here/samples/CompanyCopy/company" "$here/samples/CompanyCopy/docs" "$gn_a/"
 cp "$here/tests/fixtures/Generate/icon.png" "$gn_a/company/package.icon.png"
 # A trace per hook file: into the one the sample has, else a file of its own. The sample repository is one of the team payments.
 for gc_h in teams/payments.props init.props teams/payments.targets init.targets; do
