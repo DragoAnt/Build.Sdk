@@ -77,7 +77,11 @@ internal static class CustomFiles
         var tree = TeamTree.Of(config);
         var texts = string.Concat(Files(config).Select(f => Inventory.StripComments(File.ReadAllText(config.FullPath(f)))));
         foreach (var path in Tree.Files(config.CompanyFolder).Select(f => Config.Normal(Path.GetRelativePath(config.CompanyFolder, f))).Where(f => !texts.Contains(Path.GetFileName(f), StringComparison.Ordinal)).Order(StringComparer.Ordinal))
-            if (Regex.IsMatch(Path.GetFileName(path), @"^BannedSymbols\..+\.txt$") && tree.Misplaced(path) is { } why) yield return $"company/{path}: {why}";
+            if (Regex.Match(Path.GetFileName(path), @"^BannedSymbols(?:\.(.+))?\.txt$", RegexOptions.IgnoreCase) is { Success: true } m)
+            {
+                var name = $"BannedSymbols.{m.Groups[1].Value.ToLowerInvariant()}.txt";
+                if ((!m.Groups[1].Success ? "name it BannedSymbols.init.txt for its folder, or BannedSymbols.<team>.txt" : name != Path.GetFileName(path) ? $"rename it to {name}" : tree.Misplaced(path)) is { } why) yield return $"company/{path}: {why}";
+            }
             else if (path.Contains('/') && !path.StartsWith("teams/", StringComparison.Ordinal) && path.EndsWith(TeamTree.Analyzers, StringComparison.Ordinal)) yield return $"company/{path}: no build reads it; the rules of a level are in company/ or company/teams/";
     }
 
@@ -152,7 +156,7 @@ internal static class CustomFiles
         foreach (var team in tree.Teams.Append(null))
         {
             var above = new List<string>();
-            foreach (var level in team == null ? [top] : tree.ByLevel(team, TeamTree.Rules, TeamTree.TestsRules, TeamTree.Props).Select(l => With(l.Select(f => "company/" + f), l.Where(f => f.EndsWith(TeamTree.Props, StringComparison.Ordinal)).ToArray()).Except(top).ToList()).Prepend(top))
+            foreach (var level in team == null ? [top] : tree.ByLevel(team, TeamTree.Rules, TeamTree.TestsRules, TeamTree.Props).Select(l => With(l.Select(f => "company/" + f), l.Where(f => f.EndsWith(TeamTree.Props, StringComparison.Ordinal)).ToArray()).Except(above).ToList()).Prepend(top))
             {
                 var lower = level.ToDictionary(f => f, f => above.Concat(level.Where(o => TestsOf(o) == f && o != f)).Where(o => levels[f] <= levels[o]).ToList());
                 foreach (var (file, over) in lower.Where(l => l.Value.Count > 0).Select(l => (l.Key, l.Value.MaxBy(o => levels[o])!)))

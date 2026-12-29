@@ -111,7 +111,7 @@ Exit codes of `generate`: `1` an error in the configuration or a company file, w
 
 ## Write what a version changes
 
-`CHANGES.md` beside `sdk.yml` is for the people who raise the version in their repository. The package carries it.
+`CHANGES.md` beside `sdk.yml` is for the people who raise the version in their repository. The package carries it, unless the copy leaves out `Packaging.Changes`; so it names nothing of the original SDK, as every file of the package.
 
 1. `dotnet tool run da-sdk changes sdk.yml` lists the files changed since the last release under `Everyone`, `Teams in <folder>` and `Team <team>`.
 2. `--write` adds the version and its sections, each with its files in a comment, and the lines that name the teams.

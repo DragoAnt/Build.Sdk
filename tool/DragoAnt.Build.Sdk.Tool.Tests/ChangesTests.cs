@@ -126,7 +126,7 @@ public sealed class ChangesTests : IDisposable
         Write(c, "company/init.props", "<Project>\n  <PropertyGroup>\n    <ManufacturerName>Northwind</ManufacturerName>\n  </PropertyGroup>\n</Project>\n");
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         Commit(c, "v1.0.1");
-        Write(c, "company/teams/shop/new.props", "<Project />\n");
+        Write(c, "company/teams/shop/new.props", "<Project>\n  <PropertyGroup>\n    <NWB_Fresh Condition=\"'$(NWB_Fresh)'==''\">1</NWB_Fresh>\n  </PropertyGroup>\n</Project>\n");
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         Assert.Equal("from v1.0.1 to 1.1.0, what is not committed included\n\nTeam new\n  company/teams/shop/new.props\n\nCHANGES.md: no heading '## 1.1.0'; --write adds it\n", Changes(c, 1));
     }
@@ -148,6 +148,9 @@ public sealed class ChangesTests : IDisposable
     [Theory]
     [InlineData("git@gitlab.example.com:group/sdk.git", "https://gitlab.example.com/group/sdk/-/compare/pkg/1.0.0...pkg/1.1.0")]
     [InlineData("https://user:secret@github.com/contoso/sdk.git", "https://github.com/contoso/sdk/compare/pkg/1.0.0...pkg/1.1.0")]
+    [InlineData("https://jane@contoso.example:made-up-token@github.com/contoso/sdk.git", "https://github.com/contoso/sdk/compare/pkg/1.0.0...pkg/1.1.0")]
+    [InlineData("https://gitlab.example.com:8443/group/sdk", "https://gitlab.example.com:8443/group/sdk/-/compare/pkg/1.0.0...pkg/1.1.0")]
+    [InlineData("https://github.com/contoso/sdk?token=made-up-token", null)]
     [InlineData("ssh://git@code.example.com:2222/group/sdk", "https://code.example.com/group/sdk/-/compare/pkg/1.0.0...pkg/1.1.0")]
     [InlineData("../elsewhere", null)]
     public void Write_adds_what_is_missing_once_and_leaves_the_text(string remote, string? link)
@@ -187,6 +190,14 @@ public sealed class ChangesTests : IDisposable
         r = TestKit.DaSdk("generate", off);
         Assert.True(r.Code == 0, r.All);
         Assert.DoesNotContain("PackageChanges", TestKit.Read(off, "Northwind.Build.Sdk.csproj"));
+
+        File.AppendAllText(At(c, "CHANGES.md"), "\n- It is made with DragoAnt.Build.Sdk.\n");
+        r = TestKit.DaSdk("generate", c);
+        Assert.Equal(2, r.Code);
+        Assert.Matches(@"the kit's names are left in the package:\s+CHANGES\.md:\d+: - It is made with", r.Error);
+        File.Delete(At(c, "CHANGES.md"));
+        File.AppendAllText(c, "feature:\n  Packaging.Changes: off\n");
+        Assert.EndsWith("CHANGES.md: created\n", Changes(c, 0, "--write"));
     }
 
     [Fact]
@@ -198,12 +209,35 @@ public sealed class ChangesTests : IDisposable
     }
 
     [Fact]
+    public void A_version_that_is_released_has_to_be_raised_first()
+    {
+        var c = Copy();
+        Commit(c, "pkg/1.1.0");
+        var r = TestKit.DaSdk("changes", c);
+        Assert.Equal(1, r.Code);
+        Assert.Contains("1.1.0 is released already, as pkg/1.1.0: raise the VersionPrefix in Directory.Version.props first", r.Error);
+    }
+
+    /// <summary>Of a folder with a repository without a commit in it git adds nothing at all.</summary>
+    [Fact]
+    public void Files_git_cannot_read_stop_the_command()
+    {
+        var c = Copy();
+        Directory.CreateDirectory(At(c, "company/inner"));
+        TestKit.Git(At(c, "company/inner"), "init", "-q");
+        Write(c, "company/inner/a.txt", "1");
+        var r = TestKit.DaSdk("changes", c);
+        Assert.Equal(1, r.Code);
+        Assert.Contains("git add -N . fails", r.Error);
+    }
+
+    [Fact]
     public void Code_is_no_heading_and_a_v_is_no_part_of_the_version()
     {
         var c = Copy();
-        const string text = "# Changes\n\n## [v1.0.0](https://example.com)\n\n### Everyone\n\n````sh\n## 9.9.9\n```\n### Nobody\n````\n\n- The first.\n";
+        const string text = "# Changes\n\n## [v1.0.0](https://example.com)\n\n### Everyone\n\n````sh\n## 9.9.9\n```\n### Nobody\n````\n\n```a``` is code in a line.\n\n### Team pay\n";
         Write(c, "CHANGES.md", text);
-        Assert.Equal(["CHANGES.md:3: 1.0.0 lacks the line '**Affected teams:** all'; da-sdk changes --write sets it"], DragoAnt.Build.Sdk.Tool.Changes.Problems(Config.Load(c, checkFiles: false), "1.0.0"));
+        Assert.Equal(["CHANGES.md:3: 1.0.0: 'Team pay' is empty; write what changes, or delete it", "CHANGES.md:3: 1.0.0 lacks the line '**Affected teams:** all'; da-sdk changes --write sets it"], DragoAnt.Build.Sdk.Tool.Changes.Problems(Config.Load(c, checkFiles: false), "1.0.0"));
         Changes(c, 0, "--write");
         Assert.Equal("# Changes\n\n## 1.1.0\n\n**Affected teams:** none\n\n" + text["# Changes\n\n".Length..], Read(c));
     }
@@ -245,11 +279,19 @@ public sealed class ChangesTests : IDisposable
         Assert.Empty(Problems("1.1.0"));
         Assert.Empty(Problems("0.0.0-ci.7"));
         Assert.Equal(["CHANGES.md:3: the first version is 1.1.0, and the package is 1.2.0"], Problems("1.2.0"));
-        Write(c, "CHANGES.md", "## 1.1.0\n\n**Affected teams:** `gone`, `plain`\n\n### Team gone\n\n- **Breaking:** it is `web` now.\n\n### Team plain\n\n- New.\n");
+        const string gone = "## 1.1.0\n\n**Affected teams:** `plain`, `web`\n\n### Team plain\n\n- **Breaking:** it is `web` now.\n\n### Team web\n\n- New.\n";
+        File.Move(At(c, "company/teams/plain.props"), At(c, "plain.props"));
+        Write(c, "CHANGES.md", gone);
         Assert.Empty(Problems("1.1.0"));
+        Commit(c, "pkg/1.1.0");
+        Assert.Empty(Problems("1.1.0"));
+        Write(c, "CHANGES.md", gone.Replace("plain", "plane"));
+        Assert.Equal("CHANGES.md:1: 1.1.0: 'Team plane' is no team, and none that pkg/1.0.0 had", Assert.Single(Problems("1.1.0")));
+        File.Move(At(c, "plain.props"), At(c, "company/teams/plain.props"));
 
         Write(c, "CHANGES.md", good.Replace("`pay`, `plain`, `web`", "`plain`").Replace("Teams: `pay`, `web`\n\n- **Breaking:** new.\n", "<!-- Write here what changes, in place of this comment. Changed since a:\nb\n-->\n").Replace("Team plain\n\n- New.", "Team gone\n\n- New.").Replace("### Team gone\n\n- The first.", "### Web\n\n## 1.0.5\n"));
         Assert.Equal(["CHANGES.md:3: 1.1.0: 'Teams in shop' still has the list of files; write what changes in its place", "CHANGES.md:3: 1.1.0: 'Teams in shop' lacks the line 'Teams: `pay`, `web`'; da-sdk changes --write sets it",
+            "CHANGES.md:3: 1.1.0: 'Team gone' is no team, and none that pkg/1.0.0 had",
             "CHANGES.md:3: 1.1.0 lacks the line '**Affected teams:** `gone`, `pay`, `web`'; da-sdk changes --write sets it",
             "CHANGES.md:17: 1.0.0: 'Web' is no team or folder of teams; a section is 'Everyone', 'Teams in <folder>' or 'Team <team>'", "CHANGES.md:17: 1.0.0: 'Web' is empty; write what changes, or delete it",
             "CHANGES.md:21: 1.0.5 stands below 1.0.0; the newest version is on top"], Problems("1.1.0"));

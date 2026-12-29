@@ -12,7 +12,9 @@ All notable changes to this project are documented here. The format follows [Kee
     1. `dotnet tool update --local DragoAnt.Build.Sdk.Tool`, then `da-sdk update sdk.yml 11.1.0`. It stops and names what has the old layout.
     2. Move the files [by the table](./docs/how-tos/customizing.md#from-the-layout-of-110), and run it again.
 - The rule files (`.globalconfig`) and the banned symbols of a folder are read by their names, as those of a team.
-- It needs the tool 1.1.0. A repository that uses `DragoAnt.Build.Sdk` as it is, or a copy without `chapters/` and `analyzers.*`, changes nothing.
+- It needs the tool 1.1.0. A repository that uses `DragoAnt.Build.Sdk` as it is changes nothing.
+- **A copy without `chapters/` and `analyzers.*`** has to look at two things: a `.props`, `.targets` or `.globalconfig` file in a folder below `company/teams/`, which was the company's own, is a team now, so move it to another folder of `company/`; and `init`, `tests` and `analyzers` name no team any more.
+- The second number of the version grows when a copy has to change something, as here; the first is the .NET SDK ([Which version to pin](./docs/concepts/sdk.md#which-version-to-pin)).
 
 ### Other changes
 
@@ -27,7 +29,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **It reads the contents from 11.1.0 on.** A copy of 11.0 moves to 11.1.0, or stays on the tool 1.0 ([The tool and the content](./docs/how-tos/generate-sdk.md#the-tool-and-the-content)).
 - `generate` reads the folders of `company/teams/` and writes the files each team loads into the copy as plain imports. It refuses a team that is there twice, a folder with an `init.*` and no team, a name such as `tests` that it would misread, and a `global_level` that does not rise from level to level. It also refuses a rule file or a list of banned symbols that stands where no build reads it, and the layout of 11.0.
 - `da-sdk test` fails on a project in `tests/` that is no program and no test project. Before, `dotnet test` passed on it without running anything. A VSTest project without tests fails too.
-- `da-sdk changes` lists what changed in a copy since its last release by who gets it, everyone, the teams in a folder or one team, and checks `CHANGES.md` in the copy's repository; `--write` starts the entry. `da-sdk test` reads the file, and the copy's package carries it ([The changes of a version](./docs/how-tos/generate-sdk.md#the-changes-of-a-version)).
+- `da-sdk changes` lists what changed in a copy since its last release by who gets it, everyone, the teams in a folder or one team, and checks `CHANGES.md` in the copy's repository; `--write` starts the entry. `da-sdk test` reads the file, and the copy's package carries it by the feature `Packaging.Changes` ([The changes of a version](./docs/how-tos/generate-sdk.md#the-changes-of-a-version)).
 
 ## [11.0.1] - 2026-12-28
 

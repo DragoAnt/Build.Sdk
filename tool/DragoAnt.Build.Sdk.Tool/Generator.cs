@@ -336,8 +336,8 @@ internal static class Generator
             (true, "PackageTags", "$(PackageTags);msbuild;sdk"),
             (true, "PackageReadmeFile", "README.md"),
             (File.Exists(config.Icon) && !In("Packaging.Icon"), "PackageIcon", "company/package.icon.png"),
-            (File.Exists(config.FullPath(Changes.FileName)) && In("Packaging.Changes"), "PackageChangesFileEnabled", "true"),
-            (File.Exists(config.FullPath(Changes.FileName)) && In("Packaging.Changes"), "PackageChangesProjectFileName", "../" + Changes.FileName),
+            (Changes.IsPacked(config), "PackageChangesFileEnabled", "true"),
+            (Changes.IsPacked(config), "PackageChangesProjectFileName", "../" + Changes.FileName),
             (!selection.Has("Packaging"), "RepositoryType", "git"),
             (!selection.Has("CiMetadata"), "RepositoryUrl", $"$({CopyName(config, "CIRepositoryUrl")})"),
             (!In("CiMetadata.Branch") && branch.Length > 0, "RepositoryBranch", branch),
@@ -448,7 +448,8 @@ Modules switch with `{config.PropertyPrefix}Module_<Name>` properties; the docs 
         {
             var packed = files.Select(f => ($"{GeneratedFolder.Name}/" + Config.Normal(Path.GetRelativePath(stage, f)), f))
                 .Concat(Layout.PackageFiles(config).Where(f => f.PackagePath.StartsWith("company/", StringComparison.Ordinal) && f.File != config.Icon))
-                .Concat(config.Readme != null ? [(Config.Normal(config.Readme), config.FullPath(config.Readme))] : []);
+                .Concat(config.Readme != null ? [(Config.Normal(config.Readme), config.FullPath(config.Readme))] : [])
+                .Concat(Changes.IsPacked(config) ? [(Changes.FileName, config.FullPath(Changes.FileName))] : []);
             var found = Scan.Find(packed, kit.OwnNames(), strict: !config.KeepNotice).ToList();
             if (found.Count > 0)
                 throw new CannotException("the kit's names are left in the package:" + Environment.NewLine + string.Join(Environment.NewLine, found.Select(f => "  " + f)));

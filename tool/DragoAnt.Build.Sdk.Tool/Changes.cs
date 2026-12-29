@@ -4,8 +4,8 @@ using System.Text.RegularExpressions;
 namespace DragoAnt.Build.Sdk.Tool;
 
 /// <summary>
-/// CHANGES.md beside the configuration: what each version of the copy changes, in sections for everyone, for the teams in a folder and for one team; the package carries
-/// it (Generator.WritePackage). da-sdk changes lists the files changed since a release by section, names what is missing, and adds it with --write; a person writes the
+/// CHANGES.md beside the configuration: what each version of the copy changes, in sections for everyone, for the teams in a folder and for one team; with the
+/// feature Packaging.Changes the package carries it. da-sdk changes lists the files changed since a release by section, names what is missing, and adds it with --write; a person writes the
 /// text. da-sdk test reads the file (Problems).
 /// </summary>
 internal static class Changes
@@ -18,6 +18,9 @@ internal static class Changes
 
     static readonly Regex Heading = new(@"^## \[?v?(?<v>[0-9]+(?:\.[0-9]+){1,3})(?:\](?:\([^)]*\))?)?(?:\s.*)?$");
     static readonly Regex Release = new(@"^(?<prefix>(?:.*[^0-9.])?)(?<v>[0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9})$");
+
+    /// <summary>Whether the package carries the file: it is there, and the copy has the feature.</summary>
+    public static bool IsPacked(Config config) => File.Exists(config.FullPath(FileName)) && config.Modules.GetValueOrDefault("Packaging", true) && config.Features.GetValueOrDefault("Packaging.Changes", true);
 
     public static int Run(string configPath, string? from, bool write, TextWriter output)
     {
@@ -49,7 +52,7 @@ internal static class Changes
             }
             Set(entry.Lines, Affected, AffectedBy(tree, entry));
             foreach (var section in entry.Sections.Where(s => s.Name.StartsWith(TeamsIn, StringComparison.Ordinal))) Set(section.Lines, TeamsLine, Names(Below(tree, section.Name)));
-            if (Write(config, before, entries)) output.WriteLine($"{FileName}: created; da-sdk generate puts it into the package");
+            if (Write(config, before, entries)) output.WriteLine($"{FileName}: created{(IsPacked(config) ? "; da-sdk generate puts it into the package" : "")}");
         }
         else if (entry == null) output.WriteLine($"{FileName}: no heading '## {version}'; --write adds it");
         else foreach (var name in missing) output.WriteLine($"{FileName}: {version} has no section '{name}'; --write adds it");
@@ -64,9 +67,16 @@ internal static class Changes
     static string From(Config config, string? from, string version)
     {
         if (from != null) return Git(config, "rev-parse", "--quiet", "--verify", "--end-of-options", from).Code == 0 ? from : throw new ConfigException($"--from: git knows no '{from}'");
-        return Git(config, "tag", "--merged", "HEAD").Out.Split('\n', StringSplitOptions.TrimEntries).Select(t => Release.Match(t)).Where(m => m.Success && !Older(version, m.Groups["v"].Value)).MaxBy(m => Version.Parse(m.Groups["v"].Value))?.Value
-            ?? throw new ConfigException($"no tag of a stable version up to {version} is reachable from HEAD: git fetch --tags, or name the start with --from");
+        var releases = Releases(config).Where(m => !Older(version, m.Groups["v"].Value)).ToList();
+        if (releases.Find(m => !Older(m.Groups["v"].Value, version)) is { } same) throw new ConfigException($"{version} is released already, as {same.Value}: raise the VersionPrefix in Directory.Version.props first");
+        return releases.LastOrDefault()?.Value ?? throw new ConfigException($"no tag of a stable version up to {version} is reachable from HEAD: git fetch --tags, or name the start with --from");
     }
+
+    /// <summary>The tags of stable versions that HEAD reaches, the oldest version first.</summary>
+    static IEnumerable<Match> Releases(Config config) => Git(config, "tag", "--merged", "HEAD").Out.Split('\n', StringSplitOptions.TrimEntries).Select(t => Release.Match(t)).Where(m => m.Success).OrderBy(m => Version.Parse(m.Groups["v"].Value));
+
+    /// <summary>The files of company/ in a revision, relative to it.</summary>
+    static List<string> Then(Config config, string revision) => Git(config, "ls-tree", "-r", "--name-only", "-z", revision, "--", "company").Out.Split('\0', StringSplitOptions.RemoveEmptyEntries).Select(f => f["company/".Length..]).ToList();
 
     /// <summary>The files changed since then. A file that only moved counts where it is another one afterwards, or somebody else's: for who had it and for who has it.</summary>
     static IEnumerable<(string Section, string File)> Changed(Config config, TeamTree tree, string from)
@@ -78,13 +88,13 @@ internal static class Changes
         {
             var own = Path.Combine(config.Directory, Git(config, "rev-parse", "--git-path", "index").Out.Trim());
             if (File.Exists(own)) File.Copy(own, index);
-            Migrate.Git(config.Directory, null, ["add", "-N", "."], index);
+            if (Migrate.Git(config.Directory, null, ["add", "-N", "."], index).Code != 0) throw new ConfigException($"git add -N . fails in {Config.Normal(config.Directory)}, so new files would be missed; run it there to see why");
             var r = Migrate.Git(config.Directory, null, ["diff", "-M", "--name-status", "-z", "--relative", from, "--", "company", GeneratedFolder.Name, Path.GetFileName(config.File)], index);
             diff = r.Code == 0 ? r.Out : throw new ConfigException($"git diff {from} fails");
         }
         finally { File.Delete(index); }
 
-        var before = Git(config, "ls-tree", "-r", "--name-only", "-z", from, "--", "company").Out.Split('\0', StringSplitOptions.RemoveEmptyEntries).Select(f => f["company/".Length..]).ToList();
+        var before = Then(config, from);
         // From the layout of 11.0 each file moves, and nobody gets something else by that.
         var otherLayout = before.Any(f => f.StartsWith("chapters/", StringComparison.Ordinal));
         var then = new TeamTree(before);
@@ -95,8 +105,8 @@ internal static class Changes
         {
             var (old, path) = (parts.Dequeue(), "");
             path = status[0] is 'R' or 'C' ? parts.Dequeue() : old;
-            // The lists of the teams follow from company/teams/.
-            if (Regex.IsMatch(path, $@"^{GeneratedFolder.Name}/[^/]+/res/teams(\.props$|/)")) continue;
+            // The lists of the teams and the reference pages follow from the other files, and the pages are not packed.
+            if (Regex.IsMatch(path, $@"^{GeneratedFolder.Name}/(docs/|[^/]+/res/teams(\.props$|/))")) continue;
             var (had, has) = (Had(old), SectionOf(tree, path));
             if (status[0] == 'D')
             {
@@ -130,7 +140,7 @@ internal static class Changes
 
     static string Names(IEnumerable<string> teams) => string.Join(", ", teams.Distinct().Order(StringComparer.Ordinal).Select(t => $"`{t}`")) is { Length: > 0 } names ? names : "none";
 
-/// <summary>The teams the sections of a version are for. One that is in the copy no more has a section too, and its repositories have to name another one.</summary>
+    /// <summary>The teams the sections of a version are for. One that is in the copy no more has a section too, and its repositories have to name another one.</summary>
     static string AffectedBy(TeamTree tree, Entry entry) => entry.Sections.Any(s => s.Name == Everyone) ? "all"
         : Names(entry.Sections.SelectMany(s => Below(tree, s.Name).DefaultIfEmpty(s.Name.StartsWith(TeamIs, StringComparison.Ordinal) ? s.Name[TeamIs.Length..] : null)).OfType<string>());
 
@@ -161,7 +171,7 @@ internal static class Changes
         {
             number++;
             // Between two fences of a code block no line is a heading.
-            var opens = Regex.Match(line, "^ {0,3}(`{3,}|~{3,})").Groups[1].Value;
+            var opens = Regex.Match(line, "^ {0,3}(`{3,}(?=[^`]*$)|~{3,})").Groups[1].Value;
             var code = fence.Length > 0 || opens.Length > 0;
             if (fence.Length == 0) fence = opens;
             else if (opens.StartsWith(fence, StringComparison.Ordinal) && line.Trim() == opens) fence = "";
@@ -192,9 +202,13 @@ internal static class Changes
     /// <summary>The comparison of the two tags on GitHub or GitLab, by the address of the remote origin.</summary>
     static string? Link(Config config, string from, string version)
     {
-        var remote = Regex.Match(Git(config, "remote", "get-url", "origin").Out.Trim(), @"^(?:https?://(?:[^@/]*@)?(?<host>[^/]+)/|ssh://(?:[^@/]*@)?(?<host>[^/:]+)(?::[0-9]+)?/|[^@/:]+@(?<host>[^/:]+):)(?<path>.+?)(?:\.git)?/?$");
-        if (!remote.Success || Release.Match(from) is not { Success: true } tag || tag.Groups["v"].Value == version) return null;
-        var host = remote.Groups["host"].Value;
+        // The file is packed: of what stands before the host, a user and a token, nothing comes along.
+        var url = Git(config, "remote", "get-url", "origin").Out.Trim();
+        var scheme = Regex.Match(url, "^(https?|ssh)://");
+        if (!scheme.Success && !url.Contains('@') || Release.Match(from) is not { Success: true } tag || tag.Groups["v"].Value == version) return null;
+        var remote = Regex.Match(url[Math.Max(scheme.Length, url.LastIndexOf('@') + 1)..], $@"^(?<host>[^/:]+){(scheme.Success ? "(?<port>:[0-9]+)?/" : ":")}(?<path>[^?#]+?)(?:\.git)?/?$");
+        if (!remote.Success) return null;
+        var host = remote.Groups["host"].Value + (scheme.Value == "ssh://" ? "" : remote.Groups["port"].Value);
         var gitLab = host.Contains("gitlab", StringComparison.OrdinalIgnoreCase) || !host.Contains("github", StringComparison.OrdinalIgnoreCase) && config.Ci.Contains("gitlab");
         return $"https://{host}/{remote.Groups["path"].Value}{(gitLab ? "/-" : "")}/compare/{from}...{tag.Groups["prefix"].Value}{version}";
     }
@@ -214,7 +228,14 @@ internal static class Changes
             if (i > 0 && !Older(entry.Version, entries[i - 1].Version)) yield return $"{at} stands below {entries[i - 1].Version}; the newest version is on top";
             foreach (var section in entry.Sections)
             {
-                if (section.Name != Everyone && (i == 0 && !section.Name.StartsWith(TeamIs, StringComparison.Ordinal) ? !Below(tree, section.Name).Any() : !Regex.IsMatch(section.Name, $"^({TeamsIn}|{TeamIs})."))) yield return $"{at}: '{section.Name}' is no team or folder of teams; a section is '{Everyone}', '{TeamsIn}<folder>' or '{TeamIs}<team>'";
+                if (section.Name != Everyone && (i == 0 && section.Name.StartsWith(TeamsIn, StringComparison.Ordinal) ? !Below(tree, section.Name).Any() : !Regex.IsMatch(section.Name, $"^({TeamsIn}|{TeamIs})."))) yield return $"{at}: '{section.Name}' is no team or folder of teams; a section is '{Everyone}', '{TeamsIn}<folder>' or '{TeamIs}<team>'";
+                else if (i == 0 && section.Name.StartsWith(TeamIs, StringComparison.Ordinal) && !Below(tree, section.Name).Any())
+                {
+                    // One that is gone since the last release.
+                    var last = Releases(config).LastOrDefault(m => Older(m.Groups["v"].Value, entry.Version))?.Value;
+                    if (last == null) yield return $"{at}: '{section.Name}' is no team, and no tag of a release before says that it was one: git fetch --tags";
+                    else if (!Below(new TeamTree(Then(config, last)), section.Name).Any()) yield return $"{at}: '{section.Name}' is no team, and none that {last} had";
+                }
                 var text = string.Join("\n", section.Lines.Skip(Own(section.Lines, TeamsLine) + 1));
                 if (text.Contains(Placeholder, StringComparison.Ordinal)) yield return $"{at}: '{section.Name}' still has the list of files; write what changes in its place";
                 else if (Inventory.StripComments(text).Trim().Length == 0) yield return $"{at}: '{section.Name}' is empty; write what changes, or delete it";
