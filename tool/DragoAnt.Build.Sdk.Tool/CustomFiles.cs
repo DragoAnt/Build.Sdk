@@ -36,8 +36,8 @@ internal static class CustomFiles
         problems.AddRange(Families(config).Select(f => f["company/implicit-packages/".Length..]).Where(f => !Regex.IsMatch(f, @"^[a-z0-9._-]+\.targets$")).Select(f => $"company/implicit-packages/{f}: name it <family>.targets, in lower case, with letters, digits and . _ - only, right in that folder"));
         problems.AddRange(RuleFileProblems(config));
         problems.AddRange(UnusedFiles(config));
-        problems.AddRange(CompanyValues.RuleProblems(config));
-        problems.AddRange(NeverLoaded(config));
+        problems.AddRange(CompanyValues.WithoutModule(config));
+        problems.AddRange(Nameless(config));
         problems.AddRange(TwiceDefined(config).Distinct());
         if (config.Team.Length > 0 && !Teams(config).Contains(config.Team.ToLowerInvariant()))
             problems.Add($"team '{config.Team}': no file company/teams/{config.Team.ToLowerInvariant()}.props; the teams: {(Teams(config) is { Count: > 0 } teams ? string.Join(", ", teams) : "none")}");
@@ -70,24 +70,39 @@ internal static class CustomFiles
         }
     }
 
-    /// <summary>A list of symbols and a file of rules in a place where the SDK looks for none, and that no MSBuild file of the company names.</summary>
-    static IEnumerable<string> NeverLoaded(Config config)
+    /// <summary>What may be a mistake in company/ and may be meant: said by generate and test, and no failure.</summary>
+    public static IReadOnlyList<string> Hints(Config config) => [.. Unread(config), .. CompanyValues.RuleHints(config)];
+
+    /// <summary>A list of symbols and a file of rules that no MSBuild file of the company names, but for those the SDK finds by their names.</summary>
+    static IEnumerable<string> Unread(Config config)
     {
         if (!Directory.Exists(config.CompanyFolder)) yield break;
         var texts = Files(config).Select(f => (Folder: f["company/".Length..(f.LastIndexOf('/') + 1)], Text: Inventory.StripComments(File.ReadAllText(config.FullPath(f))))).ToList();
-        // By a file beside it, or with its folder: two folders have a file of the same name.
-        bool IsNamed(string path) => texts.Any(t => t.Text.Contains(Path.GetFileName(path), StringComparison.Ordinal) && (path == t.Folder + Path.GetFileName(path) && Regex.IsMatch(t.Text, $@"(?<![A-Za-z0-9_./-]){Regex.Escape(Path.GetFileName(path))}")
-            || path.Contains('/') && Regex.IsMatch(t.Text, $@"[/\\]{Regex.Escape(string.Join('/', path.Split('/').TakeLast(2))).Replace("/", @"[/\\]")}")
-            || Regex.Matches(t.Text, @"\$\(MSBuildThisFileDirectory\)([^""'$;<]+)").Any(m => path == Config.Normal(Path.GetRelativePath(config.CompanyFolder, Path.GetFullPath(Path.Combine(config.CompanyFolder, t.Folder, m.Groups[1].Value)))))));
-        var paths = Tree.Files(config.CompanyFolder).Select(f => Config.Normal(Path.GetRelativePath(config.CompanyFolder, f))).ToList();
-        // The ending alone.
-        foreach (var (path, m) in paths.Select(p => (p, Regex.Match(p, @"^(teams/(?:.+/)?)?(?:\.[^/]*)??(\.tests\.globalconfig|\.globalconfig|\.props|\.targets)$", RegexOptions.IgnoreCase))).Where(p => p.Item2.Success).OrderBy(p => p.p, StringComparer.Ordinal))
-            yield return $"company/{path}: name it init{m.Groups[2].Value.ToLowerInvariant()}{(m.Groups[1].Success ? $", or <team>{m.Groups[2].Value.ToLowerInvariant()}" : "")}: a file of a level has a name before its ending";
-        foreach (var path in paths.Where(f => f != "BannedSymbols.init.txt" && !IsNamed(f)).Order(StringComparer.Ordinal))
-            if (Regex.Match(Path.GetFileName(path), @"^BannedSymbols(?:\.(.+))?\.txt$", RegexOptions.IgnoreCase) is { Success: true } m)
-                yield return $"company/{path}: no file of company/ names it, so no build reads it; " + (!path.Contains('/') ? "name it BannedSymbols.init.txt, for every repository"
-                    : $"add <AdditionalFiles Include=\"$(MSBuildThisFileDirectory){Path.GetFileName(path)}\" /> to company/{path[..(path.LastIndexOf('/') + 1)]}{(m.Groups[1].Success ? m.Groups[1].Value : "init")}.props");
+        // By a file beside it, with its folder, or behind a property of the company's: two folders have a file of the same name.
+        bool IsNamed(string path)
+        {
+            var name = Regex.Escape(Path.GetFileName(path));
+            return texts.Any(t => path == t.Folder + Path.GetFileName(path) && Regex.IsMatch(t.Text, $@"(?<![A-Za-z0-9_./-]){name}")
+                || path.Contains('/') && Regex.IsMatch(t.Text, $@"[/\\]{Regex.Escape(path.Split('/')[^2])}[/\\]{name}")
+                || Regex.IsMatch(t.Text, $@"\$\((?!MSBuildThisFileDirectory\))[^()]+\)[/\\]?{name}")
+                || Regex.Matches(t.Text, @"\$\(MSBuildThisFileDirectory\)([^""'$;<]+)").Any(m => path == Config.Normal(Path.GetRelativePath(config.CompanyFolder, Path.GetFullPath(Path.Combine(config.CompanyFolder, t.Folder, Config.Normal(m.Groups[1].Value)))))));
+        }
+        foreach (var path in Tree.Files(config.CompanyFolder).Select(f => Config.Normal(Path.GetRelativePath(config.CompanyFolder, f))).Where(f => f is not ("BannedSymbols.init.txt" or "init.globalconfig" or "init.tests.globalconfig") && !IsNamed(f)).Order(StringComparer.Ordinal))
+        {
+            var (folder, name) = (path[..(path.LastIndexOf('/') + 1)], Path.GetFileName(path));
+            if (Regex.Match(name, @"^BannedSymbols(?:\.(.+))?\.txt$", RegexOptions.IgnoreCase) is { Success: true } m)
+                yield return $"company/{path}: no file of company/ names it, so no build reads it; " + (folder.Length == 0 ? "name it BannedSymbols.init.txt, for every repository"
+                    : $"add <AdditionalFiles Include=\"$(MSBuildThisFileDirectory){name}\" /> to company/{folder}{(m.Groups[1].Success ? m.Groups[1].Value : "init")}.props");
+            else if (Regex.Match(name, @"^(.+?)(\.tests)?\.globalconfig$") is { Success: true } r)
+                yield return $"company/{path}: no file of company/ includes it, so no build reads it; add <GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory){name}\" /> to company/{folder}{r.Groups[1].Value}.props";
+        }
     }
+
+    /// <summary>A file of a level whose name is its ending alone.</summary>
+    static IEnumerable<string> Nameless(Config config) => !Directory.Exists(config.CompanyFolder) ? []
+        : Tree.Files(config.CompanyFolder).Select(f => Config.Normal(Path.GetRelativePath(config.CompanyFolder, f))).Order(StringComparer.Ordinal)
+            .Select(p => (Path: p, Match: Regex.Match(p, @"^(teams/(?:.+/)?)?(?:\.[^/]*)??(\.tests\.globalconfig|\.globalconfig|\.props|\.targets)$", RegexOptions.IgnoreCase))).Where(p => p.Match.Success)
+            .Select(p => $"company/{p.Path}: name it init{p.Match.Groups[2].Value.ToLowerInvariant()}{(p.Match.Groups[1].Success ? $", or <team>{p.Match.Groups[2].Value.ToLowerInvariant()}" : "")}: a file of a level has a name before its ending");
 
     /// <summary>MSBuild keeps the target it reads last, the company's before a team's: no two files one repository loads define the same.</summary>
     static IEnumerable<string> TwiceDefined(Config config)
@@ -151,7 +166,6 @@ internal static class CustomFiles
             .SelectMany(i => i.Value.Select(r => $"{i.Key}: includes {Path.GetFileName(r)} too late: the compiler's targets have read the list before a .targets file of company/; move the line to the .props file of the level")));
         bool ByName(string file) => file == company || file == TestsOf(company);
         problems.AddRange(includes.SelectMany(i => i.Value.Where(r => ByName(r) && levels.ContainsKey(r)).Select(r => $"{i.Key}: includes {Path.GetFileName(r)}, which the SDK loads by its name; delete the line: the compiler drops the rules of a file it reads twice")));
-        problems.AddRange(levels.Keys.Where(f => !ByName(f) && !includes.Values.Any(i => i.Contains(f))).Select(f => $"{f}: no file of company/ includes it, so no build reads it; add <GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory){Path.GetFileName(f)}\" /> to {Regex.Replace(f, @"(\.tests)?\.globalconfig$", ".props")}"));
 
         List<string> With(IEnumerable<string> rules, params string[] msbuild) => rules.Concat(OwnChecks.Reached(config, msbuild).SelectMany(f => includes[f])).Where(levels.ContainsKey).Distinct().ToList();
         var tree = TeamTree.Of(config);
@@ -178,5 +192,5 @@ internal static class CustomFiles
 
     static IEnumerable<string> Named(Config config, string file, string attribute) =>
         Regex.Matches(Inventory.StripComments(File.ReadAllText(config.FullPath(file))), attribute + @"\$\(MSBuildThisFileDirectory\)([^""'$;*]+)[""']")
-            .Select(m => Config.Normal(Path.GetRelativePath(config.Directory, Path.GetFullPath(Path.Combine(Path.GetDirectoryName(config.FullPath(file))!, m.Groups[1].Value)))));
+            .Select(m => Config.Normal(Path.GetRelativePath(config.Directory, Path.GetFullPath(Path.Combine(Path.GetDirectoryName(config.FullPath(file))!, Config.Normal(m.Groups[1].Value))))));
 }

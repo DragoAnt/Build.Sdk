@@ -183,7 +183,7 @@ Three lists of rule ids, for every rule: Microsoft's, the compiler's (`CS…`) a
 
 They also run a rule that `DASDK_MicrosoftRules` or an [analyzer package](#analyzer-packages) leaves off, so a level can have two rules and no set.
 
-**Everybody adds to the same lists, always with `$(…)`**: `<DASDK_RulesWarn>$(DASDK_RulesWarn);CA1822</DASDK_RulesWarn>`. A line without it replaces what everybody before it put in, in a csproj the company's rules, the team's and the repository's. `da-sdk generate` refuses such a line in `company/`; in a repository nothing says so.
+**Everybody adds to the same lists, always with `$(…)`**: `<DASDK_RulesWarn>$(DASDK_RulesWarn);CA1822</DASDK_RulesWarn>`. A line without it replaces what everybody before it put in, in a csproj the company's rules, the team's and the repository's. `da-sdk generate` gives a hint for such a line in `company/`; in a repository nothing says so.
 
 | Who | File |
 | --- | --- |
@@ -274,7 +274,7 @@ global_level = 11
 dotnet_diagnostic.IDISP001.severity = none
 ```
 
-`da-sdk generate` follows the levels of every team and refuses a file whose number does not win over the levels above it, with the number to write. It also refuses two files of one repository with the same number, a number outside `0` to `98`, a file without `is_global = true`, and one that nothing includes.
+`da-sdk generate` follows the levels of every team and refuses a file whose number does not win over the levels above it, with the number to write. It also refuses two files of one repository with the same number, a number outside `0` to `98`, and a file without `is_global = true`. For one that nothing includes it prints a hint, `warn:`.
 
 ## From warning to error
 

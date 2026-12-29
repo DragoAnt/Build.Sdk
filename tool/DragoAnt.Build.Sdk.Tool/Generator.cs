@@ -87,6 +87,7 @@ internal static class Generator
             var lockName = Path.GetFileName(LockFile.PathOf(config.File));
             var stale = locked?.Text(config.File) != lockText;
             foreach (var (kind, path) in changes) output.WriteLine($"  {kind,-8} {folder}/{path}");
+            foreach (var hint in CustomFiles.Hints(config)) output.WriteLine("warn: " + hint);
             if (o.Check && (changes.Count > 0 || stale))
             {
                 output.WriteLine($"da-sdk generate: --check: {(changes.Count > 0 ? $"{folder}/ is not what {Path.GetFileName(config.File)} generates with tool {fresh.Tool} and {Content.Package} {fresh.Sdk}" : $"{lockName} is {(locked == null ? "missing" : $"of tool {locked.Tool} and {Content.Package} {locked.Sdk}, not of {fresh.Tool} and {fresh.Sdk}")}")}; run da-sdk generate {o.Config}");

@@ -132,17 +132,17 @@ public sealed class AnalyzerTests : IDisposable
     }
 
     [Fact]
-    public void Generate_refuses_two_rule_files_on_one_level_and_one_nothing_reads()
+    public void Generate_refuses_two_rule_files_on_one_level_and_hints_at_one_nothing_reads()
     {
         TestKit.Result Of(string name, params (string File, string Text)[] files) => TestKit.DaSdk("generate", TestKit.Company(TestKit.Config(scratch, name, TestKit.Minimal), files));
         var two = Of("two", ("rules/a.globalconfig", Rules(10)), ("rules/b.globalconfig", Rules(10)), ("teams/payments.props", Level(null, "../rules/a.globalconfig", "../rules/b.globalconfig")));
         Assert.Contains("company/rules/a.globalconfig and company/rules/b.globalconfig: both have global_level 10 and the team payments loads both, so the compiler drops a rule that both set", two.Error);
         var unread = Of("unread", ("rules/a.globalconfig", Rules(10)));
-        Assert.Contains("company/rules/a.globalconfig: no file of company/ includes it, so no build reads it; add <GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory)a.globalconfig\" /> to company/rules/a.props", unread.Error);
+        Assert.Contains("company/rules/a.globalconfig: no file of company/ includes it, so no build reads it; add <GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory)a.globalconfig\" /> to company/rules/a.props", unread.Output);
         Assert.Contains("company/teams/a.props: includes b.globalconfig, and there is no such file", Of("missing", ("teams/a.props", Level(null, "b.globalconfig"))).Error);
         Assert.Contains("company/init.props: includes init.globalconfig, which the SDK loads by its name; delete the line", Of("named", ("init.props", Level(null, "init.globalconfig")), ("init.globalconfig", Rules(10))).Error);
         Assert.Contains("company/teams/a.targets: includes b.globalconfig too late: the compiler's targets have read the list before a .targets file of company/; move the line to the .props file of the level", Of("late", ("teams/a.props", "<Project />\n"), ("teams/a.targets", Level(null, "b.globalconfig")), ("teams/b.globalconfig", Rules(10))).Error);
-        Assert.Equal((1, 1, 1), (two.Code, unread.Code, Of("again", ("teams/a.props", Level(null, "b.globalconfig"))).Code));
+        Assert.Equal((1, 0, 1), (two.Code, unread.Code, Of("again", ("teams/a.props", Level(null, "b.globalconfig"))).Code));
         // MSBuild reads a file that two files import once.
         const string shared = "<Project>\n  <Import Project=\"$(MSBuildThisFileDirectory)../../shared/rules.props\" />\n</Project>\n";
         (string, string)[] both = [("shared/rules.props", Level(null, "extra.globalconfig")), ("shared/extra.globalconfig", Rules(20)), ("teams/shop/init.props", shared), ("teams/shop/web.props", shared)];

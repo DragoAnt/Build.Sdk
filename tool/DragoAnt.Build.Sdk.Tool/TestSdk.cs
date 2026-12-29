@@ -42,6 +42,7 @@ internal static class TestSdk
         var log = new StringWriter();
         Say(new Outcome(Generator.Run(new GenerateOptions(configPath, kit, Check: true, Force: false), log, log) == 0, $"{GeneratedFolder.Name}/ is what {Path.GetFileName(config.File)} generates", log.ToString()));
         if (!File.Exists(Path.Combine(config.GeneratedPath, "Sdk.props"))) return Result();
+        if (CustomFiles.Hints(config) is { Count: > 0 } hints) Say(Outcome.Warning("a line or a file in company/ may not do what it says", hints));
 
         var scratch = Path.Combine(Path.GetTempPath(), "da-sdk-test-" + Guid.NewGuid().ToString("N")[..12]);
         try

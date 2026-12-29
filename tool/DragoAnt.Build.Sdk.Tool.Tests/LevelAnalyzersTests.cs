@@ -95,11 +95,12 @@ public sealed class LevelAnalyzersTests : IDisposable
     [InlineData("teams/web.targets", "company/teams/web.targets: the team web is in company/teams/shop/, so no build reads it; move it there")]
     [InlineData("teams/wob.targets", "company/teams/wob.targets: no team has that name, so no build reads it; a team has a .props file, which can be an empty <Project />")]
     [InlineData("teams/shop/web.tests.globalconfig", "company/teams/shop/web.tests.globalconfig: no file of company/ includes it, so no build reads it; add <GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory)web.tests.globalconfig\" /> to company/teams/shop/web.props")]
-    public void A_file_of_a_level_in_the_wrong_place_is_refused(string file, string problem)
+    public void A_file_of_a_level_in_the_wrong_place_is_refused_and_one_nobody_names_is_a_hint(string file, string problem)
     {
         var r = TestKit.DaSdk("generate", Config(Team, ("teams/shop/web.props", "<Project />"), (file, file.EndsWith(".globalconfig", StringComparison.Ordinal) ? "is_global = true\nglobal_level = 31\n" : "<Project />")));
-        Assert.Equal(1, r.Code);
-        Assert.Contains(problem, r.Error);
+        var hint = problem.Contains("no file of company/", StringComparison.Ordinal);
+        Assert.Equal(hint ? 0 : 1, r.Code);
+        Assert.Contains(hint ? "\nwarn: " + problem : problem, hint ? r.Output.Replace("\r\n", "\n") : r.Error);
         Assert.Equal(0, TestKit.DaSdk("generate", TestKit.Company(TestKit.Config(scratch, "named", TestKit.Minimal), ("init.targets", "<Project><ItemGroup><AdditionalFiles Include=\"$(MSBuildThisFileDirectory)lists/BannedSymbols.own.txt\" /></ItemGroup></Project>"), ("lists/BannedSymbols.own.txt", ""))).Code);
     }
 
@@ -218,14 +219,21 @@ public sealed class LevelAnalyzersTests : IDisposable
     }
 
     [Theory]
-    [InlineData("init.targets", "<NWB_RulesError>CA1</NWB_RulesError>", "company/init.targets:1: sets NWB_RulesError without what others put in, so theirs is lost; write <NWB_RulesError>$(NWB_RulesError);CA1</NWB_RulesError>")]
-    [InlineData("teams/payments.props", "<NWB_Analyzers Condition=\"'$(IsTestsProject)'!='True'\">Meziantou</NWB_Analyzers>", "company/teams/payments.props:1: sets NWB_Analyzers without what others put in, so theirs is lost; write <NWB_Analyzers>$(NWB_Analyzers);Meziantou</NWB_Analyzers>")]
-    [InlineData("init.targets", "<NWB_MicrosoftRules>recommended</NWB_MicrosoftRules>", "company/init.targets:1: sets NWB_MicrosoftRules without the condition of a default, so no repository can choose another; write <NWB_MicrosoftRules Condition=\"'$(NWB_MicrosoftRules)'==''\">recommended</NWB_MicrosoftRules>")]
+    [InlineData("init.targets", "<NWB_RulesError>CA1</NWB_RulesError>", "company/init.targets:1: sets NWB_RulesError without what others put in, so theirs is lost; to add, write <NWB_RulesError>$(NWB_RulesError);CA1</NWB_RulesError>")]
+    [InlineData("teams/payments.props", "<NWB_Analyzers Condition=\"'$(IsTestsProject)'!='True'\">Meziantou</NWB_Analyzers>", "company/teams/payments.props:1: sets NWB_Analyzers without what others put in, so theirs is lost; to add, write <NWB_Analyzers Condition=\"'$(IsTestsProject)'!='True'\">$(NWB_Analyzers);Meziantou</NWB_Analyzers>")]
+    [InlineData("init.targets", "<NWB_MicrosoftRules>recommended</NWB_MicrosoftRules>", "company/init.targets:1: sets NWB_MicrosoftRules without the condition of a default, so it wins over what others chose; for a default, write <NWB_MicrosoftRules Condition=\"'$(NWB_MicrosoftRules)'==''\">recommended</NWB_MicrosoftRules>")]
+    [InlineData("init.props", "<NWB_MicrosoftRules Condition=\"'$(CI)'=='true'\">all</NWB_MicrosoftRules>", "company/init.props:1: sets NWB_MicrosoftRules without the condition of a default, so it wins over what others chose; for a default, write <NWB_MicrosoftRules Condition=\"'$(NWB_MicrosoftRules)'=='' AND ('$(CI)'=='true')\">all</NWB_MicrosoftRules>")]
     [InlineData("init.props", "<NWB_MicrosoftRules Condition=\"'$(NWB_MicrosoftRules)' == ''\">recommended</NWB_MicrosoftRules><NWB_RulesSkip Condition=\"'$(NWB_RulesSkip)'==''\">CA1</NWB_RulesSkip><NWB_RulesWarn>\n CA2;$(NWB_RulesWarn)</NWB_RulesWarn>", null)]
-    public void Generate_refuses_a_line_that_drops_what_others_wrote(string file, string line, string? problem)
+    public void A_line_that_drops_what_others_wrote_is_a_hint_of_generate_and_test(string file, string line, string? hint)
     {
-        var r = TestKit.DaSdk("generate", Config((file, Level(line))));
-        Assert.Equal((problem == null ? 0 : 1, problem != null), (r.Code, problem != null && r.Error.Contains(problem, StringComparison.Ordinal)));
+        var c = Config(Team, (file, Level(line)));
+        var r = TestKit.DaSdk("generate", c);
+        Assert.True(r.Code == 0, r.All);
+        Assert.Equal(hint == null ? [] : ["warn: " + hint], r.Output.Replace("\r\n", "\n").Split('\n').Where(l => l.StartsWith("warn:", StringComparison.Ordinal)));
+        if (file != "init.targets") return;
+        var test = TestKit.DaSdk("test", c);
+        Assert.True(test.Code == 0, test.All);
+        Assert.Contains("warn: a line or a file in company/ may not do what it says\n      " + hint, test.Output.Replace("\r\n", "\n"));
     }
 
     [Fact]
@@ -233,14 +241,19 @@ public sealed class LevelAnalyzersTests : IDisposable
     {
         const string Item = "<Project><ItemGroup><AdditionalFiles Include=\"$(MSBuildThisFileDirectory)BannedSymbols.init.txt\" /></ItemGroup></Project>";
         (string, string)[] both = [("teams/shop/BannedSymbols.init.txt", ""), ("teams/shop/web.props", "<Project />"), ("teams/ops/BannedSymbols.init.txt", ""), ("teams/ops/night.props", "<Project />"), ("teams/ops/init.props", "<Project />")];
-        var one = TestKit.DaSdk("generate", Config([.. both, ("teams/shop/init.props", Item)]));
-        Assert.Equal(1, one.Code);
-        Assert.Contains("company/teams/ops/BannedSymbols.init.txt: no file of company/ names it", one.Error);
-        Assert.DoesNotContain("company/teams/shop/BannedSymbols.init.txt", one.Error);
-        Assert.Equal("", TestKit.DaSdk("generate", Config([.. both, ("teams/shop/init.props", Item), ("teams/ops/init.props", Item)])).Error);
+        string Hints(params (string, string)[] more)
+        {
+            var r = TestKit.DaSdk("generate", Config([.. both, .. more]));
+            Assert.True(r.Code == 0, r.All);
+            return string.Join('\n', r.Output.Replace("\r\n", "\n").Split('\n').Where(l => l.StartsWith("warn:", StringComparison.Ordinal)));
+        }
+        Assert.StartsWith("warn: company/teams/ops/BannedSymbols.init.txt: no file of company/ names it", Assert.Single(Hints(("teams/shop/init.props", Item)).Split('\n')));
+        Assert.Equal("", Hints(("teams/shop/init.props", Item), ("teams/ops/init.props", Item)));
         // In single quotes too, a rule file as well.
-        Assert.Equal("", TestKit.DaSdk("generate", Config([.. both, ("teams/shop/init.props", Item.Replace('"', '\'')), ("teams/ops/init.props", Item.Replace('"', '\'').Replace("</ItemGroup>", "<GlobalAnalyzerConfigFiles Include='$(MSBuildThisFileDirectory)init.globalconfig' /></ItemGroup>")), ("teams/ops/init.globalconfig", "is_global = true\nglobal_level = 20\n")])).Error);
-        // From another folder it is named with its own.
-        Assert.Equal("", TestKit.DaSdk("generate", Config([.. both, ("teams/shop/init.props", Item), ("teams/ops/init.props", "<Project><ItemGroup><GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory)init.globalconfig\" /></ItemGroup></Project>"), ("init.targets", Item.Replace(")Banned", ")teams/ops/Banned"))])).Error);
+        Assert.Equal("", Hints(("teams/shop/init.props", Item.Replace('"', '\'')), ("teams/ops/init.props", Item.Replace('"', '\'').Replace("</ItemGroup>", "<GlobalAnalyzerConfigFiles Include='$(MSBuildThisFileDirectory)init.globalconfig' /></ItemGroup>")), ("teams/ops/init.globalconfig", "is_global = true\nglobal_level = 20\n")));
+        const string Ops = "<Project><ItemGroup><GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory)init.globalconfig\" /></ItemGroup></Project>";
+        // From another folder it is named with its own, with a slash or a backslash, or behind a property of the company's.
+        foreach (var path in new[] { "$(MSBuildThisFileDirectory)teams/ops/", @"$(MSBuildThisFileDirectory)teams\ops\", @"$(MSBuildThisFileDirectory)other\..\teams\ops\", "$(_Ops)", "$(_Ops)/" })
+            Assert.Equal((path, ""), (path, Hints(("teams/shop/init.props", Item), ("teams/ops/init.props", Ops), ("init.targets", Item.Replace("$(MSBuildThisFileDirectory)", path)))));
     }
 }
