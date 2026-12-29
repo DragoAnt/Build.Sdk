@@ -114,7 +114,9 @@ internal static class TestSdk
         // Known after the restore: a Microsoft.Testing.Platform project is a program that runs its tests, and Microsoft.NET.Test.Sdk makes a VSTest project a program that runs none.
         string Properties(string framework) => Exec("dotnet", config.Directory, null, ["msbuild", project, "-nologo", "-getProperty:OutputType", "-getProperty:IsTestProject", "-getProperty:IsTestingPlatformApplication", "-getProperty:TargetFramework", "-getProperty:TargetFrameworks", .. framework.Length > 0 ? [$"-p:TargetFramework={framework}"] : Array.Empty<string>()]).Output;
         var all = Properties("");
-        foreach (var framework in (Property(all, "TargetFramework").Length > 0 ? "" : Property(all, "TargetFrameworks")).Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).DefaultIfEmpty(""))
+        // Also a project that names one of its frameworks: dotnet run wants to hear it.
+        var frameworks = Property(all, "TargetFrameworks");
+        foreach (var framework in (frameworks.Length > 0 && Property(all, "TargetFramework") is { Length: > 0 } named ? named : frameworks).Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).DefaultIfEmpty(""))
         {
             if (r.Code != 0) break;
             var kind = Properties(framework);
