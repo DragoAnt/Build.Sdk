@@ -7,7 +7,7 @@
     <DASDK_Module_Parity Condition="'$(DASDK_Module_Parity)'==''">false</DASDK_Module_Parity>
   </PropertyGroup>
 
-  <!-- The published package is neutral: what is built with it carries no name, licence or icon of this owner and gets no rule of
+  <!-- The published package is neutral: what is built with it carries no name, license or icon of this owner and gets no rule of
        his. The package itself does, and so do his repositories, which set DASDK_OwnerDefaults to true above the Sdk.props import. -->
   <PropertyGroup Condition="'$(DASDK_OwnerDefaults)'=='true' OR '$(MSBuildProjectName)'=='DragoAnt.Build.Sdk'">
     <ManufacturerName Condition="'$(ManufacturerName)'==''">DragoAnt</ManufacturerName>

@@ -26,7 +26,7 @@ Directory.Version.props     <VersionPrefix> of your SDK, read by da-sdk pack
 
 **One layout.** The package has `Sdk/` and `company/` side by side as the repository has them, so every file finds the others by the same relative path in the repository and in the package. `Sdk/` is the public SDK under your names, and nothing of `company/` is in it: the next package carries an edit of one of your files, and none needs a generate.
 
-**The SDK packs itself.** The package project is a consumer of the SDK in `Sdk/`, as your repositories are: the authors, copyright, licence, icon and repository URL come from `company/` through the SDK's own modules. The project states what they cannot know: the package type, the description, the tags `msbuild` and `sdk` beside the company's and its team's, the readme and the files; and it switches off what suits a library only, symbols, package validation, a documentation file and the lock file of the restore. A module or feature the copy leaves out moves its value into the project.
+**The SDK packs itself.** The package project is a consumer of the SDK in `Sdk/`, as your repositories are: the authors, copyright, license, icon and repository URL come from `company/` through the SDK's own modules. The project states what they cannot know: the package type, the description, the tags `msbuild` and `sdk` beside the company's and its team's, the readme and the files; and it switches off what suits a library only, symbols, package validation, a documentation file and the lock file of the restore. A module or feature the copy leaves out moves its value into the project.
 
 ## The tool manifest
 

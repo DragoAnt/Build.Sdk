@@ -78,7 +78,7 @@ case "$step" in
     [ -f "$nupkg" ] || { ls -l "$dir"; fail "no $nupkg"; }
     zip_list "$nupkg" > "$dir/files.txt"
     for f in Sdk/Sdk.props Sdk/Sdk.targets Sdk/DragoAnt.Build.Core/Core.props company/owner.icon.png \
-        template/kit.modules template/__N__.Core/Core.props sdk.yml migration.yml LICENSE docs/reference/properties.md; do
+        skills/dragoant-build-sdk/SKILL.md template/kit.modules template/__N__.Core/Core.props sdk.yml migration.yml LICENSE docs/reference/properties.md; do
       grep -x "$f" "$dir/files.txt" > /dev/null || fail "the package lacks $f"
     done
     zip_cat "$nupkg" DragoAnt.Build.Sdk.nuspec > "$dir/nuspec.xml"

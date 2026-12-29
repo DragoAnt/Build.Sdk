@@ -2,7 +2,7 @@
 
 One repository, for example a small project of your own, uses the published [`DragoAnt.Build.Sdk`](https://www.nuget.org/packages/DragoAnt.Build.Sdk) directly: no configuration file, no tool, no generated copy. `global.json` names the version, two files import it, and a few properties say who you are and which modules you want.
 
-The package is neutral. What you build with it carries your name or none, never the name, licence or icon of the kit's owner, and it adds no rule about your code.
+The package is neutral. What you build with it carries your name or none, never the name, license or icon of the kit's owner, and it adds no rule about your code.
 
 ## The files
 
@@ -112,7 +112,7 @@ Set these in `Directory.Build.props`, above the import:
 | Property | Needed | Gives your packages |
 | --- | --- | --- |
 | `ManufacturerName` | yes, to publish | `Authors`, `Company`, `Copyright` and `LegalTrademarks`; without it `Authors` is the assembly name, as in any .NET project |
-| `PackageLicenseExpression` or `PackageLicenseFile` | yes, to publish | the licence; without it the package has none |
+| `PackageLicenseExpression` or `PackageLicenseFile` | yes, to publish | the license; without it the package has none |
 | `FullManufacturerName` | when it differs from the short name | `Company` and `Copyright` |
 | `PackageIconPath` | no | the package icon, a PNG or JPEG of yours |
 | `Copyright`, `Authors`, `Company`, `PackageProjectUrl` | no | the value you write, as it is |

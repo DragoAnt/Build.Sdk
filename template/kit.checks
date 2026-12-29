@@ -187,7 +187,7 @@ family = Analyzers
 title = `__P__AnalyzerRules` is neither `chosen` nor `all`
 when = an analyzer is named and `__P__AnalyzerRules` is neither `chosen` nor `all`
 text = __P__AnalyzerRules='$(__P__AnalyzerRules)' is no choice of rules; the values: chosen, all.
-fix = delete the line to get the rules the rule files choose: <__P__AnalyzerRules>$(__P__AnalyzerRules)</__P__AnalyzerRules>
+fix = delete <__P__AnalyzerRules>$(__P__AnalyzerRules)</__P__AnalyzerRules> where it is set; the rule files then choose the rules
 or = see every rule a package has on, for one build: dotnet build --no-incremental -p:__P__AnalyzerRules=all
 silence = none
 
@@ -226,7 +226,7 @@ severity = error
 family = Implicit packages
 title = A package has no version
 when = a project references a package of a [family](./implicit-packages.md) whose version property is not set, or `off`, and no version comes from anywhere else (a `Version`, a `VersionOverride`, a `PackageVersion` of the repository), or `__P__ImplicitPackageVersions` switches every family off; one error for all of them, before the restore, a warning in a design-time build
-text = No version for @(___P__UnsetReferenced->'%(Identity) (%(VersionProperty))', ', '): the SDK takes each from the property in brackets, which is $(___P__FamilyState) (NuGet alone stops with NU1010).
+text = No version for @(___P__UnsetReferenced->'%(Identity) (%(VersionProperty))', ', '): the SDK takes each from the property in brackets, which is $(___P__FamilyState) (without the SDK, NuGet reports NU1010).
 fix = set each in Directory.Packages.props to the release you use: @(___P__UnsetReferenced->'<%(VersionProperty)>1.2.3</%(VersionProperty)>'->Distinct(), ' ')$(___P__FamilySwitchFix)
 or = pin a package alone there: <PackageVersion Include="..." Version="1.2.3" />
 or = remove the reference
@@ -244,8 +244,8 @@ silence = none
 [PACK002]
 severity = warning
 family = Packages
-title = A package without a licence or a description
-when = a project is packed anywhere but on a developer machine without what a public package shows: a licence (`PackageLicenseExpression` or `PackageLicenseFile`), a `Description` of its own; a company SDK can leave each out
+title = A package without a license or a description
+when = a project is packed anywhere but on a developer machine without what a public package shows: a license (`PackageLicenseExpression` or `PackageLicenseFile`), a `Description` of its own; a company SDK can leave each out
 text = $(MSBuildProjectName) is packed without @(___P__Recommended, ', ').
 fix = add it to $(MSBuildProjectFile): <PackageLicenseExpression>MIT</PackageLicenseExpression> or <PackageLicenseFile>, <Description>What the package is for.</Description>
 silence = nowarn
@@ -375,7 +375,7 @@ severity = warning
 family = Protected values
 title = The repository sets the version of a developer build
 when = a developer build whose repository sets `VersionPrefix` above the SDK import or in the csproj: the SDK would use `9999.0.0`, which no published package has
-text = VersionPrefix '$(VersionPrefix)', set above the SDK import or in the csproj, wins over 9999.0.0, the version of every developer build, so a local package of $(MSBuildProjectFile) can meet a published one.
+text = VersionPrefix '$(VersionPrefix)', set above the SDK import or in the csproj, wins over 9999.0.0, the version of every developer build, so a local package of $(MSBuildProjectFile) can have the same version as a published one.
 fix = move <VersionPrefix> from Directory.Build.props or the csproj to Directory.Version.props, which versions the CI builds only (DateBased does not read it)
 or = pass -p:Version=1.2.0 for one local build
 silence = nowarn
@@ -458,7 +458,7 @@ title = `IsTestsProject` is set too late
 when = `IsTestsProject` became `True` after the props phase, too late for the Microsoft.Testing.Platform wiring: set under a condition, in `Directory.Build.targets` or by another file
 text = '$(MSBuildProjectName)' became a test project too late for the test-platform wiring.
 fix = declare it plainly in a PropertyGroup of the csproj, with no Condition: <IsTestsProject>True</IsTestsProject>
-or = import the endpoint at the top of the csproj: <Import Project="%24(TestsProjectCommonPropsPath)" />
+or = import the SDK's test-project file at the top of the csproj: <Import Project="%24(TestsProjectCommonPropsPath)" />
 or = rename the project to match __P__TestsProjectNameRegex (default: ends in .Tests)
 silence = none
 
@@ -468,7 +468,7 @@ family = Testing
 title = `IsTestsProject` is set in the csproj
 when = a copy with `tests-csproj-switch refuse`: a csproj sets `<IsTestsProject>` itself
 text = '$(MSBuildProjectName)' sets <IsTestsProject>, which this SDK reads too late for the test-platform wiring.
-fix = remove that line, and import the endpoint at the top of the csproj: <Import Project="%24(TestsProjectCommonPropsPath)" />
+fix = remove that line, and import the SDK's test-project file at the top of the csproj: <Import Project="%24(TestsProjectCommonPropsPath)" />
 or = rename the project to match __P__TestsProjectNameRegex (default: ends in .Tests)
 silence = none
 

@@ -124,14 +124,17 @@
       <PackageProjectUrl Condition="'$(PackageProjectUrl)'==''">$(___P__RepoUrl)</PackageProjectUrl>
 
       <!--#if (Feature_Packaging_ReleaseNotes) -->
+      <!-- The project's page can be a docs site; the releases are where the repository is. -->
+      <___P__ReleasesBase>$(PackageProjectUrl)</___P__ReleasesBase>
+      <___P__ReleasesBase Condition="'$(___P__RepoUrl)'!='' AND !$(PackageProjectUrl.StartsWith($(___P__RepoUrl)))">$(___P__RepoUrl)</___P__ReleasesBase>
       <!-- A URL of the repository's own; empty leaves the link out. -->
       <___P__ReleasesUrl Condition="$(__P__ReleasesUrl.StartsWith('http'))">$(__P__ReleasesUrl.TrimEnd('/'))</___P__ReleasesUrl>
       <!--#if (Module_GitHub) -->
-      <___P__ReleasesUrl Condition="'$(__P__ReleasesUrl)'=='auto' AND $(PackageProjectUrl.StartsWith('https://github.com/'))">$(PackageProjectUrl)/releases</___P__ReleasesUrl>
+      <___P__ReleasesUrl Condition="'$(__P__ReleasesUrl)'=='auto' AND $(___P__ReleasesBase.StartsWith('https://github.com/'))">$(___P__ReleasesBase)/releases</___P__ReleasesUrl>
       <___P__ReleaseTagUrl Condition="$(___P__ReleasesUrl.StartsWith('https://github.com/'))">$(___P__ReleasesUrl)/tag/</___P__ReleaseTagUrl>
       <!--#endif -->
       <!--#if (Module_GitLab) -->
-      <___P__ReleasesUrl Condition="'$(__P__ReleasesUrl)'=='auto' AND ($(PackageProjectUrl.StartsWith('https://gitlab.com/')) OR ('$(__P__GitLabHost)'!='' AND $(PackageProjectUrl.StartsWith('https://$(__P__GitLabHost)/'))))">$(PackageProjectUrl)/-/releases</___P__ReleasesUrl>
+      <___P__ReleasesUrl Condition="'$(__P__ReleasesUrl)'=='auto' AND ($(___P__ReleasesBase.StartsWith('https://gitlab.com/')) OR ('$(__P__GitLabHost)'!='' AND $(___P__ReleasesBase.StartsWith('https://$(__P__GitLabHost)/'))))">$(___P__ReleasesBase)/-/releases</___P__ReleasesUrl>
       <!--#endif -->
       <___P__ReleaseTagUrl Condition="'$(___P__ReleaseTagUrl)'=='' AND '$(___P__ReleasesUrl)'!=''">$(___P__ReleasesUrl)/</___P__ReleaseTagUrl>
       <PackageReleaseNotes Condition="'$(PackageReleaseNotes)'=='' AND '$(__P__DefaultReleaseNotes)'!='False' AND '$(___P__ReleasesUrl)'!='' AND '$(__P__IsReleaseTag)'=='True' AND '$(__P__ReleaseTagRaw)'!=''">$(___P__ReleaseTagUrl)$(__P__ReleaseTagRaw)</PackageReleaseNotes>
@@ -156,7 +159,7 @@
       <___P__Missing Include="a repository or project URL (RepositoryUrl or PackageProjectUrl)" Line="%3CRepositoryUrl>https://example.com/repo%3C/RepositoryUrl>" Condition="'$(NuspecFile)'=='' AND '$(___P__RepoUrl)$(PackageProjectUrl)'=='' AND '$(__P__DeferredVersion)'!='true'" />
       <___P__Missing Include="$(___P__MissingTeam)" Line="%3C__P__Team>name%3C/__P__Team>" />
       <!--#if (Feature_Packaging_LicenseCheck) -->
-      <___P__Recommended Include="a licence (PackageLicenseExpression or PackageLicenseFile)" Condition="'$(NuspecFile)'=='' AND '$(PackageLicenseExpression)$(PackageLicenseFile)'==''" />
+      <___P__Recommended Include="a license (PackageLicenseExpression or PackageLicenseFile)" Condition="'$(NuspecFile)'=='' AND '$(PackageLicenseExpression)$(PackageLicenseFile)'==''" />
       <!--#endif -->
       <!--#if (Feature_Packaging_DescriptionCheck) -->
       <___P__Recommended Include="a description of its own (Description)" Condition="'$(NuspecFile)'=='' AND ('$(Description)'=='$(MSBuildProjectName)' OR '$(Description)'=='Package Description')" />

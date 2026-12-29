@@ -219,7 +219,7 @@ It cannot be switched off.
 
 **Message:** DASDK_AnalyzerRules='&lt;value&gt;' is no choice of rules; the values: chosen, all.
 
-**Fix:** Delete the line to get the rules the rule files choose: `<DASDK_AnalyzerRules>$(DASDK_AnalyzerRules)</DASDK_AnalyzerRules>`
+**Fix:** Delete `<DASDK_AnalyzerRules>$(DASDK_AnalyzerRules)</DASDK_AnalyzerRules>` where it is set; the rule files then choose the rules.
 
 **Or:** See every rule a package has on, for one build: `dotnet build --no-incremental -p:DASDK_AnalyzerRules=all`
 
@@ -263,7 +263,7 @@ Background: [implicit package versions](./implicit-packages.md).
 
 `DASDKFAM001` (error) — a project references a package of a [family](./implicit-packages.md) whose version property is not set, or `off`, and no version comes from anywhere else (a `Version`, a `VersionOverride`, a `PackageVersion` of the repository), or `DASDK_ImplicitPackageVersions` switches every family off; one error for all of them, before the restore, a warning in a design-time build.
 
-**Message:** No version for &lt;id&gt;: the SDK takes each from the property in brackets, which is &lt;value&gt; (NuGet alone stops with NU1010).
+**Message:** No version for &lt;id&gt;: the SDK takes each from the property in brackets, which is &lt;value&gt; (without the SDK, NuGet reports NU1010).
 
 **Fix:** Set each in Directory.Packages.props to the release you use: &lt;id&gt;&lt;value&gt;.
 
@@ -291,9 +291,9 @@ It cannot be switched off.
 
 ### DASDKPACK002
 
-**A package without a licence or a description**
+**A package without a license or a description**
 
-`DASDKPACK002` (warning) — a project is packed anywhere but on a developer machine without what a public package shows: a licence (`PackageLicenseExpression` or `PackageLicenseFile`), a `Description` of its own; a company SDK can leave each out.
+`DASDKPACK002` (warning) — a project is packed anywhere but on a developer machine without what a public package shows: a license (`PackageLicenseExpression` or `PackageLicenseFile`), a `Description` of its own; a company SDK can leave each out.
 
 **Message:** &lt;project&gt; is packed without &lt;id&gt;.
 
@@ -487,7 +487,7 @@ A value the SDK sets for a reason, set by the repository instead: the repository
 
 `DASDKOVR001` (warning) — a developer build whose repository sets `VersionPrefix` above the SDK import or in the csproj: the SDK would use `9999.0.0`, which no published package has.
 
-**Message:** VersionPrefix '&lt;value&gt;', set above the SDK import or in the csproj, wins over 9999.0.0, the version of every developer build, so a local package of the csproj can meet a published one.
+**Message:** VersionPrefix '&lt;value&gt;', set above the SDK import or in the csproj, wins over 9999.0.0, the version of every developer build, so a local package of the csproj can have the same version as a published one.
 
 **Fix:** Move &lt;VersionPrefix&gt; from Directory.Build.props or the csproj to Directory.Version.props, which versions the CI builds only (DateBased does not read it)
 
@@ -613,7 +613,7 @@ It cannot be switched off.
 
 **Fix:** Declare it plainly in a PropertyGroup of the csproj, with no Condition: `<IsTestsProject>True</IsTestsProject>`
 
-**Or:** Import the endpoint at the top of the csproj: `<Import Project="<value>" />`
+**Or:** Import the SDK's test-project file at the top of the csproj: `<Import Project="<value>" />`
 
 **Or:** Rename the project to match DASDK_TestsProjectNameRegex (default: ends in .Tests)
 

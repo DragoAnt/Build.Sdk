@@ -25,7 +25,7 @@ else
   trap 'rm -rf "$work"' EXIT INT TERM
   # In a folder of its own, so Sdk/ is written there and not into the checkout.
   mkdir -p "$work/docs/reference"
-  cp -R "$here/company" "$here/template" "$here/sdk.yml" "$here/migration.yml" "$here/LICENSE" "$work/"
+  cp -R "$here/company" "$here/template" "$here/skills" "$here/sdk.yml" "$here/migration.yml" "$here/LICENSE" "$work/"
   cp "$here/docs/reference/properties.md" "$work/docs/reference/"
   . "$here/template/kit-names"
   ref=$(git -C "$here" rev-parse HEAD 2> /dev/null || echo main)

@@ -40,7 +40,7 @@ if [ -n "$gn_nupkg" ]; then
     [ "$(grep -cx "$f" "$gn_out/nupkg.files")" = 1 ] || gn_missing="$gn_missing $f"
   done
   [ -z "$gn_missing" ] && [ "$(grep -c '\.png$' "$gn_out/nupkg.files")" = 2 ] && [ "$(grep -c 'company/init\.props$' "$gn_out/nupkg.files")" = 1 ] \
-    && pass "company copy: the package holds Sdk/ with the modules, each company file, the readme and licence notice once, and the icon in company/ and as the package icon" \
+    && pass "company copy: the package holds Sdk/ with the modules, each company file, the readme and license notice once, and the icon in company/ and as the package icon" \
     || bad "company copy: the package lacks, or holds twice:$gn_missing (see $gn_out/nupkg.files)"
   gn_top=$(cd "$gn_a/Sdk" && ls -A | tr '\n' ' ')
   case " $gn_top" in *" Sdk "*|*" company "*|*".png "*) bad "company copy: Sdk/ is not flat or holds a company file: $gn_top" ;;

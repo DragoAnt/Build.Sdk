@@ -139,7 +139,7 @@
     <Year Condition="'$(Year)'==''">$([System.DateTime]::UtcNow.Year)</Year>
     <LegalTrademarks Condition="'$(LegalTrademarks)'==''">$(ManufacturerName)</LegalTrademarks>
     <Company Condition="'$(Company)'==''">$(FullManufacturerName)</Company>
-    <!-- Licence-neutral on purpose: 'All rights reserved' contradicts an open-source licence. -->
+    <!-- License-neutral on purpose: 'All rights reserved' contradicts an open-source license. -->
     <Copyright Condition="'$(Copyright)'=='' AND '$(FullManufacturerName)'!=''">Copyright (c) $(Year) $(FullManufacturerName)</Copyright>
     <Authors Condition="'$(Authors)'==''">$(ManufacturerName)</Authors>
   </PropertyGroup>

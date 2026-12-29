@@ -19,7 +19,7 @@ A company SDK, a [generated copy](./generate-sdk.md), carries its defaults in `c
 
 | File | Loaded | Holds |
 | --- | --- | --- |
-| `company/init.props` | in every repository, before the SDK's props | the company's values: owner, licence, version strategy, warnings, `NoWarn`, banned packages. It names at least `ManufacturerName` |
+| `company/init.props` | in every repository, before the SDK's props | the company's values: owner, license, version strategy, warnings, `NoWarn`, banned packages. It names at least `ManufacturerName` |
 | `company/init.targets` | in every repository, after the csproj and before the SDK's targets | what needs the csproj: checks, properties that follow from it, [analyzers and rules](./analyzers.md#rules) |
 | `company/implicit-packages/<family>.targets` | in every repository, after `init.targets` | the ids and the version property of one [package family](../reference/implicit-packages.md#a-family-of-your-own) |
 | `company/init.globalconfig`, `init.tests.globalconfig` | in every C# project, in every test project | [options of rules](./analyzers.md#rule-files) |
@@ -192,7 +192,7 @@ Which code rules warn, stop the build or are off stands in the same files as eve
 
 ## The owner layer
 
-The published package is neutral: it gives a repository no name, licence, icon or rule. A switch loads the defaults of the kit's owner:
+The published package is neutral: it gives a repository no name, license, icon or rule. A switch loads the defaults of the kit's owner:
 
 | Default | Neutral: `DragoAnt.Build.Sdk` as it is | With `DASDK_OwnerDefaults=true` |
 | --- | --- | --- |

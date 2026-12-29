@@ -149,6 +149,7 @@
   <!-- The SDK package is the content copies are generated from as well, with the layout of this repository. -->
   <ItemGroup Condition="'$(MSBuildProjectName)'=='DragoAnt.Build.Sdk'">
     <None Include="$(MSBuildProjectDirectory)/../template/**" Pack="true" PackagePath="template/" />
+    <None Include="$(MSBuildProjectDirectory)/../skills/**" Pack="true" PackagePath="skills/" />
     <None Include="$(MSBuildProjectDirectory)/../docs/reference/properties.md" Pack="true" PackagePath="docs/reference/" />
     <None Include="$(MSBuildProjectDirectory)/../LICENSE;$(MSBuildProjectDirectory)/../sdk.yml;$(MSBuildProjectDirectory)/../migration.yml" Pack="true" PackagePath="/" />
   </ItemGroup>

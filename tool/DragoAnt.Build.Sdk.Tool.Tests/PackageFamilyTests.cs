@@ -84,7 +84,7 @@ public sealed class PackageFamilyTests : IDisposable
             return string.Join("\n", ConsumerWinsTests.Run(repo, null, "msbuild", "App.csproj", "-nologo", "-t:NWB_CheckPackageFamilies").Output.Split('\n').Where(l => l.Contains("NWBFAM001")));
         }
         var said = Errors("off", " ");
-        Assert.Contains("which is switched off with every family by <NWB_ImplicitPackageVersions>False</NWB_ImplicitPackageVersions> (NuGet", said);
+        Assert.Contains("which is switched off with every family by <NWB_ImplicitPackageVersions>False</NWB_ImplicitPackageVersions> (without the SDK, NuGet reports NU1010)", said);
         Assert.Contains("<AVersion>1.2.3</AVersion>, and delete the <NWB_ImplicitPackageVersions> line. Or: pin a package alone there", said);
         Assert.DoesNotContain("not set", said);
         Assert.Equal("", Errors("pinned", "<PackageVersion Include=\"Co.A\" Version=\"1.0.0\" />"));

@@ -65,11 +65,11 @@ public sealed class RequiredValueTests : IDisposable
     }
 
     [Theory]
-    [InlineData("a licence (PackageLicenseExpression or PackageLicenseFile), a description of its own (Description)")]
+    [InlineData("a license (PackageLicenseExpression or PackageLicenseFile), a description of its own (Description)")]
     [InlineData("a description of its own (Description)", "feature Packaging.LicenseCheck off")]
-    [InlineData("a licence (PackageLicenseExpression or PackageLicenseFile)", "feature Packaging.DescriptionCheck off")]
+    [InlineData("a license (PackageLicenseExpression or PackageLicenseFile)", "feature Packaging.DescriptionCheck off")]
     [InlineData("", "feature Packaging.LicenseCheck off", "feature Packaging.DescriptionCheck off")]
-    public void A_licence_and_a_description_are_recommended_and_a_company_can_leave_that_out(string said, params string[] features)
+    public void A_license_and_a_description_are_recommended_and_a_company_can_leave_that_out(string said, params string[] features)
     {
         var c = Copy("", features);
         (string, string)[] owned = [("IsPackable", "True"), ("Authors", "Jane"), ("RepositoryUrl", "https://git.example/repo")];
