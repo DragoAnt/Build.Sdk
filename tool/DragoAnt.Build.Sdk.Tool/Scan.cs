@@ -6,7 +6,7 @@ internal static class Scan
     public const string Notice = "THIRD-PARTY-NOTICES.txt";
 
     /// <summary>
-    /// "&lt;path&gt;:&lt;line&gt;: &lt;text&gt;" per finding; the licence notice is exempt unless strict.
+    /// "&lt;path&gt;:&lt;line&gt;: &lt;text&gt;" per finding; the license notice is exempt unless strict.
     /// </summary>
     public static IEnumerable<string> Find(IEnumerable<(string Name, string Path)> files, IReadOnlyList<string> names, bool strict)
     {

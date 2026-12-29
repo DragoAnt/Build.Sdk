@@ -6,7 +6,7 @@
 
 ### Everyone
 
-- **The first version.** The owner, the licence and warnings as errors come from the SDK; delete them in the repository.
+- **The first version.** The owner, the license and warnings as errors come from the SDK; delete them in the repository.
 
 ### Team payments
 

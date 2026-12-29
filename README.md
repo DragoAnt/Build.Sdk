@@ -39,13 +39,13 @@ One repository needs three files and no tool ([the complete files, the author pr
 </Project>
 ```
 
-A library that ships as a package sets `<IsPackable>true</IsPackable>` in its csproj. The package is neutral: what you build carries your name, licence and icon or none, and no rule about your code is switched on for you. Version 11.0 supports the .NET SDK 11 and 10 ([Supported .NET SDKs](./docs/concepts/sdk.md#supported-net-sdks)).
+A library that ships as a package sets `<IsPackable>true</IsPackable>` in its csproj. The package is neutral: what you build carries your name, license and icon or none, and no rule about your code is switched on for you. Version 11.0 supports the .NET SDK 11 and 10 ([Supported .NET SDKs](./docs/concepts/sdk.md#supported-net-sdks)).
 
 [The quickstart](./docs/quickstart.md) walks through the first build, test and pack; [`samples/MinimalLibrary`](./samples/MinimalLibrary) is a complete repository with every check passing.
 
 ## Releases
 
-With nothing configured; `1.4.0` is the `VersionPrefix`, the version you release next, and you may leave it out:
+The table needs no configuration. `VersionPrefix` is the version you release next, here `1.4.0`; it is optional.
 
 | What you do | Version of the packages | With no `VersionPrefix` | Published |
 | --- | --- | --- | --- |
@@ -59,7 +59,7 @@ The two workflows and the push of a beta: [Release it](./docs/how-tos/direct-use
 
 ## Key features
 
-- **Packages that pass nuget.org's rules by default.** Your name, licence and icon from three properties, README, [Source Link](https://learn.microsoft.com/dotnet/standard/library-guidance/sourcelink), symbols, repository and release-notes links, [package validation](https://learn.microsoft.com/dotnet/fundamentals/apicompat/package-validation/overview) and [NuGet audit](https://learn.microsoft.com/nuget/concepts/auditing-packages). [Packaging](./docs/reference/packaging.md)
+- **Packages that pass nuget.org's rules by default.** Your name, license and icon from three properties, README, [Source Link](https://learn.microsoft.com/dotnet/standard/library-guidance/sourcelink), symbols, repository and release-notes links, [package validation](https://learn.microsoft.com/dotnet/fundamentals/apicompat/package-validation/overview) and [NuGet audit](https://learn.microsoft.com/nuget/concepts/auditing-packages). [Packaging](./docs/reference/packaging.md)
 - **Versions from release tags.** Publish the release `v1.4.0` and the packages are `1.4.0`; nothing to configure ([above](#releases)). [Versioning](./docs/reference/versioning.md)
 - **Tests on Microsoft.Testing.Platform v2.** Projects named `*.Tests` become [xUnit v3](https://xunit.net/docs/getting-started/v3/microsoft-testing-platform) test projects with coverage, TRX and JUnit reports, an assertion library and [NSubstitute](https://nsubstitute.github.io/). [Testing](./docs/reference/testing.md)
 - **Build checks that keep a repository consistent.** Target frameworks declared once, banned packages, prerelease dependencies on a stable branch, `TreatWarningsAsErrors` drift. [Build defaults and checks](./docs/reference/build.md)
@@ -72,7 +72,7 @@ The two workflows and the push of a beta: [Release it](./docs/how-tos/direct-use
 | Your repositories share | Do |
 | --- | --- |
 | an owner, an icon and a few defaults | publish a small [company SDK](./docs/how-tos/company-sdk.md) that sets them and imports this one |
-| the rule that every package they load is your own | generate [a copy of your own](./docs/how-tos/generate-sdk.md): your names, the modules you want, your teams' settings and your own checks, from one file, with no name of the kit |
+| the rule that every package they load is your own | generate [a copy of your own](./docs/how-tos/generate-sdk.md): your names, the modules you want, your teams' settings and your own checks, from one file, with no name of this SDK |
 
 A copy is written by the `da-sdk` tool ([`DragoAnt.Build.Sdk.Tool`](https://www.nuget.org/packages/DragoAnt.Build.Sdk.Tool)) from the version of `DragoAnt.Build.Sdk` its `sdk.yml` pins. The two have versions of their own: a new SDK seldom needs a new tool, and a newer tool reads every older SDK ([the promise](./docs/how-tos/generate-sdk.md#the-tool-and-the-content)). Only the maintainers of a copy need the tool. [Company modes](./docs/concepts/company-modes.md) compares the two ways.
 

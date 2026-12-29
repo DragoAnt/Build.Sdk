@@ -34,7 +34,7 @@ The packages below and their versions are the feature `Testing.Stack`; without i
 | Property | Default | Values |
 | --- | --- | --- |
 | `DASDK_TestingFramework` | `xunit.v3` | `xunit.v3`, or `None` to reference a test framework yourself |
-| `DASDK_TestsAssertions` | `AwesomeAssertions` | [`AwesomeAssertions`](https://awesomeassertions.org/), [`FluentAssertions`](https://fluentassertions.com/) (pinned to `[7.2.2]`, the last version under the Apache licence), [`Shouldly`](https://docs.shouldly.org/), `None` |
+| `DASDK_TestsAssertions` | `AwesomeAssertions` | [`AwesomeAssertions`](https://awesomeassertions.org/), [`FluentAssertions`](https://fluentassertions.com/) (pinned to `[7.2.2]`, the last version under the Apache license), [`Shouldly`](https://docs.shouldly.org/), `None` |
 | `DASDK_TestsMocking` | `NSubstitute` | `NSubstitute` (with [NSubstitute.Analyzers](https://github.com/nsubstitute/NSubstitute.Analyzers)), `None` |
 
 A test project no package makes runnable (`IsTestingPlatformApplication` is not `true`) stops before the compiler with [`DASDKTEST042`](./codes.md#dasdktest042). A reference of the project's own to any of these packages stays as it is written.

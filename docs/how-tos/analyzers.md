@@ -46,7 +46,7 @@ What you set of the .NET SDK's own properties, [`AnalysisMode`](https://learn.mi
 
 The module `Analyzers` knows seven packages by a name. None is referenced, restored or run until a level, a repository or a project names it:
 
-| Name | What it finds | Bad | Good | Time | Licence |
+| Name | What it finds | Bad | Good | Time | License |
 | --- | --- | --- | --- | --- | --- |
 | `Threading` | blocked and forgotten async calls | [`task.Result`](#threading) | `await task` | +0.1 s | MIT |
 | `BannedApi` | what your own list forbids | [`DateTime.Now`](#bannedapi) | `time.GetLocalNow()` | under 0.1 s | MIT |
@@ -58,7 +58,7 @@ The module `Analyzers` knows seven packages by a name. None is referenced, resto
 
 *Time: what `all` rules add to the compiler's work on 3,200 lines, 0.4 s without them, on a developer machine. A rule that is `none` does not run, so with three chosen rules it is next to nothing.*
 
-`SonarAnalyzer` is not on the list: its licence forbids use together with AI tools.
+`SonarAnalyzer` is not on the list: its license forbids use together with AI tools.
 
 ### Try one
 

@@ -4,33 +4,57 @@ namespace DragoAnt.Build.Sdk.Tool;
 internal static class Program
 {
     const string Usage = """
-usage: da-sdk generate <config> [--check] [--force]
+usage: da-sdk generate <config> [--check] [--force] [--kit <checkout>]
        da-sdk update <config> [<version>]
-       da-sdk test <config> [--package <nupkg>]
+       da-sdk test <config> [--package <nupkg>] [--kit <checkout>]
        da-sdk pack <config> [<version>] [--out <dir>]
        da-sdk changes <config> [--from <tag>] [--write]
        da-sdk migrate <repository> [--migration <file>] [--dry-run] [--force]
+                                   [--kit <checkout>]
        da-sdk --version
 
-  generate  writes Sdk/ beside the configuration: an MSBuild SDK package project, from the configuration and the content it
-            pins (sdk), and its reference pages, Sdk/docs/codes.md and properties.md, for MkDocs or any Markdown engine; and the
-            lock (the tool, the content, the hash of each file). Lists the files that change. --check writes nothing and exits 1 when one would. A file changed by hand
-            stops the run (exit 3) until --force discards it.
-  update    pins another content, the version named or the newest stable one, and generates; exit 1, 2 or 3: nothing changed.
-  test      checks the copy as its CI does: generate --check, the package (packed to a scratch folder, or --package) and
-            a repository that restores it, the one shape of every check, a docs section per code, and the test projects
-            in tests/ (with DA_SDK_PACKAGE and DA_SDK_VERSION set). Exit 1: a check failed.
-  pack      packs Sdk/ and company/ into <out>/<id>.<version>.nupkg (default out: dist/ beside the configuration; default version:
-            the VersionPrefix of Directory.Version.props beside it).
-  changes   lists the files changed since the last stable version tag (or --from) by who gets them: everyone, the teams in a
-            folder, one team. Exit 1: CHANGES.md beside the configuration has no heading for the version (the VersionPrefix of
-            Directory.Version.props), or no section for one of them. --write adds both, and you write the text.
-  migrate   changes a git repository to the SDK as a migration.yml says: folders, names, check codes, switches.
-            Without --migration: from the releases before 11.0.0 to the version its global.json pins. Files that
-            ship in a package are only reported (exit 3), and so are what conflicts, left in place (exit 4). --dry-run
-            writes nothing; --force takes a repository with uncommitted changes.
-  --kit <checkout>  the content of a checkout instead of the pinned package DragoAnt.Build.Sdk, which NuGet restores with
-            the repository's own sources and credentials; for every command but update.
+Makes and maintains a company's own copy of DragoAnt.Build.Sdk, and moves a
+repository to an SDK.
+
+Example:
+  da-sdk update sdk.yml
+  da-sdk test sdk.yml
+
+  generate  writes Sdk/ beside the configuration: an MSBuild SDK package
+            project, from the configuration and the content it pins (sdk); its
+            reference pages, Sdk/docs/codes.md and properties.md; and the lock
+            (the tool, the content, the hash of each file). Lists the files
+            that change.
+            --check writes nothing and exits 1 when a file would change.
+            A file changed by hand stops the run (exit 3); --force discards it.
+  update    pins another content, the version named or the newest stable one,
+            and generates. Exit 1, 2 or 3: nothing changed.
+  test      checks the copy as its CI does: generate --check; the package,
+            packed to a scratch folder, or --package; a repository that restores
+            it; the one shape of every check, with a docs section per code; and
+            the test projects in tests/ (with DA_SDK_PACKAGE and DA_SDK_VERSION
+            set). Exit 1: a check failed.
+  pack      packs Sdk/ and company/ into <out>/<id>.<version>.nupkg. Default
+            out: dist/ beside the configuration. Default version: the
+            VersionPrefix of Directory.Version.props beside it.
+  changes   lists the files changed since the last stable version tag (or
+            --from) by who gets them: everyone, the teams in a folder, one team.
+            Exit 1: CHANGES.md beside the configuration has no heading for the
+            version (the VersionPrefix of Directory.Version.props), or no
+            section for one of them. --write adds both, and you write the text.
+  migrate   changes a git repository to the SDK as a migration.yml says:
+            folders, names, check codes, switches. Without --migration: from the
+            releases before 11.0.0 to the version its global.json pins.
+            Files that ship in a package are only reported (exit 3), and so are
+            what conflicts, left in place (exit 4). --dry-run writes nothing;
+            --force takes a repository with uncommitted changes.
+  --kit     the content of a checkout instead of the pinned package
+            DragoAnt.Build.Sdk, which NuGet restores with the repository's own
+            sources and credentials.
+
+Exit code: 0 done; 1 wrong arguments, a wrong configuration or a failed check;
+2 it cannot be done; 3 and 4 as named above.
+Docs: https://github.com/DragoAnt/MSBuildKit/blob/main/docs/how-tos/generate-sdk.md
 """;
 
     public static int Main(string[] args) => Run(args, Console.Out, Console.Error);
@@ -41,6 +65,11 @@ usage: da-sdk generate <config> [--check] [--force]
         {
             (args.Length == 0 ? error : output).Write(Usage);
             return args.Length == 0 ? 1 : 0;
+        }
+        if (args.Skip(1).Any(a => a is "-h" or "--help"))
+        {
+            output.Write(Usage);
+            return 0;
         }
         if (args[0] == "--version")
         {
@@ -74,7 +103,7 @@ usage: da-sdk generate <config> [--check] [--force]
                 values[a] = args[++i];
             }
             else if (takes.Flags.Contains(a)) values[a] = "";
-            else if (a.StartsWith('-')) return Wrong($"{args[0]} has no argument '{a}'");
+            else if (a.StartsWith('-')) return Wrong($"{args[0]} has no option '{a}'");
             else positional.Add(a);
         }
         if (positional.Count == 0 || positional.Count > takes.Most) return Wrong($"{args[0]}: name one {(args[0] == "migrate" ? "repository" : "configuration file")}");

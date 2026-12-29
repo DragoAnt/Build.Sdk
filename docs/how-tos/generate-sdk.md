@@ -71,11 +71,11 @@ A YAML file of keys. Paths are relative to its folder and stay inside it. The lo
 | `tests-csproj-switch` | `read` (the default) or `refuse`: a csproj's own `<IsTestsProject>` is not read and fails with `<CODE>TEST013`; a test project is one by its name or by importing `$(TestsProjectCommonPropsPath)` | no |
 | `readme` | the package readme, instead of the generated one | no |
 | `team` | the team the SDK's own package belongs to: its files in `company/teams/`, which have to be there, are loaded for the package | no |
-| `notice` | `keep` or `omit`: the licence notice ([The licence](#the-licence)); `keep` by default | no |
+| `notice` | `keep` or `omit`: the license notice ([The license](#the-license)); `keep` by default | no |
 
 A key the tool does not know stops the run with its line and the list of keys.
 
-**The company's values are no keys.** The owner of the packages, the licence, the version strategy, warnings as errors and every other default are properties, each written once in [`company/init.props`](./customizing.md#company-and-team-files). A key is here because the generator needs it before MSBuild runs. The first `generate` of a new company writes a small `company/init.props` to fill in, and no run writes over it; without a `ManufacturerName` there no run goes on. The Packaging module fills a package's metadata for `IsPackable=True` projects, so a company whose libraries are packages sets that there, as [`samples/CompanyCopy`](https://github.com/DragoAnt/MSBuildKit/blob/main/samples/CompanyCopy/company/init.props) does.
+**The company's values are no keys.** The owner of the packages, the license, the version strategy, warnings as errors and every other default are properties, each written once in [`company/init.props`](./customizing.md#company-and-team-files). A key is here because the generator needs it before MSBuild runs. The first `generate` of a new company writes a small `company/init.props` to fill in, and no run writes over it; without a `ManufacturerName` there no run goes on. The Packaging module fills a package's metadata for `IsPackable=True` projects, so a company whose libraries are packages sets that there, as [`samples/CompanyCopy`](https://github.com/DragoAnt/MSBuildKit/blob/main/samples/CompanyCopy/company/init.props) does.
 
 ### Company files
 
@@ -244,14 +244,14 @@ They say nothing of `company/`: the pages of your values and [checks](#a-check-o
 
 ## No name of the kit
 
-A copy carries no name of the kit, in a file name or in a file: not in the generated files, not in `company/`, not in the readme the configuration names. The generator stops when one is left, in the reference pages too. The licence notice is exempt.
+A copy carries no name of the kit, in a file name or in a file: not in the generated files, not in `company/`, not in the readme the configuration names. The generator stops when one is left, in the reference pages too. The license notice is exempt.
 
 ## Folder names that stay
 
 Before 11.0 the local-file templates lived in `.toolkit/.local/` or `.mskit/.local/`, and a repository that still has one of them fails with `<CODE>CORE003` until they move (the feature `Core.LegacyLocalFolders`). These names are folders on disk, not the kit's brand: every copy looks for them as they are, and the SDK puts the second name together when a project loads, so the copy holds it nowhere.
 
-## The licence
+## The license
 
-The kit is under the [MIT licence](https://github.com/DragoAnt/MSBuildKit/blob/main/LICENSE). It permits using, copying, modifying, merging, publishing, distributing, sublicensing and selling copies, renamed ones included, on one condition: "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software." The licence asks nothing else: no attribution in names, documentation or builds. The software comes "as is", without warranty.
+The kit is under the [MIT license](https://github.com/DragoAnt/MSBuildKit/blob/main/LICENSE). It permits using, copying, modifying, merging, publishing, distributing, sublicensing and selling copies, renamed ones included, on one condition: "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software." The license asks nothing else: no attribution in names, documentation or builds. The software comes "as is", without warranty.
 
-So the copy keeps that notice: `Sdk/THIRD-PARTY-NOTICES.txt` is the kit's `LICENSE`, unchanged, packed at the package root. It is the one file that names the kit's copyright holder. `notice: omit` leaves it out, and then nothing is exempt. The MIT licence requires the notice in every copy unless the copyright holder has granted otherwise, and the generator cannot check whether that is so. The licence of your own package is `PackageLicenseExpression` in `company/init.props`.
+So the copy keeps that notice: `Sdk/THIRD-PARTY-NOTICES.txt` is the kit's `LICENSE`, unchanged, packed at the package root. It is the one file that names the kit's copyright holder. `notice: omit` leaves it out, and then nothing is exempt. The MIT license requires the notice in every copy unless the copyright holder has granted otherwise, and the generator cannot check whether that is so. The license of your own package is `PackageLicenseExpression` in `company/init.props`.

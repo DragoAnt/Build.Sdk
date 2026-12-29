@@ -115,7 +115,7 @@ internal sealed class Config
         if (helpUrl.Length > 0 && !Regex.IsMatch(helpUrl, "^https?://[^ \"<>&#']+$"))
             errors.Add($"help-url '{helpUrl}': an http(s) URL without spaces, quotes, '&', '<', '>' or '#'");
         if (notice is not ("" or "keep" or "omit"))
-            errors.Add($"notice '{notice}': keep (the MIT licence requires it in every copy) or omit");
+            errors.Add($"notice '{notice}': keep (the MIT license requires it in every copy) or omit");
 
         var vendors = lists["ci"].Select(v => v.Value).ToList();
         if (vendors.Count == 0) errors.Add("'ci' is required");

@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- **The help of `da-sdk` fits 80 columns**, opens with what the tool is for, has an example and lists the exit codes. `da-sdk <command> --help` prints it too. An unknown option is called an option.
+- **Agent skills work from their own folder.** Their links are absolute, so a copied skill needs nothing beside it.
+- **Four messages in plainer words**: `DASDKRULE003`, `DASDKFAM001`, `DASDKOVR001`, and how `DASDKTEST013` says to declare a test project. What they check is the same.
+- One spelling, "license", in the documents and messages.
+
 ## [11.2.0] - 2026-12-29
 
 ### What a maintainer of a company's own copy has to do

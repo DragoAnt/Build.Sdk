@@ -13,7 +13,7 @@ What the `Core` module sets for every project, and the checks that keep a reposi
 | `AssemblyTitle` | the project name |
 | `Authors`, `LegalTrademarks` | `$(ManufacturerName)` |
 | `Company` | `$(FullManufacturerName)` |
-| `Copyright` | `Copyright (c) <current UTC year> $(FullManufacturerName)` — no "All rights reserved", which contradicts an open-source licence |
+| `Copyright` | `Copyright (c) <current UTC year> $(FullManufacturerName)` — no "All rights reserved", which contradicts an open-source license |
 
 `IsPackable` is `false` and `TreatWarningsAsErrors` is not set; what each layer changes: [Customizing](../how-tos/customizing.md#the-owner-layer).
 

@@ -60,7 +60,7 @@ Next to `Directory.Build.props`, create `Directory.Version.props`:
 
 ## Adding a library and its tests
 
-A library that ships as a package says so, with a description and tags; Source Link, symbols and the repository links come from the kit, the author and licence from `Directory.Build.props`:
+A library that ships as a package says so, with a description and tags; Source Link, symbols and the repository links come from the kit, the author and license from `Directory.Build.props`:
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
