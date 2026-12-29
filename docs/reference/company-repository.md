@@ -7,7 +7,7 @@ sdk.yml                     the configuration of the generator: the content's ve
 sdk.lock                    written by generate: the tool and the content that wrote Sdk/, and each file's hash
 CHANGES.md                  what each version changes and for which teams; da-sdk changes checks it
 migration.yml               what a repository changes when it moves to your SDK
-company/                    everything of the company, packed whole: MSBuild files, scripts, package.icon.png, folder-readme.md
+company/                    everything of the company, packed whole: MSBuild files, scripts, package.icon.png
   init.props, init.targets  its values, and what needs the csproj
   implicit-packages/        a file per package family
   teams/                    a file per team, in folders to any depth; it imports the init.props of its folder

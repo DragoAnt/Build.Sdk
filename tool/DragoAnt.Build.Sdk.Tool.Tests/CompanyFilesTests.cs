@@ -234,7 +234,6 @@ public sealed class CompanyFilesTests : IDisposable
     [InlineData("init.Targets", "init.targets")]
     [InlineData("INIT.globalconfig", "init.globalconfig")]
     [InlineData("Package.icon.png", "package.icon.png")]
-    [InlineData("Folder-readme.md", "folder-readme.md")]
     [InlineData("Teams/payments.props", "teams")]
     public void Generate_refuses_a_name_only_Windows_finds(string file, string name)
     {

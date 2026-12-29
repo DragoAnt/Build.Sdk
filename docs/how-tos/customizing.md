@@ -26,7 +26,6 @@ A company SDK, a [generated copy](./generate-sdk.md), carries its defaults in `c
 | `company/teams/**/<team>.props` | before `init.props`, in a repository of that team | all of the team: its values, analyzers and rules, and the import of [what it shares](#folders-of-teams) |
 | `company/teams/**/<team>.targets` | before `init.targets`, in a repository of that team | only the lines of the team that need the csproj, `$(IsTestsProject)` for one |
 | `company/package.icon.png` | | the icon of the SDK package, and the default one of the packages built on it |
-| `company/folder-readme.md` | | the text of `<local-folder>/README.md`, copied as it is, instead of the SDK's |
 
 **A value is a default or the company's word**, by the way `company/init.props` writes it:
 

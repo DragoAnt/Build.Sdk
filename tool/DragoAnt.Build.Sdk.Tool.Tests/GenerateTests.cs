@@ -13,7 +13,6 @@ public sealed class GenerateTests : IDisposable
     [InlineData("company/a/b.targets")]
     [InlineData("company/note.txt")]
     [InlineData("pkg/README.md")]
-    [InlineData("company/folder-readme.md")]
     public void A_kit_name_in_a_file_of_the_company_stops_the_run(string file)
     {
         var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "readme pkg/README.md"]);

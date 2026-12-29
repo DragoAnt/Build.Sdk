@@ -210,8 +210,35 @@ public sealed class LevelAnalyzersTests : IDisposable
     [Fact]
     public void The_files_of_rules_that_11_1_had_are_refused_with_the_place_of_their_lines()
     {
-        var r = TestKit.DaSdk("generate", Config(Team, ("init.analyzers.props", "<Project />"), ("teams/payments.analyzers.props", "<Project />"), ("teams/shop/init.analyzers.props", "<Project />")));
+        var r = TestKit.DaSdk("generate", Config(Team, ("init.analyzers.props", "<Project />"), ("teams/payments.analyzers.props", "<Project />"), ("teams/shop/init.analyzers.props", "<Project />"), ("teams/shop/web.props", "<Project />"), ("teams/ops/init.analyzers.props", "<Project />"), ("teams/ops/night.targets", "<Project />")));
         Assert.Equal(1, r.Code);
-        Assert.Matches(@"From 11\.2 on no build loads a file of rules of its own: .* Skip wins over Error, and Error over Warn, whoever wrote it:\s+company/init\.analyzers\.props: to company/init\.targets\s+company/teams/payments\.analyzers\.props: to company/teams/payments\.props, but a line that asks what the csproj says, \$\(IsTestsProject\) for one, to payments\.targets\s+company/teams/shop/init\.analyzers\.props: to company/teams/shop/init\.props, .* to init\.targets\s*$", r.Error);
+        Assert.Contains("\n  company/teams/ops/night.targets: no team has that name", r.Error.Replace("\r\n", "\n"));
+        Assert.DoesNotContain("both are the team", r.Error);
+        Assert.Matches(@"From 11\.2 on no build loads a file of rules of its own: .* Skip wins over Error, and Error over Warn, whoever wrote it:\s+company/init\.analyzers\.props: to company/init\.targets\s+company/teams/ops/init\.analyzers\.props: to company/teams/ops/init\.props, .* to init\.targets\s+company/teams/payments\.analyzers\.props: to company/teams/payments\.props, but a line that asks what the csproj says, \$\(IsTestsProject\) for one, to payments\.targets\s+company/teams/shop/init\.analyzers\.props: to company/teams/shop/init\.props, .* to init\.targets\s", r.Error);
+    }
+
+    [Theory]
+    [InlineData("init.targets", "<NWB_RulesError>CA1</NWB_RulesError>", "company/init.targets:1: sets NWB_RulesError without what others put in, so theirs is lost; write <NWB_RulesError>$(NWB_RulesError);CA1</NWB_RulesError>")]
+    [InlineData("teams/payments.props", "<NWB_Analyzers Condition=\"'$(IsTestsProject)'!='True'\">Meziantou</NWB_Analyzers>", "company/teams/payments.props:1: sets NWB_Analyzers without what others put in, so theirs is lost; write <NWB_Analyzers>$(NWB_Analyzers);Meziantou</NWB_Analyzers>")]
+    [InlineData("init.targets", "<NWB_MicrosoftRules>recommended</NWB_MicrosoftRules>", "company/init.targets:1: sets NWB_MicrosoftRules without the condition of a default, so no repository can choose another; write <NWB_MicrosoftRules Condition=\"'$(NWB_MicrosoftRules)'==''\">recommended</NWB_MicrosoftRules>")]
+    [InlineData("init.props", "<NWB_MicrosoftRules Condition=\"'$(NWB_MicrosoftRules)' == ''\">recommended</NWB_MicrosoftRules><NWB_RulesSkip Condition=\"'$(NWB_RulesSkip)'==''\">CA1</NWB_RulesSkip><NWB_RulesWarn>\n CA2;$(NWB_RulesWarn)</NWB_RulesWarn>", null)]
+    public void Generate_refuses_a_line_that_drops_what_others_wrote(string file, string line, string? problem)
+    {
+        var r = TestKit.DaSdk("generate", Config((file, Level(line))));
+        Assert.Equal((problem == null ? 0 : 1, problem != null), (r.Code, problem != null && r.Error.Contains(problem, StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void A_list_of_symbols_is_asked_for_in_each_folder()
+    {
+        const string Item = "<Project><ItemGroup><AdditionalFiles Include=\"$(MSBuildThisFileDirectory)BannedSymbols.init.txt\" /></ItemGroup></Project>";
+        (string, string)[] both = [("teams/shop/BannedSymbols.init.txt", ""), ("teams/shop/web.props", "<Project />"), ("teams/ops/BannedSymbols.init.txt", ""), ("teams/ops/night.props", "<Project />"), ("teams/ops/init.props", "<Project />")];
+        var one = TestKit.DaSdk("generate", Config([.. both, ("teams/shop/init.props", Item)]));
+        Assert.Equal(1, one.Code);
+        Assert.Contains("company/teams/ops/BannedSymbols.init.txt: no file of company/ names it", one.Error);
+        Assert.DoesNotContain("company/teams/shop/BannedSymbols.init.txt", one.Error);
+        Assert.Equal("", TestKit.DaSdk("generate", Config([.. both, ("teams/shop/init.props", Item), ("teams/ops/init.props", Item)])).Error);
+        // From another folder it is named with its own.
+        Assert.Equal("", TestKit.DaSdk("generate", Config([.. both, ("teams/shop/init.props", Item), ("teams/ops/init.props", "<Project />"), ("init.targets", Item.Replace(")Banned", ")teams/ops/Banned"))])).Error);
     }
 }

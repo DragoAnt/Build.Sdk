@@ -9,7 +9,7 @@
 
   <!--#if (Feature_Core_LocalFolderReadme) -->
   <!-- The repository's own folder gets a README naming what it is, written once on a developer machine when the folder
-       is there and the file is not; it is never overwritten. Its text is the SDK's own, or company/folder-readme.md as it is.
+       is there and the file is not; it is never overwritten.
        __P__LocalFolderReadme=false writes nothing. -->
   <PropertyGroup>
     <__P__LocalFolderReadme Condition="'$(__P__LocalFolderReadme)'==''">true</__P__LocalFolderReadme>
@@ -17,7 +17,6 @@
   <Target Name="___P__WriteLocalFolderReadme"
           Condition="'$(DesignTimeBuild)'!='true' AND '$(__P__LocalFolderReadme)'=='true' AND '$(__P__IsDevEnv)'=='True' AND Exists('$(__P__SlnFileDirectory)__LOCAL_FOLDER__') AND !Exists('$(__P__SlnFileDirectory)__LOCAL_FOLDER__/README.md')">
     <Copy SourceFiles="$(MSBuildThisFileDirectory)res/folder-readme.md" DestinationFiles="$(__P__SlnFileDirectory)__LOCAL_FOLDER__/README.md" ContinueOnError="true" />
-    <Copy Condition="Exists('$(MSBuildThisFileDirectory)../../company/folder-readme.md')" SourceFiles="$(MSBuildThisFileDirectory)../../company/folder-readme.md" DestinationFiles="$(__P__SlnFileDirectory)__LOCAL_FOLDER__/README.md" ContinueOnError="true" />
   </Target>
   <!--#endif -->
 

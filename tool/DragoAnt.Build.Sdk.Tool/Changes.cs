@@ -123,7 +123,7 @@ internal static class Changes
     }
 
     /// <summary>What the SDK finds in company/ by its name.</summary>
-    static readonly Regex ByName = new(@"^company/(teams/.+\.(props|targets|globalconfig|txt)$|implicit-packages/|init\.|BannedSymbols\.|stylecop\.json|package\.icon\.png|folder-readme\.md)");
+    static readonly Regex ByName = new(@"^company/(teams/.+\.(props|targets|globalconfig|txt)$|implicit-packages/|init\.|BannedSymbols\.|stylecop\.json|package\.icon\.png)");
 
     /// <summary>A file with the name of a team beside the team's is the team's, another one of the nearest folder above it that has teams, else everyone's.</summary>
     static string SectionOf(TeamTree tree, string path)

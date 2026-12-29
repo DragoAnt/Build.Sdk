@@ -42,7 +42,7 @@ internal static class Generator
         var selection = Selection.Of(kit, config);
         var own = kit.IsOwn(config);
         if (!own) CheckOwnNames(kit, config);
-        var old = OldTeams(config);
+        var old = OldLayout.Teams(config);
         try { CustomFiles.CheckTeams(config); }
         catch (ConfigException e) when (old.Length > 0) { throw new ConfigException(e.Message + Environment.NewLine + old); }
         // The first run for a company writes the file of its values.
@@ -113,10 +113,6 @@ internal static class Generator
             if (Directory.Exists(stage)) Directory.Delete(stage, recursive: true);
         }
     }
-
-    /// <summary>What a person has to write when Sdk/ still has the lists of files that a content before 11.2 had for each team.</summary>
-    static string OldTeams(Config config) => LockFile.Read(config.File)?.Files.ContainsKey($"{config.Prefix}.Core/res/teams.props") != true || TeamTree.Of(config).WithoutFolder(config).ToList() is not { Count: > 0 } files ? ""
-        : $"From 11.2 on a build loads the file of its team alone, and that file imports what it builds on. No line imports the file of the folder in:{string.Concat(files.Select(f => $"{Environment.NewLine}  company/{f.File}: add {f.Line}"))}";
 
     /// <summary>A copy carries no name of the kit: its prefixes and names are its own.</summary>
     static void CheckOwnNames(Kit kit, Config config)
@@ -210,7 +206,7 @@ internal static class Generator
 
 """;
 
-    /// <summary>The README a repository's own folder gets: the kit's text, finished here, so a build only copies it, or company/folder-readme.md. Without a docs site its line goes.</summary>
+    /// <summary>The README a repository's own folder gets: the kit's text, finished here, so a build only copies it. Without a docs site its line goes.</summary>
     static void WriteFolderReadme(Kit kit, Config config, Selection selection, string stage)
     {
         var to = Path.Combine(stage, $"{config.Prefix}.Core", "res", "folder-readme.md");

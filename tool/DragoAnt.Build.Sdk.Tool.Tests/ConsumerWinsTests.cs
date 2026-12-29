@@ -47,7 +47,9 @@ public sealed class ConsumerWinsTests : IDisposable
         var err = p.StandardError.ReadToEndAsync();
         var o = p.StandardOutput.ReadToEnd();
         p.WaitForExit();
-        return (p.ExitCode, o + err.Result);
+        // A build lists the teams as the file system gives them, on Linux in any order: here by name.
+        var said = System.Text.RegularExpressions.Regex.Replace(o + err.Result, @"(?<=its teams: |_Team, one of: )[a-z0-9._-]+(, [a-z0-9._-]+)+(?=\. Fix|\))", m => string.Join(", ", m.Value.Split(", ").Order(StringComparer.Ordinal)));
+        return (p.ExitCode, said);
     }
 
     internal static Dictionary<string, string> Evaluate(string dir, IReadOnlyDictionary<string, string>? env, IEnumerable<string> names, string project = "Probe.csproj")

@@ -16,7 +16,7 @@ public sealed class SdkIsTheSameTests : IDisposable
         ("init.props", Project("<ManufacturerName>Northwind</ManufacturerName><NWB_GitLabHost>git.example</NWB_GitLabHost><NWB_Ours>1</NWB_Ours>")),
         ("init.targets", "<Project>\n  <Target Name=\"Ours\">\n    <!-- NWBOWN001: never. -->\n    <Error Code=\"NWBOWN001\" Text=\"Ours. Fix: git add. Cannot be switched off.\" />\n  </Target>\n</Project>\n"),
         ("implicit-packages/ours.targets", Project("", "  <ItemGroup><PackageVersion Include=\"Ours\" Version=\"$(NWB_OursVersion)\" VersionProperty=\"NWB_OursVersion\" /></ItemGroup>\n")),
-        ("init.globalconfig", "is_global = true\nglobal_level = 1\n"), ("BannedSymbols.init.txt", "T:System.Random;No\n"), ("folder-readme.md", "# Ours\n"),
+        ("init.globalconfig", "is_global = true\nglobal_level = 1\n"), ("BannedSymbols.init.txt", "T:System.Random;No\n"),
         ("teams/payteam.props", "<Project />\n"), ("teams/shop/init.props", "<Project />\n"), ("teams/shop/webteam.props", "<Project />\n"), ("teams/shop/webteam.targets", "<Project />\n"),
     ];
 

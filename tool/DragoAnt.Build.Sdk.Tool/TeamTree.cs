@@ -22,7 +22,8 @@ internal sealed class TeamTree
     /// <summary>Of the paths of files, relative to company/.</summary>
     public TeamTree(IEnumerable<string> paths)
     {
-        this.paths = paths.Where(p => p.StartsWith(Root, StringComparison.OrdinalIgnoreCase)).ToHashSet(StringComparer.Ordinal);
+        // The files of rules that 11.1 had are no teams (OldLayout.Rules).
+        this.paths = paths.Where(p => p.StartsWith(Root, StringComparison.OrdinalIgnoreCase) && !p.EndsWith(".analyzers.props", StringComparison.OrdinalIgnoreCase)).ToHashSet(StringComparer.Ordinal);
         files = this.paths.Select(p => (Path: p, Match: LevelFile.Match(p))).Where(f => f.Match.Success).Select(f => (f.Path, f.Match.Groups["folder"].Value, f.Match.Groups["name"].Value, f.Match.Groups["kind"].Value)).OrderBy(f => f.Path, StringComparer.Ordinal).ToList();
         Teams = files.Where(f => f.Name != "init" && f.Kind is Props).Select(f => new Team(f.Name, f.Folder)).Distinct().OrderBy(t => t.Name, StringComparer.Ordinal).ToList();
     }

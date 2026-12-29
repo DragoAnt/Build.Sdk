@@ -145,7 +145,6 @@ internal sealed class Consumer(Kit kit, Config config, string scratch, string pa
         Directory.CreateDirectory(Path.Combine(repo, config.LocalFolder));
         var r = Build(repo, $"-t:_{pp}WriteLocalFolderReadme", $"-p:{pp}IsDevEnv=True");
         var readme = Path.Combine(repo, config.LocalFolder, "README.md");
-        var own = Path.Combine(config.CompanyFolder, "folder-readme.md");
-        yield return new(r.Code == 0 && File.Exists(readme) && (File.Exists(own) ? File.ReadAllText(readme) == File.ReadAllText(own) : File.ReadAllText(readme).Contains(config.DocsUrl, StringComparison.Ordinal)), $"{config.LocalFolder}/README.md is written, {(File.Exists(own) ? "the company's text" : "with the docs link")}", r.Output);
+        yield return new(r.Code == 0 && File.Exists(readme) && File.ReadAllText(readme).Contains(config.DocsUrl, StringComparison.Ordinal), $"{config.LocalFolder}/README.md is written, with the docs link", r.Output);
     }
 }
