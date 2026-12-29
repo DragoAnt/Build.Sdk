@@ -354,7 +354,7 @@ An MSBuild project SDK with the build defaults of the repositories that import i
 <Import Project="Sdk.targets" Sdk="{id}" />
 ```
 
-Modules switch with `{config.PropertyPrefix}Module_<Name>` properties; the docs site of this SDK lists the modules it has.{(config.KeepNotice ? " Parts of it are under the MIT license; see `THIRD-PARTY-NOTICES.txt`." : "")}
+Modules switch with `{config.PropertyPrefix}Module_<Name>` properties; the docs site of this SDK lists the modules it has.{(config.KeepNotice ? " Parts of it are under the MIT licence; see `THIRD-PARTY-NOTICES.txt`." : "")}
 
 """);
         if (config.KeepNotice) File.Copy(Path.Combine(kit.Root, "LICENSE"), Path.Combine(stage, "THIRD-PARTY-NOTICES.txt"));
