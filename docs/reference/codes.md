@@ -31,7 +31,7 @@ The files the SDK loads for one team of the company, by its name. Background: [T
 
 `DASDKTEAM001` (error) — `DASDK_Team` names a team without a file in the SDK's `company/teams/`, has a character other than letters, digits, `-`, `_` and `.`, or is set below the `Sdk.props` import, where it is read too late.
 
-**Message:** DASDK_Team='&lt;value&gt;' loads no team of DragoAnt.Build.Sdk; its teams: &lt;id&gt;.
+**Message:** DASDK_Team='&lt;value&gt;' loads no team of DragoAnt.Build.Sdk; its teams: &lt;value&gt;.
 
 **Fix:** Name one of them in Directory.Build.props, above the Sdk.props import: `<DASDK_Team>one-of-them</DASDK_Team>`
 

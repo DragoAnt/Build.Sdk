@@ -22,6 +22,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [tool 1.1.0] - 2026-12-29
 
 - `generate` reads the folders of `company/teams/` and writes the files each team loads into the copy as plain imports. It refuses a team that is there twice, a folder without a team, and a `global_level` that does not rise from level to level. For a copy with the layout of 11.0 it prints the steps to the new one.
+- `da-sdk test` fails on a project in `tests/` that is no program and no test project. Before, `dotnet test` passed on it without running anything.
 - `da-sdk changes` lists what changed in a copy since its last release by who gets it, everyone, the teams in a folder or one team, and checks `CHANGES.md` in the copy's repository; `--write` starts the entry. `da-sdk test` reads the file, and the copy's package carries it ([The changes of a version](./docs/how-tos/generate-sdk.md#the-changes-of-a-version)).
 
 ## [11.0.1] - 2026-12-28

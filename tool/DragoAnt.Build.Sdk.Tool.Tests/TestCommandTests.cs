@@ -44,6 +44,19 @@ public sealed class TestCommandTests : IDisposable
         Assert.Contains("1 check(s) failed", bad.Output);
     }
 
+    /// <summary>dotnet test passes on a project without tests, and says nothing.</summary>
+    [Fact]
+    public void A_project_in_tests_that_runs_nothing_fails()
+    {
+        var c = Generated("nothing", ("init.targets", Good));
+        var tests = Path.Combine(Path.GetDirectoryName(c)!, "tests", "Own");
+        Directory.CreateDirectory(tests);
+        File.WriteAllText(Path.Combine(tests, "Own.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
+        var r = TestKit.DaSdk("test", c);
+        Assert.True(r.Code == 1, r.All);
+        Assert.Contains("FAIL: tests/Own/Own.csproj passes\n      It is no program and no test project, so nothing ran.", r.Output.Replace("\r\n", "\n"));
+    }
+
     static string Props(string properties, string items = "") => $"<Project>\n  <PropertyGroup>{properties}</PropertyGroup>\n  <ItemGroup>{items}</ItemGroup>\n</Project>\n";
 
     /// <summary>What a company adds is checked with no test of its own: a good company passes, and each line here that does not arrive is named.</summary>
