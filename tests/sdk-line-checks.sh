@@ -35,7 +35,7 @@ if (cd "$sv_dir" && $clean_env dotnet build MinimalLibrary.slnx -c Release -nolo
     bad "sdk lines: $sv_tfm-only tests (see $sv_dir-test.log)"
   fi
   if (cd "$sv_dir" && $clean_env $ci_env GITHUB_EVENT_NAME=release GITHUB_REF_TYPE=tag GITHUB_REF_NAME=v0.1.0 GITHUB_REF=refs/tags/v0.1.0 \
-      GITHUB_REPOSITORY=DragoAnt/MSBuildKit GITHUB_SERVER_URL=https://github.com \
+      GITHUB_REPOSITORY=DragoAnt/Build.Sdk GITHUB_SERVER_URL=https://github.com \
       dotnet pack MinimalLibrary.slnx -c Release -nologo -o "$sv_dir/packages") > "$sv_dir-pack.log" 2>&1 \
       && zip_list "$sv_dir/packages/DragoAnt.Samples.MinimalLibrary.0.1.0.nupkg" 2>/dev/null | grep -x "lib/$sv_tfm/DragoAnt\.Samples\.MinimalLibrary\.dll" > /dev/null; then
     pass "sdk lines: a $sv_tfm-only consumer packs lib/$sv_tfm with the checks as errors"

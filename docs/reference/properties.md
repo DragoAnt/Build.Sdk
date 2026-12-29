@@ -38,7 +38,7 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `DASDK_LocalFolderReadme` | set | `true` | `false`: the SDK writes no `README.md` into the repository's `.msbuild/` folder ([Local files](./local-files.md)) |
 | `DASDK_Templates` | set | `<root>/.msbuild/.local/` | Templates for local files ([Local files](./local-files.md)); while it has this default, a leftover `.toolkit/.local/` or `.mskit/.local/` fails the build with `DASDKCORE003` |
 | `DASDK_TeamRequired` | set | empty | `true`, written by a company in its `company/init.props`: a package names its [team](../how-tos/customizing.md#teams), or its pack on a CI fails with `DASDKPACK001` |
-| `DASDK_CodesHelpBaseUrl` | set | `https://github.com/DragoAnt/MSBuildKit/blob/main/docs/reference/codes.md` | The page every warning and error links to (`HelpLink`); the link adds `#` and the code in lower case ([code reference](./codes.md)). Point it at your own copy of the page |
+| `DASDK_CodesHelpBaseUrl` | set | `https://github.com/DragoAnt/Build.Sdk/blob/main/docs/reference/codes.md` | The page every warning and error links to (`HelpLink`); the link adds `#` and the code in lower case ([code reference](./codes.md)). Point it at your own copy of the page |
 
 ## Versioning
 

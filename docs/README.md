@@ -46,4 +46,4 @@ Build, version, test and pack .NET libraries with one shared MSBuild SDK. New he
 
 [Troubleshooting DragoAnt.Build.Sdk](./troubleshooting.md) lists symptoms with their cause and fix.
 
-Contributing to the SDK itself: [CONTRIBUTING.md](https://github.com/DragoAnt/MSBuildKit/blob/main/CONTRIBUTING.md).
+Contributing to the SDK itself: [CONTRIBUTING.md](https://github.com/DragoAnt/Build.Sdk/blob/main/CONTRIBUTING.md).

@@ -73,7 +73,7 @@ Write a value once. `Authors` and `LegalTrademarks` follow `ManufacturerName`, `
 </Project>
 ```
 
-`ContinueOnError` makes it a warning in the design-time build of an IDE, which would get no package and no reference otherwise. A variable of the environment with such a name counts as set too. [`samples/CompanyCopy`](https://github.com/DragoAnt/MSBuildKit/blob/main/samples/CompanyCopy/company/init.targets) has the check whole.
+`ContinueOnError` makes it a warning in the design-time build of an IDE, which would get no package and no reference otherwise. A variable of the environment with such a name counts as set too. [`samples/CompanyCopy`](https://github.com/DragoAnt/Build.Sdk/blob/main/samples/CompanyCopy/company/init.targets) has the check whole.
 
 ### Teams
 
@@ -207,7 +207,7 @@ The published package is neutral: it gives a repository no name, license, icon o
 | `NoWarn` | nothing added | `CS1591;xUnit1051` |
 | `WarningsNotAsErrors` | nothing added | `NU1901` to `NU1904`: a newly disclosed vulnerability stays a warning, so the fix can be scheduled |
 
-The right column is the kit's own [`company/init.props`](https://github.com/DragoAnt/MSBuildKit/blob/main/company/init.props), for the repositories of its owner; the kit's sample uses it. In a generated copy the company's file takes that place, with no switch. Set the switch, like every value here, above the import.
+The right column is the kit's own [`company/init.props`](https://github.com/DragoAnt/Build.Sdk/blob/main/company/init.props), for the repositories of its owner; the kit's sample uses it. In a generated copy the company's file takes that place, with no switch. Set the switch, like every value here, above the import.
 
 **Another owner:** publish a [company SDK](./company-sdk.md) that sets your owner, icon and defaults and imports this one; nothing is forked. When your builds may load only packages of your own, [your own copy of the SDK](./generate-sdk.md) renames the whole kit. No module names an owner.
 

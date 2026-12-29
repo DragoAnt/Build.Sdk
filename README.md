@@ -2,10 +2,10 @@
 
 Shared MSBuild settings for .NET repositories that publish NuGet packages: nuget.org-ready package metadata, versions from release tags, and [Microsoft.Testing.Platform](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-intro) tests with coverage. Delivered as an [MSBuild project SDK](https://learn.microsoft.com/visualstudio/msbuild/how-to-use-project-sdk) pinned in `global.json`.
 
-[![CI](https://img.shields.io/github/actions/workflow/status/DragoAnt/MSBuildKit/ci.yml?branch=main)](https://github.com/DragoAnt/MSBuildKit/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/DragoAnt/MSBuildKit?filter=v*)](https://github.com/DragoAnt/MSBuildKit/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/DragoAnt/Build.Sdk/ci.yml?branch=main)](https://github.com/DragoAnt/Build.Sdk/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/DragoAnt/Build.Sdk?filter=v*)](https://github.com/DragoAnt/Build.Sdk/releases)
 [![NuGet](https://img.shields.io/nuget/v/DragoAnt.Build.Sdk)](https://www.nuget.org/packages/DragoAnt.Build.Sdk)
-[![License](https://img.shields.io/github/license/DragoAnt/MSBuildKit)](./LICENSE)
+[![License](https://img.shields.io/github/license/DragoAnt/Build.Sdk)](./LICENSE)
 
 ## Use it
 

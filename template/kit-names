@@ -12,4 +12,4 @@ retired_property_prefix=MSKit_
 retired_code_prefix=MSKIT
 
 # The kit's repository: the links of the package readme, and a name no copy may carry.
-kit_repository=https://github.com/DragoAnt/MSBuildKit
+kit_repository=https://github.com/DragoAnt/Build.Sdk

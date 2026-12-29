@@ -49,7 +49,7 @@ sample_suite() {
     find "$sc_out/TestResults" -name '*.cobertura.xml' | grep . > /dev/null && pass "${sc_p}cobertura coverage written" || bad "${sc_p}no cobertura report in $sc_out/TestResults"
   fi
 
-  $sc_env $ci_env GITHUB_EVENT_NAME=release GITHUB_REF_TYPE=tag GITHUB_REF_NAME=v0.1.0 GITHUB_REF=refs/tags/v0.1.0 GITHUB_REPOSITORY=DragoAnt/MSBuildKit GITHUB_SERVER_URL=https://github.com \
+  $sc_env $ci_env GITHUB_EVENT_NAME=release GITHUB_REF_TYPE=tag GITHUB_REF_NAME=v0.1.0 GITHUB_REF=refs/tags/v0.1.0 GITHUB_REPOSITORY=DragoAnt/Build.Sdk GITHUB_SERVER_URL=https://github.com \
     dotnet pack "$sc_dir/MinimalLibrary.slnx" -c Release -nologo -o "$sc_out/packages" > "$sc_out/pack.log" 2>&1 \
     && pass "${sc_p}sample packs on a CI tag build" || { bad "${sc_p}sample pack (see $sc_out/pack.log)"; tail -n 30 "$sc_out/pack.log"; }
 
@@ -58,8 +58,8 @@ sample_suite() {
     zip_cat "$sc_nupkg" DragoAnt.Samples.MinimalLibrary.nuspec | tr -d '\r' > "$sc_out/sample.nuspec"
     zip_list "$sc_nupkg" > "$sc_out/sample.files"
     for needle in '<version>0.1.0</version>' '<license type="expression">MIT</license>' '<icon>icon.png</icon>' '<readme>readme.md</readme>' \
-        '<projectUrl>https://github.com/DragoAnt/MSBuildKit</projectUrl>' '<releaseNotes>https://github.com/DragoAnt/MSBuildKit/releases/tag/v0.1.0</releaseNotes>' \
-        '<copyright>Copyright (c) ' '<tags>sample msbuild nuget packaging</tags>' 'repository type="git" url="https://github.com/DragoAnt/MSBuildKit' 'commit="'; do
+        '<projectUrl>https://github.com/DragoAnt/Build.Sdk</projectUrl>' '<releaseNotes>https://github.com/DragoAnt/Build.Sdk/releases/tag/v0.1.0</releaseNotes>' \
+        '<copyright>Copyright (c) ' '<tags>sample msbuild nuget packaging</tags>' 'repository type="git" url="https://github.com/DragoAnt/Build.Sdk' 'commit="'; do
       grep -qF "$needle" "$sc_out/sample.nuspec" && pass "${sc_p}nuspec has $needle" || bad "${sc_p}nuspec lacks $needle"
     done
     for f in icon.png readme.md; do grep -qx "$f" "$sc_out/sample.files" && pass "${sc_p}nupkg contains $f" || bad "${sc_p}nupkg lacks $f"; done

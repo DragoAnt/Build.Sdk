@@ -106,7 +106,7 @@ if [ -f "$sdk_nupkg" ]; then
   zip_cat "$sdk_nupkg" DragoAnt.Build.Sdk.nuspec | grep '<packageType name="MSBuildSdk"' > /dev/null \
     && pass "sdk: the package type is MSBuildSdk" || bad "sdk: the nuspec has no MSBuildSdk package type"
   zip_cat "$sdk_nupkg" README.md > "$sdk_out/sdk.readme"
-  ! grep -q '](\./' "$sdk_out/sdk.readme" && grep -q '](https://github.com/DragoAnt/MSBuildKit/blob/' "$sdk_out/sdk.readme" \
+  ! grep -q '](\./' "$sdk_out/sdk.readme" && grep -q '](https://github.com/DragoAnt/Build.Sdk/blob/' "$sdk_out/sdk.readme" \
     && pass "sdk: the package README links into the repository by absolute URLs, so they work on nuget.org" \
     || bad "sdk: the package README has relative links, or none into the repository (see $sdk_out/sdk.readme)"
 fi
