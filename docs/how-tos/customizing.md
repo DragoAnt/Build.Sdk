@@ -95,6 +95,7 @@ company/
 
 - **A repository names only its team**, `payments`; so a name is in the whole tree once. `generate` names both files when it is not.
 - **The order for `payments`**: a value goes to the first that sets it, of the repository, `payments.props`, `checkout/init.props`, `shop/init.props` and `company/init.props`. Of the [rules](./analyzers.md#rules) the last one counts: the company, `shop`, `checkout`, `payments`, the repository, the csproj.
+- **That holds for a default, a value with the condition `'$(X)'==''`.** Without one the outermost level that writes the value wins, over the team and over the repository too. Only a value in `company/init.props` is guarded: a repository that sets it again stops with [`DASDKFIX001`](../reference/codes.md#dasdkfix001).
 - **A folder needs no file of its own**, but a team in it or below it. A team has a `.props`, `.targets` or `.globalconfig` file, which can be an empty `<Project />`. All names are in lower case; `init`, `tests` and `analyzers` name no team and no folder of teams.
 - **Every `.props`, `.targets` or `.globalconfig` file in `teams/` is a team or an `init.*`.** MSBuild files that several levels import go into another folder of `company/`. Scripts and texts can stand anywhere.
 - **Generate after you add, move or delete a file there.** `da-sdk generate` writes the files of each team as a plain list of imports, `Sdk/<prefix>.Core/res/teams/payments.props`, so a build searches nothing and a binary log shows the order. `generate --check` fails when a list is old.

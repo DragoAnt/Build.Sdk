@@ -14,7 +14,7 @@ internal sealed class TeamTree
     /// <summary>What a level can have; a team needs one of the first three.</summary>
     public const string Props = ".props", Targets = ".targets", Rules = ".globalconfig", TestsRules = ".tests.globalconfig", Analyzers = ".analyzers.props";
     const string Root = "teams/", Allowed = "^[a-z0-9._-]+$";
-    static readonly Regex LevelFile = new(@"^teams/(?<folder>(?:[^/]+/)*)(?<name>[^/]+?)(?<kind>\.tests\.globalconfig|\.analyzers\.props|\.globalconfig|\.props|\.targets)$", RegexOptions.IgnoreCase);
+    static readonly Regex LevelFile = new(@"^teams/(?<folder>(?:[^/]+/)*)(?<name>[^/.][^/]*?)(?<kind>\.tests\.globalconfig|\.analyzers\.props|\.globalconfig|\.props|\.targets)$", RegexOptions.IgnoreCase);
 
     readonly HashSet<string> paths;
     readonly List<(string Path, string Folder, string Name, string Kind)> files;

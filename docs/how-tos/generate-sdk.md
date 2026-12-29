@@ -197,7 +197,7 @@ Without `--migration` the tool moves a repository from the kit's releases before
 5. Every check, yours included, has the one shape: a code of the SDK on one element, `HelpLink` and `File`, and a text of one line that ends with how to fix it, how to silence it and the docs link; a comment `<code>: <when it fires>` above it.
 6. Every code has its section in the reference pages.
 7. `CHANGES.md`, when there is one, starts with the version of the package (of a package that is no release: the `VersionPrefix`), and the versions go down. Its sections say something and name teams and folders that exist, or a team that is gone since the release tag before, and the lines with the teams are right.
-8. Each test project under `tests/` passes, for the logic only you have. It runs with `DA_SDK_PACKAGE`, the path of the package, and `DA_SDK_VERSION` set.
+8. Each test project under `tests/` passes, for the logic only you have. It runs with `DA_SDK_PACKAGE`, the path of the package, and `DA_SDK_VERSION` set. The projects, `.csproj` or of another language, run one after the other, in each of their target frameworks, and one that runs no test fails. A VSTest project cannot run beside a `global.json` that names the runner `Microsoft.Testing.Platform`: that is a rule of the .NET SDK.
 
 The scratch repositories see no CI variable and never your user secrets.
 

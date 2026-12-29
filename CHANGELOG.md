@@ -22,13 +22,15 @@ All notable changes to this project are documented here. The format follows [Kee
 - The EF scripts use a `dotnet-tools.json` at the repository root, where `dotnet new tool-manifest` of the .NET SDK 10 and 11 writes it. Before, they looked in `.config/` alone and tried to create a manifest on every run.
 - `DASDK_ImplicitPackageVersions=False` switches off the package families alone. Before, a named analyzer lost its version too, and every project stopped with `DASDKFAM001`.
 - A test helper library whose name makes it a test project gets no rules that a level sets for `IsTestsProject` alone.
+- `DASDKPAR001` for a version newer than the one asked for first shows the line that keeps it, and never sends a stable version back to a prerelease.
 - The properties page of a copy names only the analyzers the copy has.
 
 ## [tool 1.1.0] - 2026-12-29
 
 - **It reads the contents from 11.1.0 on.** A copy of 11.0 moves to 11.1.0, or stays on the tool 1.0 ([The tool and the content](./docs/how-tos/generate-sdk.md#the-tool-and-the-content)).
-- `generate` reads the folders of `company/teams/` and writes the files each team loads into the copy as plain imports. It refuses a team that is there twice, a folder with an `init.*` and no team, a name such as `tests` that it would misread, and a `global_level` that does not rise from level to level. It also refuses a rule file or a list of banned symbols that stands where no build reads it, and the layout of 11.0.
-- `da-sdk test` fails on a project in `tests/` that is no program and no test project. Before, `dotnet test` passed on it without running anything. A VSTest project without tests fails too.
+- `generate` reads the folders of `company/teams/` and writes the files each team loads into the copy as plain imports. It refuses a team that is there twice, a folder with an `init.*` and no team, a name such as `tests` that it would misread, and a `global_level` that does not rise from level to level. It also refuses a rule file or a list of banned symbols that stands where no build reads it, a file whose name is only an ending, such as `.globalconfig`, and the layout of 11.0.
+- `da-sdk test` fails on a project in `tests/` that is no program and no test project. Before, `dotnet test` passed on it without running anything. A test project that runs no test fails too, whatever its runner. The projects run one after the other, in each of their target frameworks, and one in another language, such as `.fsproj`, is no longer passed over.
+- `da-sdk pack` no longer takes the version from a comment in `Directory.Version.props`.
 - `da-sdk changes` lists what changed in a copy since its last release by who gets it, everyone, the teams in a folder or one team, and checks `CHANGES.md` in the copy's repository; `--write` starts the entry. `da-sdk test` reads the file, and the copy's package carries it by the feature `Packaging.Changes` ([The changes of a version](./docs/how-tos/generate-sdk.md#the-changes-of-a-version)).
 
 ## [11.0.1] - 2026-12-28

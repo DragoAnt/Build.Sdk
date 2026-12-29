@@ -65,7 +65,7 @@ internal static class Pack
     {
         var props = Path.Combine(dir, "Directory.Version.props");
         if (!File.Exists(props)) throw new ConfigException("no version: write a Directory.Version.props with a VersionPrefix beside the configuration, or name the version to da-sdk pack");
-        var m = Regex.Match(File.ReadAllText(props), "<VersionPrefix>([^<]+)</VersionPrefix>");
+        var m = Regex.Match(Inventory.StripComments(File.ReadAllText(props)), "<VersionPrefix>([^<]+)</VersionPrefix>");
         if (!m.Success) throw new ConfigException($"{Config.Normal(props)}: no VersionPrefix");
         return m.Groups[1].Value.Trim();
     }

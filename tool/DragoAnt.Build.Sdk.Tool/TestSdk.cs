@@ -60,7 +60,7 @@ internal static class TestSdk
 
             var consumer = new Consumer(kit, config, scratch, package, id, packageVersion);
             var tests = Directory.Exists(Path.Combine(config.Directory, "tests"))
-                ? Tree.Entries(Path.Combine(config.Directory, "tests")).Where(e => e.Extension == ".csproj" && !Tree.IsLink(e)).Select(e => e.FullName).Where(f => !Regex.IsMatch(Config.Normal(f), "/(bin|obj)/")).Order(StringComparer.Ordinal).ToList() : [];
+                ? Tree.Entries(Path.Combine(config.Directory, "tests")).Where(e => Regex.IsMatch(e.Extension, @"^\.\w*proj$") && !Tree.IsLink(e)).Select(e => e.FullName).Where(f => !Regex.IsMatch(Config.Normal(f), "/(bin|obj)/")).Order(StringComparer.Ordinal).ToList() : [];
             // Independent of each other: each works in a folder of its own.
             Func<IEnumerable<Outcome>>[] checks =
             [
@@ -71,7 +71,8 @@ internal static class TestSdk
                 () => [Outcome.Listed("no value of company/init.props is written in Sdk/", CompanyContent.Leaks(kit, config)), Outcome.Listed("no package is in two lists", CompanyContent.Twice(config))],
                 () => CompanyContent.Pipeline(configPath, config, Path.Combine(scratch, "pipeline")),
                 consumer.Modules, consumer.Teams, consumer.Families, consumer.Banned, consumer.LegacyFolder, consumer.Readme,
-                .. tests.Select(t => (Func<IEnumerable<Outcome>>)(() => [CompanyTests(config, t, package, packageVersion)])),
+                // One after the other: they may build the same project.
+                () => tests.Select(t => CompanyTests(config, t, package, packageVersion)),
             ];
             foreach (var outcomes in checks.Select(c => Task.Run(() => c().ToList())).ToList().Select(t => t.GetAwaiter().GetResult()))
                 foreach (var o in outcomes) Say(o);
@@ -106,14 +107,19 @@ internal static class TestSdk
         var env = new Dictionary<string, string> { ["DA_SDK_PACKAGE"] = package, ["DA_SDK_VERSION"] = version };
         // Built whole, so a test never passes on the program of the run before.
         var r = Exec("dotnet", config.Directory, env, "build", project, "--no-incremental", "-nologo");
-        if (r.Code == 0)
+        // Known after the restore: a Microsoft.Testing.Platform project is a program that runs its tests, and Microsoft.NET.Test.Sdk makes a VSTest project a program that runs none.
+        string Properties(string framework) => Exec("dotnet", config.Directory, null, ["msbuild", project, "-nologo", "-getProperty:OutputType", "-getProperty:IsTestProject", "-getProperty:IsTestingPlatformApplication", "-getProperty:TargetFrameworks", .. framework.Length > 0 ? [$"-p:TargetFramework={framework}"] : Array.Empty<string>()]).Output;
+        foreach (var framework in Regex.Match(Properties(""), "\"TargetFrameworks\": \"([^\"]*)\"").Groups[1].Value.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).DefaultIfEmpty(""))
         {
-            // Known after the restore: a Microsoft.Testing.Platform project is a program that runs its tests, and Microsoft.NET.Test.Sdk makes a VSTest project a program that runs none.
-            var kind = Exec("dotnet", config.Directory, null, "msbuild", project, "-nologo", "-getProperty:OutputType", "-getProperty:IsTestProject", "-getProperty:IsTestingPlatformApplication").Output;
+            if (r.Code != 0) break;
+            var kind = Properties(framework);
             bool Is(string property, string value) => Regex.IsMatch(kind, $"\"{property}\": \"{value}\"", RegexOptions.IgnoreCase);
-            if (!Is("IsTestingPlatformApplication", "true") && Is("IsTestProject", "true")) r = Exec("dotnet", config.Directory, env, "test", project, "--no-build", "--", "RunConfiguration.TreatNoTestsAsError=true");
-            else if (Is("OutputType", "(Win)?Exe")) r = Exec("dotnet", config.Directory, env, "run", "--project", project, "--no-build");
+            string[] only = framework.Length > 0 ? ["--framework", framework] : [];
+            if (!Is("IsTestingPlatformApplication", "true") && Is("IsTestProject", "true")) r = Exec("dotnet", config.Directory, env, ["test", project, "--no-build", .. only, "--", "RunConfiguration.TreatNoTestsAsError=true"]);
+            else if (Is("OutputType", "(Win)?Exe")) r = Exec("dotnet", config.Directory, env, ["run", "--project", project, "--no-build", .. only]);
             else r = (1, $"It is no program and no test project, so nothing ran. MSBuild says:\n{kind}");
+            // The runner inside an xunit.v3 program passes without a test; the others fail.
+            if (r.Code == 0 && Regex.IsMatch(r.Output, @"=== TEST EXECUTION SUMMARY ===\s+\S.*? Total: 0\b")) r = (1, r.Output + "It ran no test.");
         }
         return new(r.Code == 0, $"{name} passes", string.Join("\n", r.Output.Split('\n').TakeLast(60)));
     }

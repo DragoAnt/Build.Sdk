@@ -76,7 +76,11 @@ internal static class CustomFiles
         if (!Directory.Exists(config.CompanyFolder)) yield break;
         var tree = TeamTree.Of(config);
         var texts = string.Concat(Files(config).Select(f => Inventory.StripComments(File.ReadAllText(config.FullPath(f)))));
-        foreach (var path in Tree.Files(config.CompanyFolder).Select(f => Config.Normal(Path.GetRelativePath(config.CompanyFolder, f))).Where(f => !texts.Contains(Path.GetFileName(f), StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+        var paths = Tree.Files(config.CompanyFolder).Select(f => Config.Normal(Path.GetRelativePath(config.CompanyFolder, f))).ToList();
+        // The ending alone.
+        foreach (var (path, m) in paths.Select(p => (p, Regex.Match(p, @"^(teams/(?:.+/)?)?(?:\.[^/]*)??(\.tests\.globalconfig|\.analyzers\.props|\.globalconfig|\.props|\.targets)$", RegexOptions.IgnoreCase))).Where(p => p.Item2.Success).OrderBy(p => p.p, StringComparer.Ordinal))
+            yield return $"company/{path}: name it init{m.Groups[2].Value.ToLowerInvariant()}{(m.Groups[1].Success ? $", or <team>{m.Groups[2].Value.ToLowerInvariant()}" : "")}: a file of a level has a name before its ending";
+        foreach (var path in paths.Where(f => !texts.Contains(Path.GetFileName(f), StringComparison.Ordinal)).Order(StringComparer.Ordinal))
             if (Regex.Match(Path.GetFileName(path), @"^BannedSymbols(?:\.(.+))?\.txt$", RegexOptions.IgnoreCase) is { Success: true } m)
             {
                 var name = $"BannedSymbols.{m.Groups[1].Value.ToLowerInvariant()}.txt";

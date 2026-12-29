@@ -209,6 +209,14 @@ public sealed class ChangesTests : IDisposable
     }
 
     [Fact]
+    public void The_version_is_no_comment()
+    {
+        var c = Copy();
+        Write(c, "Directory.Version.props", "<Project>\n  <PropertyGroup>\n    <!-- <VersionPrefix>1.0.0</VersionPrefix> -->\n    <VersionPrefix>1.1.0</VersionPrefix>\n  </PropertyGroup>\n</Project>\n");
+        Assert.Equal("1.1.0", Pack.VersionOf(Path.GetDirectoryName(c)!));
+    }
+
+    [Fact]
     public void A_version_that_is_released_has_to_be_raised_first()
     {
         var c = Copy();
@@ -218,14 +226,12 @@ public sealed class ChangesTests : IDisposable
         Assert.Contains("1.1.0 is released already, as pkg/1.1.0: raise the VersionPrefix in Directory.Version.props first", r.Error);
     }
 
-    /// <summary>Of a folder with a repository without a commit in it git adds nothing at all.</summary>
+    /// <summary>With an index git cannot read, no new file would be listed.</summary>
     [Fact]
-    public void Files_git_cannot_read_stop_the_command()
+    public void A_git_that_fails_stops_the_command()
     {
         var c = Copy();
-        Directory.CreateDirectory(At(c, "company/inner"));
-        TestKit.Git(At(c, "company/inner"), "init", "-q");
-        Write(c, "company/inner/a.txt", "1");
+        File.WriteAllText(Path.Combine(scratch.Path, "repo", ".git", "index"), "broken");
         var r = TestKit.DaSdk("changes", c);
         Assert.Equal(1, r.Code);
         Assert.Contains("git add -N . fails", r.Error);
