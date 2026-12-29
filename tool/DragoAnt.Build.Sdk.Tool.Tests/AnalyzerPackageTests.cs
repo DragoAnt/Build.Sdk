@@ -19,7 +19,7 @@ public sealed class AnalyzerPackageTests : IDisposable
 
     string Copy(params (string File, string Text)[] company)
     {
-        var c = TestKit.Company(TestKit.Config(scratch, "c", [.. TestKit.Minimal, "module Analyzers on"]), company);
+        var c = TestKit.Company(TestKit.Config(scratch, "c", [.. TestKit.Minimal, "module Analyzers on"]), TestKit.Wired(company));
         var r = TestKit.DaSdk("generate", c);
         Assert.True(r.Code == 0, r.All);
         return c;
@@ -256,11 +256,10 @@ public sealed class AnalyzerPackageTests : IDisposable
     [InlineData("teams/shop/init.tests.globalconfig", 40, "company/teams/shop/payments.globalconfig: its global_level 40 does not win over company/teams/shop/init.tests.globalconfig; write 'global_level = 41'")]
     [InlineData("teams/shop/init.tests.globalconfig", 19, "company/teams/shop/init.tests.globalconfig: its global_level 19 does not win over company/teams/shop/init.globalconfig; write 'global_level = 21'")]
     [InlineData("teams/shop/payments.tests.globalconfig", 30, "company/teams/shop/payments.tests.globalconfig: its global_level 30 does not win over company/teams/shop/payments.globalconfig; write 'global_level = 41'")]
-    [InlineData("teams/web.tests.globalconfig", 41, "company/teams/web.tests.globalconfig: no team has that name")]
     [InlineData("teams/shop/init.tests.globalconfig", 21, null)]
     public void Generate_refuses_a_rule_file_for_tests_on_a_wrong_level(string file, int level, string? reason)
     {
-        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("init.globalconfig", Rules(10)), ("teams/shop/init.globalconfig", Rules(20)), ("teams/shop/payments.globalconfig", Rules(40)), (file, Rules(level)));
+        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), TestKit.Wired(("init.globalconfig", Rules(10)), ("teams/shop/init.globalconfig", Rules(20)), ("teams/shop/payments.globalconfig", Rules(40)), (file, Rules(level))));
         var r = TestKit.DaSdk("generate", c);
         Assert.Equal(reason == null ? 0 : 1, r.Code);
         if (reason != null) Assert.Contains(reason, r.Error);

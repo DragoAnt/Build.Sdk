@@ -17,6 +17,8 @@ public sealed class CompanyFilesTests : IDisposable
         return c;
     }
 
+    static string Included(string rules) => $"<Project>\n  <ItemGroup Condition=\"'$(MSBuildProjectExtension)'=='.csproj'\">\n    <GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory){rules}\" />\n  </ItemGroup>\n</Project>\n";
+
     static string Trace(string file) => $"<Project>\n  <PropertyGroup>\n    <Trace>$(Trace) {file}</Trace>\n  </PropertyGroup>\n</Project>\n";
 
     static string Eval(string repo, string name, string project = "Probe.csproj") => ConsumerWinsTests.Evaluate(repo, null, [name], project)[name];
@@ -27,7 +29,7 @@ public sealed class CompanyFilesTests : IDisposable
     public void Each_file_is_imported_the_teams_before_the_companys()
     {
         var c = Copy("c", ("init.props", Trace("init.props")), ("init.targets", Trace("init.targets")), ("teams/payments.props", Trace("payments.props")), ("teams/payments.targets", Trace("payments.targets")),
-            ("teams/web.targets", Trace("web.targets")), ("teams/ops.props", Trace("ops.props")));
+            ("teams/web.props", "<Project />\n"), ("teams/web.targets", Trace("web.targets")), ("teams/ops.props", Trace("ops.props")));
         string Of(string team) => Eval(ConsumerWinsTests.Repo(c, "repo-" + team, team.Length > 0 ? [("NWB_Team", team)] : []), "Trace").Trim();
         Assert.Equal("init.props init.targets", Of(""));
         Assert.Equal("payments.props init.props payments.targets init.targets", Of("payments"));
@@ -67,11 +69,11 @@ public sealed class CompanyFilesTests : IDisposable
     [Fact]
     public void Tags_add_up_from_the_company_to_the_team_and_a_project_keeps_its_own()
     {
-        static string Tags(string tags) => $"<Project>\n{(tags.Length > 0 ? $"  <PropertyGroup>\n    <PackageTags>$(PackageTags);{tags}</PackageTags>\n  </PropertyGroup>\n" : "")}</Project>\n";
+        static string Tags(string tags, string import = "") => $"<Project>\n  <PropertyGroup>\n    <PackageTags>$(PackageTags);{tags}</PackageTags>\n  </PropertyGroup>\n{(import.Length > 0 ? $"  <Import Project=\"{import}\" />\n" : "")}</Project>\n";
         var c = Copy("c", ("init.props", Tags("nw").Replace("<PackageTags>", "<IsPackable Condition=\"'$(IsPackable)'==''\">true</IsPackable>\n    <PackageTags>")),
-            ("teams/shop/init.props", Tags("shop")), ("teams/shop/money/init.props", Tags("team:money")),
-            ("teams/plain.props", Tags("team:plain")), ("teams/own.props", Tags("own;api")), ("teams/shop/web.props", Tags("team:web")),
-            ("teams/shop/money/pay.props", Tags("team:pay")), ("teams/shop/money/pay-api.props", Tags("team:pay-api;payments-api;shop")));
+            ("teams/shop/init.props", Tags("shop")), ("teams/shop/money/init.props", Tags("team:money", "../init.props")),
+            ("teams/plain.props", Tags("team:plain")), ("teams/own.props", Tags("own;api")), ("teams/shop/web.props", Tags("team:web", "init.props")),
+            ("teams/shop/money/pay.props", Tags("team:pay", "init.props")), ("teams/shop/money/pay-api.props", Tags("team:pay-api;payments-api;shop", "init.props")));
         (string Team, string Tags, (string, string)[] Set, string Csproj)[] cases =
         [
             ("", "nw", [], ""),
@@ -100,7 +102,7 @@ public sealed class CompanyFilesTests : IDisposable
     public void The_SDKs_own_package_is_one_of_the_team_the_configuration_names()
     {
         var c = TestKit.Company(TestKit.Config(scratch, "c", [.. TestKit.Minimal, "team Platform"]), ("teams/shop/init.props", "<Project>\n  <PropertyGroup>\n    <PackageTags>$(PackageTags);shop</PackageTags>\n  </PropertyGroup>\n</Project>\n"),
-            ("teams/shop/platform.props", TestKit.Values(("Description", "The team's.")).Replace("</Project>", "  <PropertyGroup>\n    <PackageTags>$(PackageTags);team:platform</PackageTags>\n  </PropertyGroup>\n</Project>")));
+            ("teams/shop/platform.props", TestKit.Values(("Description", "The team's.")).Replace("</Project>", "  <PropertyGroup>\n    <PackageTags>$(PackageTags);team:platform</PackageTags>\n  </PropertyGroup>\n  <Import Project=\"init.props\" />\n</Project>")));
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         Assert.DoesNotContain("team:", TestKit.Read(c, "Northwind.Build.Sdk.csproj"));
         Assert.Contains("<NWB_Team>Platform</NWB_Team>", TestKit.Read(c, "Directory.Build.props"));
@@ -116,15 +118,16 @@ public sealed class CompanyFilesTests : IDisposable
         Assert.Contains("team 'a/b': ", wrong.Error);
     }
 
-    /// <summary>The folders above a team, and an import of the company's own at the end of a file: what the lower file set stays.</summary>
+    /// <summary>Each file ends with the import of the one above it: what the lower file set stays.</summary>
     [Fact]
-    public void A_value_goes_to_the_team_then_to_the_folders_above_it()
+    public void A_value_goes_to_the_team_then_to_what_its_file_imports()
     {
+        static string With(string text, string import) => text.Replace("</Project>", $"  <Import Project=\"{import}\" />\n</Project>");
         var c = Copy("c", ("init.props", TestKit.Values(("A", "company"), ("B", "company"), ("C", "company"), ("D", "company"), ("E", "company"))),
             ("teams/init.props", TestKit.Values(("A", "teams"), ("B", "teams"), ("C", "teams"), ("D", "teams"))),
-            ("teams/shop/init.props", TestKit.Values(("A", "shop"), ("B", "shop"), ("C", "shop"))),
-            ("teams/shop/money/init.props", "<Project>\n  <Import Project=\"$(MSBuildThisFileDirectory)../../../groups/money.props\" />\n</Project>\n"), ("groups/money.props", TestKit.Values(("A", "group"), ("B", "group"))),
-            ("teams/shop/money/payments.props", TestKit.Values(("A", "team"))), ("teams/shop/money/payments.targets", "<Project>\n  <PropertyGroup>\n    <Order>$(Order)team;</Order>\n  </PropertyGroup>\n</Project>\n"),
+            ("teams/shop/init.props", With(TestKit.Values(("A", "shop"), ("B", "shop"), ("C", "shop")), "../init.props")),
+            ("teams/shop/money/init.props", "<Project>\n  <Import Project=\"$(MSBuildThisFileDirectory)../../../groups/money.props\" />\n  <Import Project=\"../init.props\" />\n</Project>\n"), ("groups/money.props", TestKit.Values(("A", "group"), ("B", "group"))),
+            ("teams/shop/money/payments.props", With(TestKit.Values(("A", "team")), "init.props")), ("teams/shop/money/payments.targets", "<Project>\n  <PropertyGroup>\n    <Order>$(Order)team;</Order>\n  </PropertyGroup>\n  <Import Project=\"../init.targets\" />\n</Project>\n"),
             ("teams/shop/init.targets", "<Project>\n  <PropertyGroup>\n    <Order>$(Order)shop;</Order>\n  </PropertyGroup>\n</Project>\n"), ("init.targets", "<Project>\n  <PropertyGroup>\n    <Order>$(Order)company;</Order>\n  </PropertyGroup>\n</Project>\n"));
         string[] names = ["A", "B", "C", "D", "E", "Order"];
         var got = ConsumerWinsTests.Evaluate(ConsumerWinsTests.Repo(c, "repo", [("NWB_Team", "payments")]), null, names);
@@ -138,11 +141,11 @@ public sealed class CompanyFilesTests : IDisposable
     [InlineData("PAYMENTS")]
     public void The_name_of_a_team_is_read_in_any_case(string team)
     {
-        // The files are lower case and so is the path the SDK builds, which a case-sensitive file system needs.
+        // The files are lower case, and a case-sensitive file system needs the name as it is there.
         var c = Copy("c", ("teams/payments.props", TestKit.Values(("FromTeam", "yes"))));
         var repo = ConsumerWinsTests.Repo(c, "repo", [("NWB_Team", team)]);
         Assert.Equal("yes", Eval(repo, "FromTeam"));
-        Assert.EndsWith("/res/teams/payments", Config.Normal(Eval(repo, "_NWB_TeamFile")));
+        Assert.EndsWith("/company/teams/payments", Config.Normal(Eval(repo, "_NWB_TeamFile")));
         Assert.DoesNotContain("NWBTEAM001", Validate(repo));
     }
 
@@ -159,7 +162,7 @@ public sealed class CompanyFilesTests : IDisposable
     [InlineData("*")]
     public void A_name_that_is_no_team_stops_the_build_and_loads_nothing(string team)
     {
-        var c = Copy("c", ("init.props", TestKit.Values(("A", "company"))), ("teams/payments.props", TestKit.Values(("A", "team"))), ("teams/web.targets", "<Project />\n"), ("teams/web.globalconfig", "is_global = true\n"));
+        var c = Copy("c", ("init.props", TestKit.Values(("A", "company"))), ("teams/payments.props", TestKit.Values(("A", "team"))), ("teams/web.props", "<Project />\n"));
         var repo = ConsumerWinsTests.Repo(c, "repo", [("NWB_Team", team)]);
         var output = Validate(repo);
         Assert.Matches("error NWBTEAM001: NWB_Team='.+' loads no team of Northwind.Build.Sdk; its teams: payments, web\\. Fix: ", output);
@@ -174,7 +177,7 @@ public sealed class CompanyFilesTests : IDisposable
         var c = Copy("c", ("teams/payments.props", "<Project />\n"));
         Assert.DoesNotContain("NWBTEAM001", Validate(ConsumerWinsTests.Repo(c, "none", [])));
         Assert.Contains("error NWBTEAM001", Validate(ConsumerWinsTests.Repo(c, "late", [], "    <NWB_Team>payments</NWB_Team>\n")));
-        Assert.Contains("its teams: none.", Validate(ConsumerWinsTests.Repo(Copy("d"), "repo", [("NWB_Team", "payments")])));
+        Assert.Contains("its teams: .", Validate(ConsumerWinsTests.Repo(Copy("d"), "repo", [("NWB_Team", "payments")])));
     }
 
     [Fact]
@@ -182,7 +185,7 @@ public sealed class CompanyFilesTests : IDisposable
     {
         static string Rules(int level, params string[] rules) => $"is_global = true\nglobal_level = {level}\n" + string.Concat(rules.Select(r => $"dotnet_diagnostic.{r}\n"));
         var c = Copy("c", ("init.globalconfig", Rules(1, "CS0219.severity = error", "CS0168.severity = error", "CS0162.severity = error")),
-            ("teams/payments.globalconfig", Rules(2, "CS0168.severity = none", "CS0162.severity = none")));
+            ("teams/payments.props", Included("payments.globalconfig")), ("teams/payments.globalconfig", Rules(2, "CS0168.severity = none", "CS0162.severity = none")));
         string Built(string name, string team, string editorconfig = "")
         {
             var repo = ConsumerWinsTests.Repo(c, name, [("NWB_Team", team), ("TreatWarningsAsErrors", "false")]);
@@ -207,6 +210,8 @@ public sealed class CompanyFilesTests : IDisposable
     public void Generate_refuses_a_team_file_that_would_not_work(string file, string text, string reason)
     {
         var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("init.globalconfig", "is_global = true\nglobal_level = 1\n"), (file, text));
+        // On Windows a file keeps the case it was written with first.
+        if (!file.EndsWith(".props", StringComparison.Ordinal)) TestKit.Company(c, ("teams/payments.props", file.EndsWith(".globalconfig", StringComparison.Ordinal) ? Included("payments.globalconfig") : "<Project />\n"));
         var r = TestKit.DaSdk("generate", c);
         Assert.Equal(1, r.Code);
         Assert.Contains(reason, r.Error);
@@ -261,11 +266,11 @@ public sealed class CompanyFilesTests : IDisposable
     [Fact]
     public void Generate_refuses_a_target_two_files_of_one_repository_define()
     {
-        Refused(Generate("team", ("init.targets", Target("Ours")), ("teams/web.targets", Target("ours"))),
+        Refused(Generate("team", ("init.targets", Target("Ours")), ("teams/web.props", "<Project />\n"), ("teams/web.targets", Target("ours"))),
             "company/init.targets:2 and company/teams/web.targets:2 both define the target ours, and MSBuild keeps only the one read last; give each a name of its own");
-        Refused(Generate("level", ("teams/web.targets", Import("../groups/shop.targets").Replace("</Project>", "  <Target Name=\"Ours\" />\n</Project>")), ("groups/shop.targets", Target("Ours"))), "both define the target Ours");
+        Refused(Generate("level", ("teams/web.props", "<Project />\n"), ("teams/web.targets", Import("../groups/shop.targets").Replace("</Project>", "  <Target Name=\"Ours\" />\n</Project>")), ("groups/shop.targets", Target("Ours"))), "both define the target Ours");
         Refused(Generate("company", ("init.targets", Import("a.targets", "b.targets")), ("a.targets", Target("Ours")), ("b.targets", Target("Ours"))), "both define the target Ours");
-        var r = Generate("teams", ("init.targets", Target("Company")), ("teams/web.targets", Target("Ours")), ("teams/pay.targets", Target("Ours")), ("groups/unused.targets", Target("Company")));
+        var r = Generate("teams", ("init.targets", Target("Company")), ("teams/web.props", "<Project />\n"), ("teams/pay.props", "<Project />\n"), ("teams/web.targets", Target("Ours")), ("teams/pay.targets", Target("Ours")), ("groups/unused.targets", Target("Company")));
         Assert.True(r.Code == 0, r.All);
     }
 
@@ -273,7 +278,7 @@ public sealed class CompanyFilesTests : IDisposable
     public void Generate_refuses_a_team_of_the_SDK_without_a_file()
     {
         var c = TestKit.Company(TestKit.Config(scratch, "c", [.. TestKit.Minimal, "team Platfrom"]), ("teams/platform.props", "<Project />\n"), ("teams/web.props", "<Project />\n"));
-        Refused(TestKit.DaSdk("generate", c), "team 'Platfrom': no file company/teams/platfrom.props, .targets or .globalconfig; the teams: platform, web");
+        Refused(TestKit.DaSdk("generate", c), "team 'Platfrom': no file company/teams/platfrom.props; the teams: platform, web");
     }
 
     [Fact]
@@ -289,14 +294,5 @@ public sealed class CompanyFilesTests : IDisposable
         Assert.Equal("3.3.3.33", Of(c, "repository", ("NWB_Team", "web"), ("NWB_BuildNumber", "33"), ("VersionPrefix", "3.3.3")));
         Assert.Equal("2026.1.2.54384", Of(plain, "default"));
         Assert.Equal("9999.0.0", Eval(ConsumerWinsTests.Repo(c, "local", [("NWB_Team", "web")]), "Version"));
-    }
-
-    [Fact]
-    public void A_check_of_one_team_leaves_the_SDKs_in_place()
-    {
-        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("teams/payments.targets", "<Project>\n  <Target Name=\"Ours\">\n    <Error Code=\"NWBVER002\" Text=\"x\" />\n  </Target>\n</Project>\n"));
-        var r = TestKit.DaSdk("generate", c);
-        Assert.Equal(0, r.Code);
-        Assert.Contains("NWBVER002: company/teams/payments.targets raises it too, but only one team loads that file: the SDK's check stays", r.Output);
     }
 }

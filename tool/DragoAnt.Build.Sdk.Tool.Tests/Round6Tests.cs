@@ -93,12 +93,12 @@ public sealed class Round6Tests : IDisposable
         var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "help-url https://docs.northwind.example/sdk/codes.html"]);
         var dir = Path.GetDirectoryName(c)!;
         Directory.CreateDirectory(Path.Combine(dir, "company"));
-        File.WriteAllText(Path.Combine(dir, "company", "folder-readme.md"), "# Our {folder}\n\nThis repository's own settings for {package}; 100% ours; $(all) of @it.\n\nDocumentation: {docs-url}\n");
+        File.WriteAllText(Path.Combine(dir, "company", "folder-readme.md"), "# Ours\n\nThis repository's own settings; 100% ours; $(all) of @it.\n");
         Assert.True(TestKit.DaSdk("generate", c).Code == 0);
         var repo = ConsumerWinsTests.Repo(c, "repo", []);
         Directory.CreateDirectory(Path.Combine(repo, ".msbuild"));
         Assert.Equal(0, ConsumerWinsTests.Run(repo, null, "msbuild", "Probe.csproj", "-nologo", "-t:_NWB_WriteLocalFolderReadme", "-p:NWB_IsDevEnv=True").Code);
-        Assert.Equal("# Our .msbuild\n\nThis repository's own settings for Northwind.Build.Sdk; 100% ours; $(all) of @it.\n\nDocumentation: https://docs.northwind.example/sdk/index.html\n",
+        Assert.Equal("# Ours\n\nThis repository's own settings; 100% ours; $(all) of @it.\n",
             File.ReadAllText(Path.Combine(repo, ".msbuild", "README.md")).Replace("\r\n", "\n"));
 
         var endpoint = "Endpoint.csproj";

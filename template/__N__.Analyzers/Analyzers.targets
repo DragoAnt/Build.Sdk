@@ -1,5 +1,13 @@
 <Project>
 
+  <!-- keep: The rules in one list, <rule>=<severity>. When several lists name a rule, Skip wins over Error, and Error over Warn. -->
+  <PropertyGroup>
+    <__P__Rules>$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesWarn), '[^;\s]+', '$0=warning'));$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesError), '[^;\s]+', '$0=error'));$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesSkip), '[^;\s]+', '$0=none'))</__P__Rules>
+    <__P__Rules>$([System.Text.RegularExpressions.Regex]::Replace(';$(__P__Rules);', '\s', ''))</__P__Rules>
+    <__P__Rules>$([System.Text.RegularExpressions.Regex]::Replace($(__P__Rules), '(?i);([^;=]+)=\w+(?=;(.*;)?\1=)', ''))</__P__Rules>
+    <__P__Rules>$([System.Text.RegularExpressions.Regex]::Replace($(__P__Rules), ';{2,}', ';').Trim(';'))</__P__Rules>
+  </PropertyGroup>
+
   <!-- Analyzer packages by name: __P__Analyzers lists the names, any level adds one with the plain increment, and with nothing named
        this file defines nothing. Read after the csproj, so a project counts too. A name is an item, of this file or of a company's:
          <__P__Analyzer Include="<name>" Package="<id>" Version="$(<property>)" VersionProperty="<property>" For="production" With="<id>;<id>" Rules="<file>" />
@@ -54,15 +62,14 @@
         <EditorConfigFiles Condition="'$(__P__AnalyzerRules)'=='chosen'" Include="@(___P__Analyzer->HasMetadata('Rules')->'%(Rules)')" />
         <EditorConfigFiles Condition="'$(__P__AnalyzerRules)'=='all'" Include="@(___P__Analyzer->'$(___P__AnalyzerFiles)%(Identity).all.globalconfig'->Exists())" />
 
-        <!-- The lists of the levels. BannedApi reads the files named BannedSymbols.*.txt, StyleCop the one named stylecop.json. -->
+        <!-- The lists of the company; a team's file adds its own. BannedApi reads the files named BannedSymbols.*.txt, StyleCop the one named stylecop.json. -->
         <AdditionalFiles Include="@(___P__Analyzer->WithMetadataValue('Identity', 'BannedApi')->'$(___P__CompanyDirectory)BannedSymbols.init.txt'->Exists())" />
-        <AdditionalFiles Include="@(___P__TeamBannedSymbols)" Condition="'@(___P__Analyzer->WithMetadataValue('Identity', 'BannedApi'))'!=''" />
         <AdditionalFiles Include="@(___P__Analyzer->WithMetadataValue('Identity', 'StyleCop')->'$(___P__CompanyDirectory)stylecop.json'->Exists())" />
       </ItemGroup>
     </When>
   </Choose>
 
-  <!-- __P__Rules, <rule>=<severity> each, put together in res/Levels.targets, wins over every rule file of a level. The compiler takes
+  <!-- __P__Rules, <rule>=<severity> each, put together above, wins over every rule file of a level. The compiler takes
        severities from files alone, so the build writes one. A project that had rules keeps its file, empty. -->
   <PropertyGroup Condition="'$(__P__Rules)'!='' AND '$(MSBuildProjectExtension)'=='.csproj'">
     <___P__Rules>;$(__P__Rules);</___P__Rules>

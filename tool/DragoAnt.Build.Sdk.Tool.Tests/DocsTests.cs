@@ -1,6 +1,6 @@
 namespace DragoAnt.Build.Sdk.Tool.Tests;
 
-/// <summary>Sdk/docs: codes.md and properties.md, of the kit's checks and of the company's own.</summary>
+/// <summary>Sdk/docs: codes.md and properties.md, of the SDK alone.</summary>
 public sealed class DocsTests : IDisposable
 {
     readonly Scratch scratch = new();
@@ -9,10 +9,9 @@ public sealed class DocsTests : IDisposable
 
     static readonly string[] Copy = [.. TestKit.Minimal, "help-url https://docs.northwind.example/sdk/codes.html", "module EF off", "rename IsStableBranchRegex NWB_StableBranches"];
 
-    /// <summary>The two pages of a copy with company files, by name.</summary>
-    (string Codes, string Properties) Pages(params (string File, string Text)[] company)
+    (string Codes, string Properties) Pages()
     {
-        var c = TestKit.Company(TestKit.Config(scratch, "c", Copy), company);
+        var c = TestKit.Config(scratch, "c", Copy);
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         return (TestKit.Read(c, "docs/codes.md"), TestKit.Read(c, "docs/properties.md"));
     }
@@ -50,30 +49,6 @@ public sealed class DocsTests : IDisposable
     }
 
     [Fact]
-    public void The_companys_checks_scripts_and_properties_are_documented_from_their_files()
-    {
-        var (codes, properties) = Pages(
-            ("init.props", "<Project>\n  <PropertyGroup>\n    <!-- doc: The feed | of the team. -->\n    <NWB_Feed Condition=\"'$(NWB_Feed)'==''\">https://feed</NWB_Feed>\n  </PropertyGroup>\n</Project>\n"),
-            ("names/old.targets", "<Project>\n  <Target Name=\"Old\">\n    <ItemGroup><_Old Include=\"NWB_Gone\" Condition=\"'$(NWB_Gone)'!=''\" /></ItemGroup>\n  </Target>\n</Project>\n"),
-            ("init.targets", """
-<Project>
-  <Target Name="Ours" BeforeTargets="CoreCompile">
-    <!-- NWBVER001: a version by hand. -->
-    <Warning Code="NWBVER001" HelpLink="x#NWBVER001" File="a" Text="$(MSBuildProjectFile) sets &lt;Version&gt; '$(Version)'. Fix: remove &lt;Version&gt;$(Version)&lt;/Version&gt;. Or: keep it. Silence: &lt;NoWarn&gt;%24(NoWarn);NWBVER001&lt;/NoWarn&gt; in the csproj. Docs: x#NWBVER001" />
-  </Target>
-</Project>
-"""),
-            ("ef/errors.ps1", "# NWBEF901: the tool is missing.\nStop-Nw 'NWBEF901' \"No `$tool in \"\"PATH\"\". Fix: run dotnet tool restore. Cannot be switched off.\"\n".Replace("\"\"", "`\"")));
-        Assert.Equal(1, codes.Split("\n### NWBVER001\n").Length - 1);
-        Assert.Contains("<a id=\"NWBVER001\"></a>`NWBVER001` (warning) — a version by hand.\n\n**Message:** the csproj sets &lt;Version&gt; '&lt;value&gt;'.\n\n**Fix:** Remove `<Version>$(Version)</Version>`.\n\n**Or:** Keep it.\n\n**Silence:** `<NoWarn>$(NoWarn);NWBVER001</NoWarn>` in the csproj.\n\n**Defined in:** `company/init.targets`", codes);
-        Assert.Contains("(error) — the tool is missing.\n\n**Message:** No $tool in \"PATH\".\n\n**Fix:** Run `dotnet tool restore`.\n\nIt cannot be switched off.\n\n**Defined in:** `company/ef/errors.ps1`", codes);
-        Assert.Contains("| [Company checks](#company-checks) | `company/` | `EF901`, `VER001` |", codes);
-        Assert.Contains("## company/init.props\n", properties);
-        Assert.Contains("| <a id=\"NWB_Feed\"></a>`NWB_Feed` | `https://feed` | The feed &#124; of the team. |", properties);
-        Assert.DoesNotContain("NWB_Gone", properties);
-    }
-
-    [Fact]
     public void The_page_names_the_analyzers_the_copy_has()
     {
         string Row(string name, params string[] more)
@@ -90,7 +65,9 @@ public sealed class DocsTests : IDisposable
     public void The_code_reference_of_the_kit_is_the_one_a_run_writes()
     {
         var c = TestKit.OwnCopy(scratch);
-        Assert.True(File.ReadAllText(Path.Combine(TestKit.Root, "docs", "reference", "codes.md")).Replace("\r\n", "\n") == TestKit.Read(c, "docs/codes.md"),
-            "docs/reference/codes.md is not what the kit writes: sh tools/da-sdk.sh generate sdk.yml, and copy Sdk/docs/codes.md there");
+        // Below it stands the check of the kit's own company/, as each company writes its own.
+        const string own = "\n## Checks of the published package\n";
+        Assert.True(File.ReadAllText(Path.Combine(TestKit.Root, "docs", "reference", "codes.md")).Replace("\r\n", "\n").Split(own)[0] == TestKit.Read(c, "docs/codes.md"),
+            "docs/reference/codes.md is not what the kit writes: sh tools/da-sdk.sh generate sdk.yml, and copy Sdk/docs/codes.md there, above '## Checks of the published package'");
     }
 }

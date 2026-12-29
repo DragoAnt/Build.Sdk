@@ -62,7 +62,7 @@ public sealed class Round8Tests : IDisposable
     [Fact]
     public void Every_warning_shows_once_then_the_first_error_and_a_text_keeps_lists_and_markup()
     {
-        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("init.props", "<Project>\n  <PropertyGroup>\n    <ManufacturerName>Northwind</ManufacturerName>\n    <NWB_One>1</NWB_One>\n    <NWB_Two>2</NWB_Two>\n  </PropertyGroup>\n</Project>\n"));
+        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("init.props", "<Project>\n  <PropertyGroup>\n    <ManufacturerName>Northwind</ManufacturerName>\n  </PropertyGroup>\n</Project>\n"));
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         const string Two = "<Version>3.2.1</Version><TreatWarningsAsErrors>false</TreatWarningsAsErrors>";
         string Of(string name, string set) => Run(RepositoryWinsTests.Repo(c, name, "App.csproj", "<TargetFramework>net10.0</TargetFramework><NWB_VersionStrategy>SemVer</NWB_VersionStrategy><TreatWarningsAsErrors>true</TreatWarningsAsErrors>", "", set), "msbuild", "App.csproj", "-nologo", "-t:_NWB_CheckBuild;_NWB_CheckPackage", "-p:NWB_IsDevEnv=True").Output;
@@ -71,11 +71,8 @@ public sealed class Round8Tests : IDisposable
         var warned = Of("warned", Two);
         Assert.Equal("SHARED020 VER001", Codes(warned));
         Assert.Contains("App.csproj sets <Version>3.2.1</Version>, which wins", warned);
-        var stopped = Of("stopped", Two + "<NWB_One>x</NWB_One><NWB_Two>y</NWB_Two><TargetFrameworks>net10.0</TargetFrameworks><TargetFramework>net10.0</TargetFramework>");
+        var stopped = Of("stopped", Two + "<TargetFrameworks>net10.0</TargetFrameworks><TargetFramework>net10.0</TargetFramework>");
         Assert.Equal("SHARED010 SHARED020 VER001", Codes(stopped).Replace("SHARED006 ", ""));
-        var changed = Of("changed", "<NWB_One>x</NWB_One><NWB_Two>y</NWB_Two>");
-        Assert.Contains("error NWBFIX001: App sets NWB_One, NWB_Two, which company/init.props", changed);
-        Assert.Contains("<Name Condition=\"'$(Name)'==''\">value</Name>", changed);
     }
 
     [Fact]

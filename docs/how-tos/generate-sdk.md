@@ -1,5 +1,7 @@
 # Generating your own copy of the SDK
 
+**The generator only prepares the public SDK under your company's names.** `Sdk/` is that SDK without the modules and features you switch off, and the same whatever stands in `company/`.
+
 Some organisations cannot build on a third-party SDK package: every package their builds load must be their own. `da-sdk generate` writes an independent copy of the kit's SDK package project under names you choose, from **one configuration file**, and your repository holds that file, your own files in `company/`, and the generated output. A [company SDK](./company-sdk.md) is the other route: a thin package of yours that sets your defaults and imports this one, and the better one unless the third-party package itself is the problem ([Company modes](../concepts/company-modes.md)).
 
 ## The da-sdk tool
@@ -9,7 +11,7 @@ Some organisations cannot build on a third-party SDK package: every package thei
 ```sh
 cd contoso-build-sdk
 dotnet new tool-manifest
-dotnet tool install --local DragoAnt.Build.Sdk.Tool --version 1.1.0
+dotnet tool install --local DragoAnt.Build.Sdk.Tool --version 1.2.0
 dotnet tool run da-sdk generate sdk.yml
 dotnet tool run da-sdk test sdk.yml
 dotnet tool run da-sdk pack sdk.yml 1.0.0
@@ -36,7 +38,7 @@ Exit codes of `generate`: `0` written or unchanged, `1` a configuration error or
 sdk.yml             the configuration: everything the generator needs
 sdk.lock            written by generate: the tool, the content, and the hash of each file of Sdk/
 company/            everything of the company, packed whole: MSBuild files, scripts, the icon
-Sdk/                the generated package project: never edited by hand, and no copy of a company file
+Sdk/                the generated package project: never edited by hand, and nothing of company/ in it
   Sdk.props         the SDK's entry points, one flat list of imports each
   Sdk.targets
   Contoso.Build.Core/ ...  one folder per module
@@ -89,29 +91,26 @@ Your own MSBuild goes into `company/`; `Sdk/` is rewritten on every run, and eac
 
 - `company/` holds files, no links: `generate` and `pack` stop at one.
 - `generate` stops at a file no build would read: a name the SDK looks for in another case (`Init.props`, `Teams/`), which only Windows finds, and a `.props` or `.targets` right in `company/` that no other company file names. Rename it to `init.props` or `init.targets`, or import it. In `teams/` it stops at a team that is there twice, a folder with an `init.*` and no team, and a rule file without its team; a file that repositories import themselves goes into a folder of its own.
-- The files stay where you keep them: the package project includes them by link, so the next pack carries an edit; one that changes a reference page (a check, a property, its comment), `folder-readme.md`, a new or moved file in `teams/`, the list of package families or a [fixed value](./customizing.md#company-and-team-files) needs a generate, and `generate --check` says so. The package readme is named by its key and stays outside `company/`, or the package holds it twice.
+- The files stay where you keep them: the package project includes them by link, so the next pack carries an edit, and none needs a `generate`, a new team neither. `generate` still reads them, to stop at what no build would read. The package readme is named by its key and stays outside `company/`, or the package holds it twice.
 - **Add, never replace.** A company file may not redefine a target of the SDK (hook into it with `BeforeTargets` / `AfterTargets`); the run fails with the file and line. Neither may two company files that one repository loads define the same target, since MSBuild keeps only the one it reads last; two teams may. Give private names a word of your own, `_CTSDK_Co_Refused`: the SDK's own are `_CTSDK_…`.
 - **The package's repository URL, branch and commit** come from the CI that packs it.
 - A repository's own `<prefix>BeforeInitProps` and friends (the feature `Core.InitHooks`) load right after your files.
 
 ### A check of your own
 
-Raise a code of the SDK in a company file, and your check replaces the SDK's: that one is not in the copy, so yours decides the text, the severity and the condition. There is nothing to configure: `generate` prints a line for each, `CTSDKVER001: company/checks.targets raises it in place of the SDK`.
-
-Only a check a build can reach replaces one: `company/init.props` or `init.targets` imports its file, directly or through others, by a path relative to the file or with `$(MSBuildThisFileDirectory)`, or an `MSBuild` task in one of them builds it. A check with `Condition="false"`, one in a file neither leads to, one in a team's file (the others still need the SDK's) and a code in a script leave the SDK's check in place. `generate` names such a check, and an `Import` whose path it cannot work out.
+A check of yours is an `Error` or a `Warning` in a target of `company/`, with a code of its own:
 
 ```xml
 <!-- company/checks.targets, imported by init.targets -->
 <Target Name="_CTSDK_Co_ManualVersion" BeforeTargets="CoreCompile">
-  <!-- CTSDKVER001: a project sets its own version, which the release tag gives. -->
-  <Warning Condition="'$(ProjectVersion)'!=''" Code="CTSDKVER001" HelpLink="$(CTSDK_CodesHelpBaseUrl)#ctsdkver001" File="$(MSBuildProjectFullPath)"
-           Text="$(MSBuildProjectFile) sets a version. Fix: remove &lt;ProjectVersion&gt;. Silence: &lt;NoWarn&gt;%24(NoWarn);CTSDKVER001&lt;/NoWarn&gt;. Docs: $(CTSDK_CodesHelpBaseUrl)#ctsdkver001" />
+  <!-- CTSDKOWN001: a project sets its own version, which the release tag gives. -->
+  <Warning Condition="'$(ProjectVersion)'!=''" Code="CTSDKOWN001" HelpLink="https://contoso.example/build/company-codes.html#ctsdkown001" File="$(MSBuildProjectFullPath)"
+           Text="$(MSBuildProjectFile) sets a version. Fix: remove &lt;ProjectVersion&gt;. Silence: &lt;NoWarn&gt;%24(NoWarn);CTSDKOWN001&lt;/NoWarn&gt;. Docs: https://contoso.example/build/company-codes.html#ctsdkown001" />
 </Target>
 ```
 
-- **To leave a check out**, switch its feature `off`.
-- **The target stays** where it holds other checks too, as most do, so give yours a name of its own. One that holds nothing but the replaced check goes with it.
-- The [reference pages](#the-reference-pages) list the code with your message and the comment above it. The EF scripts keep their codes.
+- **A code of the SDK is refused.** To replace a check of the SDK, switch its feature `off`; then its code is free. Any other check of yours gets a code the SDK does not have.
+- **Describe it on a page of your own**, `docs/company-codes.md` for example, with a heading that has the code. When the repository has a folder `docs/`, `da-sdk test` looks for the heading of each code.
 - **A name your repositories used before** is a check of your own as well: an `Error` on `'$(CT_OldName)'!=''`, as in the sample's `company/init.targets`. Without one, MSBuild ignores the old name in silence.
 
 ### Modules and features
@@ -132,7 +131,7 @@ A module that is `on` runs in every repository. To ship one that a repository sw
 | the content: the modules, their checks and their docs | `DragoAnt.Build.Sdk` | `sdk.yml`, the key `sdk` | 11.x is made for the .NET 11 SDK; the second number grows when a copy has to change something ([the numbers](../concepts/sdk.md#which-version-to-pin)) |
 
 - **A new content seldom needs a new tool.** Each states the oldest tool that reads it, in its file `template/tool-version`; `1.0` means tool 1.0 or any later one. For people the same version is a tag of the package, `da-sdk-tool-1.0`.
-- **A newer tool reads the older contents from 11.1.0 on.** 11.0 had another layout of `company/`: the tool says so and writes nothing. Pin 11.1.0 or later with `da-sdk update`, or stay on the tool 1.0 for a copy of 11.0.
+- **A newer tool reads the older contents from 11.2.0 on.** The ones before had parts of `company/` in `Sdk/`: the tool says so and writes nothing. Pin 11.2.0 or later with `da-sdk update`, or stay on the tool 1.1 for a copy of 11.1, and on 1.0 for one of 11.0.
 - **A tool too old for the content** writes nothing, exits with `1` and says which version it needs: `dotnet tool update dragoant.build.sdk.tool`.
 - **NuGet fetches the content**, with an ordinary restore: the sources, the source mapping, the credentials and the packages folder are the ones the `nuget.config` files above your `sdk.yml` give. Your feed or its upstream has to hold `DragoAnt.Build.Sdk`. Once the version is in the packages folder, no command needs the network for it.
 
@@ -144,7 +143,7 @@ dotnet tool run da-sdk update sdk.yml 11.0.2   # this one
 dotnet tool run da-sdk test sdk.yml
 ```
 
-`update` changes the key `sdk` and generates. It lists the files it added, changed and removed; `git diff` shows the rest, a changed default included. When the copy cannot be generated, `sdk.yml` stays as it was. `dotnet tool update --local DragoAnt.Build.Sdk.Tool` updates the tool; generate afterwards, since the lock names it.
+`update` changes the key `sdk` and generates. It lists the files it added, changed and removed; `git diff` shows the rest, a changed default included. When the copy cannot be generated, `sdk.yml` stays as it was. What a person has to change in `company/` it names file by file; it edits none of them. `dotnet tool update --local DragoAnt.Build.Sdk.Tool` updates the tool; generate afterwards, since the lock names it.
 
 **The lock.** `generate` writes one file beside the configuration, named after it: the versions of the tool and the content, and the SHA-256 of every generated file. `generate --check` fails when the lock, the pin in `sdk.yml` and the generated files do not agree. Commit it with the generated folder. By it the tool tells its own files from yours: a generated file changed by hand and a file it did not write stop the run, and nothing is written. `--force` discards changes to generated files; it never deletes a file of yours. A lock that is edited or half merged stops the run too: restore it from source control.
 
@@ -193,9 +192,9 @@ Without `--migration` the tool moves a repository from the kit's releases before
 1. `Sdk/` is what the configuration generates (`generate --check`).
 2. The copy packs, into a scratch folder, or `--package <nupkg>` names the package to test. The package holds `Sdk/` and `company/` byte for byte.
 3. A repository that restores the package, from a feed of its own into a package folder of its own, gets every module, but for those `company/init.props` switches off, and your files, and stops on the old local-file folder.
-4. What `company/` holds arrives, with no test of yours: the literal values and tags of `init.props`, of each team and of the folders above it; each package list, on with its version property and off without; a report for each banned package. No package is in two lists, no value of `init.props` is written in `Sdk/`, and a package a pipeline packs names its owner, repository, branch and commit.
+4. What `company/` holds arrives, with no test of yours: the literal values and tags of `init.props`, of each team and of the folders above it; each package list, on with its version property and off without; a report for each banned package. A file in `teams/` that does not import the `init` file above it is named with `warn:`, which is no failure. No package is in two lists, no value of `init.props` is written in `Sdk/`, and a package a pipeline packs names its owner, repository, branch and commit.
 5. Every check, yours included, has the one shape: a code of the SDK on one element, `HelpLink` and `File`, and a text of one line that ends with how to fix it, how to silence it and the docs link; a comment `<code>: <when it fires>` above it.
-6. Every code has its section in the reference pages.
+6. Every code of the SDK has its section in the reference pages, and every one of yours a heading in a page of `docs/`, when the repository has that folder.
 7. `CHANGES.md`, when there is one, starts with the version of the package (of a package that is no release: the `VersionPrefix`), and the versions go down. Its sections say something and name teams and folders that exist, or a team that is gone since the release tag before, and the lines with the teams are right.
 8. Each test project under `tests/` passes, for the logic only you have. It runs with `DA_SDK_PACKAGE`, the path of the package, and `DA_SDK_VERSION` set. The projects, `.csproj` or of another language, run one after the other, in each of their target frameworks, and one that runs no test fails. A VSTest project cannot run beside a `global.json` that names the runner `Microsoft.Testing.Platform`: that is a rule of the .NET SDK.
 
@@ -239,9 +238,9 @@ dotnet tool run da-sdk changes sdk.yml --write   # adds the version, its section
 
 ## The reference pages
 
-`generate` writes two Markdown pages into `Sdk/docs/` for the docs engine you use, [MkDocs](https://www.mkdocs.org/) for example: `codes.md`, every check of the SDK, of `company/` and of its scripts, with its message, cause and fix, and `properties.md`, every public property and item with its default, module and meaning. They hold only what the copy has. They are not packed. Show each on a page of your own, in MkDocs with one line, `--8<-- "Sdk/docs/codes.md"` (the extension `pymdownx.snippets` with `check_paths: true`), and set `help-url` to the published `codes.html`: every code's `HelpLink` lands on its section.
+`generate` writes two Markdown pages into `Sdk/docs/` for the docs engine you use, [MkDocs](https://www.mkdocs.org/) for example: `codes.md`, every check of the SDK, with its message, cause and fix, and `properties.md`, every public property and item with its default, module and meaning. They hold only what the copy has. They are not packed. Show each on a page of your own, in MkDocs with one line, `--8<-- "Sdk/docs/codes.md"` (the extension `pymdownx.snippets` with `check_paths: true`), and set `help-url` to the published `codes.html`: every code's `HelpLink` lands on its section.
 
-A company file documents itself with comments: `<!-- CTSDKVER001: ... -->` (or `<!-- doc: ... -->`) right above an `Error` or `Warning`, and `<!-- doc: ... -->` right above a property it sets. A PowerShell script has `# CTSDKEF901: ...` for each code it reports.
+They say nothing of `company/`: the pages of your values and [checks](#a-check-of-your-own) are yours to write. A comment `<!-- CTSDKOWN001: ... -->` right above an `Error` or `Warning` says when it fires, and `da-sdk test` asks for it. A PowerShell script has `# CTSDKEF901: ...` for each code it reports.
 
 ## No name of the kit
 

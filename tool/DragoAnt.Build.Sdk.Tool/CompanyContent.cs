@@ -14,7 +14,7 @@ internal static class CompanyContent
     {
         var values = new Dictionary<string, (string Value, string File)>(StringComparer.OrdinalIgnoreCase);
         var parts = new List<(string, string, bool, string)>();
-        foreach (var f in OwnChecks.Reached(config, files, imports: true, []))
+        foreach (var f in OwnChecks.Reached(config, files))
             foreach (var p in XDocument.Load(config.FullPath(f)).Root!.Elements().Where(g => g.Name.LocalName == "PropertyGroup" && g.Attribute("Condition") == null).SelectMany(g => g.Elements()))
             {
                 var (name, condition) = (p.Name.LocalName, p.Attribute("Condition")?.Value);

@@ -24,7 +24,7 @@ public sealed class ContentTests : IDisposable
 
     string Feed => scratch.Dir("feed");
 
-    string Publish(string version, string toolVersion = "1.1", Action<string>? change = null)
+    string Publish(string version, string toolVersion = "1.2", Action<string>? change = null)
     {
         var kit = TestKit.KitCopy(scratch, "content-" + version);
         File.WriteAllText(Path.Combine(kit, "template", "tool-version"), toolVersion + "\n");
@@ -149,16 +149,18 @@ public sealed class ContentTests : IDisposable
         Assert.Contains($"DragoAnt.Build.Sdk {version} has no template/tool-version, one line such as 1.0", r.Error);
     }
 
-    /// <summary>11.0 had another layout of company/.</summary>
-    [Fact]
-    public void A_content_before_11_1_is_for_the_tool_1_0()
+    /// <summary>The contents before 11.2 had parts of company/ in Sdk/.</summary>
+    [Theory]
+    [InlineData("1.0")]
+    [InlineData("1.1")]
+    public void A_content_before_11_2_is_for_the_tool_it_names(string tool)
     {
-        var version = Publish(NewVersion(), "1.0");
+        var version = Publish(NewVersion(), tool);
         foreach (var args in new string[][] { ["generate", Repo("c", version)], ["test", Repo("c", version)] })
         {
             var r = Cli(args);
             Assert.Equal(1, r.Code);
-            Assert.Contains($"DragoAnt.Build.Sdk {version} is older than 11.1.0, the first content this tool reads: pin 11.1.0 or later (da-sdk update), or stay on the tool 1.0", r.Error);
+            Assert.Contains($"DragoAnt.Build.Sdk {version} is older than 11.2.0, the first content this tool reads: pin 11.2.0 or later (da-sdk update), or stay on the tool {tool}", r.Error);
         }
     }
 
@@ -230,7 +232,7 @@ public sealed class ContentTests : IDisposable
         using (var zip = ZipFile.OpenRead(Path.Combine(Feed, $"DragoAnt.Build.Sdk.{version}.nupkg")))
         {
             using var nuspec = new StreamReader(zip.GetEntry("DragoAnt.Build.Sdk.nuspec")!.Open());
-            Assert.Matches("<tags>[^<]* da-sdk-tool-1\\.1[ <]", nuspec.ReadToEnd());
+            Assert.Matches("<tags>[^<]* da-sdk-tool-1\\.2[ <]", nuspec.ReadToEnd());
             var template = TestKit.Files(Path.Combine(TestKit.Root, "template")).Select(f => "template/" + f).ToList();
             Assert.Equal(template, zip.Entries.Select(e => Uri.UnescapeDataString(e.FullName)).Where(e => e.StartsWith("template/", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
         }

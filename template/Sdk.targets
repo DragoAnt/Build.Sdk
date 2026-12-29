@@ -8,12 +8,9 @@
     <IsTestsProject>False</IsTestsProject>
   </PropertyGroup>
   <!--#endif -->
-  <!--#if (Module_Analyzers) -->
-  <Import Project="$(MSBuildThisFileDirectory)__N__.Analyzers/res/Levels.targets" Condition="'$(___P__Module_Analyzers)'=='true'" />
-  <!--#endif -->
   <Import Project="$(___P__TeamFile).targets" Condition="'$(___P__LoadedTeam)'!='' AND Exists('$(___P__TeamFile).targets')" />
   <Import Project="$(MSBuildThisFileDirectory)../company/init.targets" Condition="Exists('$(MSBuildThisFileDirectory)../company/init.targets')" />
-  <!-- generator:company-families -->
+  <Import Project="$(MSBuildThisFileDirectory)../company/implicit-packages/*.targets" />
   <!--#if (Feature_Core_InitHooks) -->
   <Import Project="$(__P__BeforeInitTargets)" Condition="'$(__P__BeforeInitTargets)' != '' and Exists('$(__P__BeforeInitTargets)')" />
   <!--#endif -->

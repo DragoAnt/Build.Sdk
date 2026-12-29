@@ -127,7 +127,7 @@ if [ -n "$gn_nupkg" ]; then
     pass "company copy: an edited company file needs no generate (--check: no change), and the next package carries the edit"
   else bad "company copy: an edited company file (see $gn_out/check-edit.log, $gn_out/pack-edit.log)"; fi
 fi
-if grep -qx '### CTSDKREN001' "$gn_a/Sdk/docs/codes.md" && grep -q 'id="CTSDK_StableBranchRegex"' "$gn_a/Sdk/docs/properties.md" \
+if grep -qx '### CTSDKVER001' "$gn_a/Sdk/docs/codes.md" && ! grep -q 'CTSDKREN001' "$gn_a/Sdk/docs/codes.md" && grep -q 'id="CTSDK_StableBranchRegex"' "$gn_a/Sdk/docs/properties.md" \
     && ! LC_ALL=C grep -Eiq 'dragoant|msbuildkit|mskit|dasdk|github' "$gn_a/Sdk/docs"/*.md; then
-  pass "company copy: generate writes codes.md and properties.md, the company's included, with no name of the kit or of the other CI"
+  pass "company copy: generate writes codes.md and properties.md of the SDK alone, with no name of the kit or of the other CI"
 else bad "company copy: the reference pages (see $gn_a/Sdk/docs)"; fi

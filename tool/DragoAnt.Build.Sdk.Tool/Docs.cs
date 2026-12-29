@@ -5,8 +5,8 @@ using System.Text.RegularExpressions;
 namespace DragoAnt.Build.Sdk.Tool;
 
 /// <summary>
-/// Sdk/docs: codes.md and properties.md of a copy, in its names, for the docs engine of the company (MkDocs, or a
-/// Markdown viewer): every check of the SDK, of company/ and of its scripts, and every public property and item. A check's
+/// Sdk/docs: codes.md and properties.md of a copy, in its names, for the docs engine of the company (MkDocs, or a Markdown viewer): every check
+/// and every public property and item of the SDK alone; a company writes the page of its own itself. A check's
 /// heading is its code, so the engine's anchor is the code in lower case, where the HelpLinks of the SDK point.
 /// </summary>
 internal sealed class DocsWriter(Kit kit, Config config, string sdk)
@@ -14,14 +14,13 @@ internal sealed class DocsWriter(Kit kit, Config config, string sdk)
     readonly string pp = config.PropertyPrefix, cp = config.CodePrefix;
     readonly Selection selection = Selection.Of(kit, config);
     readonly bool own = kit.IsOwn(config);
-    readonly IReadOnlyDictionary<string, CompanyCheck> company = OwnChecks.Raised(config);
     readonly IReadOnlyList<(string Where, string Text)> generated = Inventory.MsBuildFiles(sdk, f => Layout.InSdk(config, f)).Select(f => ("Sdk/" + f.Where, f.Text)).ToList();
 
     public void Write()
     {
-        var to = Directory.CreateDirectory(Path.Combine(sdk, "docs")).FullName;
-        File.WriteAllText(Path.Combine(to, "codes.md"), Codes().Replace("\r\n", "\n"));
-        File.WriteAllText(Path.Combine(to, "properties.md"), Properties().Replace("\r\n", "\n"));
+        var folder = Directory.CreateDirectory(Path.Combine(sdk, "docs")).FullName;
+        File.WriteAllText(Path.Combine(folder, "codes.md"), Codes().Replace("\r\n", "\n"));
+        File.WriteAllText(Path.Combine(folder, "properties.md"), Properties().Replace("\r\n", "\n"));
     }
 
     public string Codes()
@@ -29,12 +28,10 @@ internal sealed class DocsWriter(Kit kit, Config config, string sdk)
         var raised = Inventory.Of(generated, pp, cp).Codes.Keys.ToHashSet(StringComparer.Ordinal);
         var checks = kit.Checks.All.Where(c => c.IsScript ? selection.Has("EF") : raised.Contains(cp + c.Code)).GroupBy(c => c.Code).Select(g => CheckOf(kit, config, g.Key)!).ToList();
         var families = kit.Checks.Families.Select(f => (Family: f, Checks: checks.Where(c => c.Family == f.Name).ToList())).Where(f => f.Checks.Count > 0).ToList();
-        var others = company.Where(c => c.Key.StartsWith(cp, StringComparison.Ordinal) && !raised.Contains(c.Key)).ToList();
         var sb = new StringBuilder();
         sb.Append($"# Code reference\n\nEvery warning and error of {config.PackageId}, one section per code, written by the SDK generator from the source of each message. A message is one line: what is wrong, `Fix:` the change to make, `Or:` the alternatives, how to silence it, and the URL of its section here (`{pp}CodesHelpBaseUrl`).\n\n");
         sb.Append("| Family | Module | Codes |\n| --- | --- | --- |\n");
         foreach (var (f, list) in families) sb.Append($"| [{f.Name}](#{Anchor(f.Name)}) | {f.Module} | {string.Join(", ", list.Select(c => $"`{c.Code}`"))} |\n");
-        if (others.Count > 0) sb.Append($"| [Company checks](#company-checks) | `company/` | {string.Join(", ", others.Select(c => $"`{c.Key[cp.Length..]}`"))} |\n");
         foreach (var (f, list) in families)
         {
             sb.Append($"\n## {f.Name}\n\n{Links(Checks.Names(f.Intro, kit, config))}\n");
@@ -51,30 +48,7 @@ internal sealed class DocsWriter(Kit kit, Config config, string sdk)
                 });
             }
         }
-        if (others.Count == 0) return sb.ToString();
-        sb.Append("\n## Company checks\n\nThe checks of `company/`, from the message and the comment above each.\n");
-        foreach (var (code, c) in others)
-        {
-            // A company file may link its code as it is written; the heading's anchor is lower case.
-            sb.Append($"\n### {code}\n\n<a id=\"{code}\"></a>`{code}` ({c.Kind}) — {Md(c.When.Length > 0 ? c.When.TrimEnd('.') : "see the message")}.\n");
-            var parts = Regex.Split(Values(Regex.Replace(c.Text.Replace("%0A", " "), @"\s*Docs: \S+$", "")), @"\s*(?<k>\bFix|\bOr|\bSilence|\bSkip): ").ToList();
-            sb.Append($"\n**Message:** {Md(CannotOff(parts[0], out var cannot))}\n");
-            for (var i = 1; i + 1 < parts.Count; i += 2)
-            {
-                sb.Append($"\n**{parts[i]}:** {Fix(CannotOff(parts[i + 1], out var here))}\n");
-                cannot |= here;
-            }
-            if (cannot) sb.Append("\nIt cannot be switched off.\n");
-            sb.Append($"\n**Defined in:** `{c.File}`\n");
-        }
         return sb.ToString();
-    }
-
-    static string CannotOff(string text, out bool cannot)
-    {
-        const string said = "Cannot be switched off.";
-        cannot = text.Contains(said, StringComparison.Ordinal);
-        return text.Replace(said, "").Trim();
     }
 
     /// <summary>The variant of a check this copy has (the configuration picks it), else its only one.</summary>
@@ -89,9 +63,7 @@ internal sealed class DocsWriter(Kit kit, Config config, string sdk)
     {
         var rows = Rows();
         var features = Features();
-        string[] values = File.Exists(config.Values) && !own ? [File.ReadAllText(config.Values)] : [];
         var inventory = Inventory.Of(generated, pp, cp);
-        var fixedNames = own ? [] : CompanyValues.Fixed(config).ToHashSet(StringComparer.OrdinalIgnoreCase);
         // An analyzer a copy leaves out goes from the list in the row of the property.
         static IEnumerable<string> Analyzers(IEnumerable<string> texts, string pp) => texts.SelectMany(t => Regex.Matches(Inventory.StripComments(t), $@"<{pp}Analyzer Include=""(\w+)""")).Select(m => m.Groups[1].Value);
         var left = string.Join("|", Analyzers(Directory.EnumerateFiles(kit.Source, "Analyzers.targets", SearchOption.AllDirectories).Select(File.ReadAllText), Kit.P).Except(Analyzers(generated.Select(f => f.Text), pp)));
@@ -99,7 +71,7 @@ internal sealed class DocsWriter(Kit kit, Config config, string sdk)
         // The kit's page has the defaults of its own package.
         var switches = selection.Kept.Select(m => Generator.CopyName(config, "Module_" + m.Name)).ToHashSet();
         var sb = new StringBuilder();
-        sb.Append($"# Properties and items\n\nEvery public property and item of {config.PackageId}, written by the SDK generator. **set**: a value a repository may set, above the `Sdk.props` import unless the row says otherwise. **out**: a value the SDK computes, to read. **fixed**: a value of the company, the same in every repository. A module's feature is named where the property belongs to one.\n");
+        sb.Append($"# Properties and items\n\nEvery public property and item of {config.PackageId}, written by the SDK generator. **set**: a value a repository may set, above the `Sdk.props` import unless the row says otherwise. **out**: a value the SDK computes, to read. A module's feature is named where the property belongs to one.\n");
         var all = inventory.Properties.Select(p => (Name: p.Key, Where: p.Value, Item: false)).Concat(inventory.Items.Select(p => (Name: p.Key, Where: p.Value, Item: true)))
             .Select(p => (p.Name, p.Item, Module: Regex.Match(p.Where, @"^Sdk/[^/]+\.(?<m>[A-Za-z0-9]+)/") is { Success: true } m ? m.Groups["m"].Value : "Core")).ToList();
         foreach (var module in selection.Kept.Select(m => m.Name))
@@ -110,26 +82,8 @@ internal sealed class DocsWriter(Kit kit, Config config, string sdk)
             foreach (var (name, item, _) in mine)
             {
                 var row = rows.GetValueOrDefault(name);
-                // The company's default comes before the kit's.
-                var ours = Default(values, name, plain: true);
                 var value = Default(generated.Select(f => f.Text), name);
-                sb.Append($"| <a id=\"{name}\"></a>`{name}` | {(fixedNames.Contains(name) ? "fixed" : null) ?? row.Kind ?? (value != null ? "set" : item ? "item" : "")} | {(ours != null ? Cell(ours) : switches.Contains(name) ? Cell(value) : row.Default is { Length: > 0 } d ? Links(d) : Cell(value))} | {features.GetValueOrDefault(name, "")} | {Links(row.Meaning ?? "")} |\n");
-            }
-        }
-        foreach (var file in CustomFiles.Files(config))
-        {
-            var text = File.ReadAllText(config.FullPath(file));
-            var bare = Inventory.StripComments(text);
-            // A name a company file only refuses (an item that lists it) is no property of the SDK.
-            var names = Regex.Matches(bare, $@"<({Regex.Escape(pp)}[A-Za-z0-9_]+)[\s>/]|[$@]\(({Regex.Escape(pp)}[A-Za-z0-9_]+)").Select(m => m.Groups[1].Value + m.Groups[2].Value).Distinct()
-                .Where(n => all.All(p => p.Name != n) && !Regex.IsMatch(bare, $@"\bInclude=""{Regex.Escape(n)}""")).Order(StringComparer.Ordinal).ToList();
-            foreach (var n in names) all.Add((n, false, file));
-            if (names.Count == 0) continue;
-            sb.Append($"\n## {file}\n\n| Name | Default | Meaning |\n| --- | --- | --- |\n");
-            foreach (var n in names)
-            {
-                var doc = Regex.Match(text, $@"<!--\s*(?:doc:\s*)?(?<d>(?:(?!-->).)*?)\s*-->\s*<{Regex.Escape(n)}[\s>]", RegexOptions.Singleline).Groups["d"].Value;
-                sb.Append($"| <a id=\"{n}\"></a>`{n}` | {Cell(Default([text], n, plain: true))} | {Md(Regex.Replace(doc, @"\s+", " ")).Replace("|", "&#124;")} |\n");
+                sb.Append($"| <a id=\"{name}\"></a>`{name}` | {row.Kind ?? (value != null ? "set" : item ? "item" : "")} | {(switches.Contains(name) ? Cell(value) : row.Default is { Length: > 0 } d ? Links(d) : Cell(value))} | {features.GetValueOrDefault(name, "")} | {Links(row.Meaning ?? "")} |\n");
             }
         }
         return sb.ToString();
@@ -137,9 +91,9 @@ internal sealed class DocsWriter(Kit kit, Config config, string sdk)
 
     static string Cell(string? value) => value == null ? "" : value.Length == 0 ? "empty" : $"`{value.Replace("|", "\\|")}`";
 
-    static string? Default(IEnumerable<string> texts, string name, bool plain = false)
+    static string? Default(IEnumerable<string> texts, string name)
     {
-        var line = new Regex($@"<{Regex.Escape(name)}(?:\s+Condition=""'\$\({Regex.Escape(name)}\)'\s*==\s*''[^""]*""){(plain ? "?" : "")}\s*>([^<]*)</");
+        var line = new Regex($@"<{Regex.Escape(name)}(?:\s+Condition=""'\$\({Regex.Escape(name)}\)'\s*==\s*''[^""]*"")\s*>([^<]*)</");
         return texts.Select(t => line.Match(t)).FirstOrDefault(m => m.Success) is { } m ? WebUtility.HtmlDecode(m.Groups[1].Value) : null;
     }
 

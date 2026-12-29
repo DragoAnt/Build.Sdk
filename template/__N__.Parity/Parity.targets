@@ -9,7 +9,7 @@
     <__P__ParityMicrosoft Condition="'$(__P__ParityMicrosoft)'==''">True</__P__ParityMicrosoft>
   </PropertyGroup>
 
-  <!-- res/Compare.targets compares. Every project calls it with the same properties, and MSBuild builds one file with one set
+  <!-- Compare.targets compares. Every project calls it with the same properties, and MSBuild builds one file with one set
        of properties once, so it runs once per build and target framework. Not in a design-time build, nor before a restore. -->
   <Target Name="__P__CheckPackageParity" BeforeTargets="CoreCompile"
           Condition="'$(ManagePackageVersionsCentrally)'=='true' AND '$(TargetFramework)'!='' AND '$(DesignTimeBuild)'!='true' AND Exists('$(ProjectAssetsFile)')">
@@ -56,7 +56,7 @@
       <___P__ParityCall>$(___P__ParityCall);ParitySources=@(___P__ParitySource->'%(Identity):%(Newer):%(Pattern)', ',');ParityPairs=@(__P__ParityPair->'%(Identity)/%(With)', '|');__P__CodesHelpBaseUrl=$(__P__CodesHelpBaseUrl)</___P__ParityCall>
       <___P__ParityCall Condition="'$(___P__ParityDownloads)'!=''">$(___P__ParityCall);ParityDownloads=$(___P__ParityDownloads.Replace('[', '').Replace(']', ''));ParityFolders=$(NuGetPackageFolders.Replace(';', '|'))</___P__ParityCall>
     </PropertyGroup>
-    <MSBuild Projects="$(MSBuildThisFileDirectory)res/Compare.targets" Targets="Compare" Condition="'@(___P__ParityFile)'!='' AND '@(___P__ParitySource)'!=''"
+    <MSBuild Projects="$(MSBuildThisFileDirectory)Compare.targets" Targets="Compare" Condition="'@(___P__ParityFile)'!='' AND '@(___P__ParitySource)'!=''"
              RemoveProperties="Configuration;Platform;TargetFramework;RuntimeIdentifier;SelfContained;PublishDir;OutDir"
              Properties="$(___P__ParityCall);ParityFile=%(___P__ParityFile.Identity);ParityOwn=%(___P__ParityFile.Own)" />
   </Target>

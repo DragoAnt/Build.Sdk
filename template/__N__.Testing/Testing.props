@@ -42,12 +42,12 @@
     <!--#endif -->
   </PropertyGroup>
 
-  <Import Project="$(MSBuildThisFileDirectory)res/TestsProject.props" Condition="'$(IsTestsProject)'=='True' AND '$(IsTestsLibProject)'!='True'" />
+  <Import Project="$(MSBuildThisFileDirectory)TestsProject.props" Condition="'$(IsTestsProject)'=='True' AND '$(IsTestsLibProject)'!='True'" />
 
   <!-- A project the name rule misses imports one of these at the top of its csproj: a runnable test project, a test helper library. -->
   <PropertyGroup>
-    <TestsProjectCommonPropsPath Condition="'$(TestsProjectCommonPropsPath)'==''">$(MSBuildThisFileDirectory)res/TestsEndpoint.props</TestsProjectCommonPropsPath>
-    <TestsLibProjectCommonPropsPath Condition="'$(TestsLibProjectCommonPropsPath)'==''">$(MSBuildThisFileDirectory)res/TestsLibEndpoint.props</TestsLibProjectCommonPropsPath>
+    <TestsProjectCommonPropsPath Condition="'$(TestsProjectCommonPropsPath)'==''">$(MSBuildThisFileDirectory)TestsEndpoint.props</TestsProjectCommonPropsPath>
+    <TestsLibProjectCommonPropsPath Condition="'$(TestsLibProjectCommonPropsPath)'==''">$(MSBuildThisFileDirectory)TestsLibEndpoint.props</TestsLibProjectCommonPropsPath>
   </PropertyGroup>
 
   <!-- What the props phase knew: a test project known only later misses the wiring above (__C__TEST013). -->

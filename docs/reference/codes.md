@@ -6,7 +6,6 @@ Every warning and error of DragoAnt.Build.Sdk, one section per code, written by 
 | --- | --- | --- |
 | [Teams](#teams) | Core | `TEAM001` |
 | [Versioning](#versioning) | Core | `VER001`, `VER002`, `VER004`, `VER006`, `VER007`, `VER008`, `VER009`, `VER010`, `VER012` |
-| [Company values](#company-values) | Core | `FIX001` |
 | [Rules](#rules) | Core | `RULE001`, `RULE004` |
 | [Analyzers](#analyzers) | Analyzers | `RULE002`, `RULE003`, `RULE005` |
 | [Implicit packages](#implicit-packages) | ImplicitPackages | `DUP001`, `FAM001` |
@@ -19,7 +18,6 @@ Every warning and error of DragoAnt.Build.Sdk, one section per code, written by 
 | [Testing](#testing) | Testing | `TEST005`, `TEST013`, `TEST014`, `TEST026`, `TEST031`, `TEST041`, `TEST042` |
 | [Entity Framework](#entity-framework) | EF | `EF001`, `EF002`, `EF003`, `EF004`, `EF005`, `EF006`, `EF007`, `EF009`, `EF010`, `EF011` |
 | [Roslyn](#roslyn) | Roslyn | `ROSLYN002`, `ROSLYN003` |
-| [Company checks](#company-checks) | `company/` | `CORE005` |
 
 ## Teams
 
@@ -162,24 +160,6 @@ It cannot be switched off.
 **Message:** DASDK_VersionStrategy='&lt;value&gt;' is no version strategy; the strategies: &lt;id&gt;.
 
 **Fix:** Name one of them in Directory.Build.props, above the Sdk.props import: `<DASDK_VersionStrategy>SemVer</DASDK_VersionStrategy>`
-
-It cannot be switched off.
-
-## Company values
-
-A value the company fixed for every repository. Background: [Company and team files](../how-tos/customizing.md#company-and-team-files).
-
-### DASDKFIX001
-
-**A fixed value of the company is set again**
-
-`DASDKFIX001` (error) — the repository, its team, the csproj or a `-p:` sets a property `company/init.props` of the SDK sets without a condition; a variable of the environment does not count, the company's value stands.
-
-**Message:** &lt;project&gt; sets &lt;id&gt;, which company/init.props of DragoAnt.Build.Sdk fixes for every repository.
-
-**Fix:** Delete the line that sets it, in Directory.Build.props, the csproj or a file they import, or the -p: argument.
-
-**Or:** To let repositories choose, make it a default in company/init.props of the SDK: `<Name Condition="'<value>'==''">value</Name>`
 
 It cannot be switched off.
 
@@ -871,9 +851,9 @@ What a Roslyn kind sets, changed in the csproj below its `Import`. Background: [
 
 **Silence:** `<NoWarn>$(NoWarn);DASDKROSLYN003</NoWarn>` in the csproj or `Directory.Build.props`.
 
-## Company checks
+## Checks of the published package
 
-The checks of `company/`, from the message and the comment above each.
+Written by hand: the check is in the `company/` of this repository, and no generated copy has it.
 
 ### DASDKCORE005
 

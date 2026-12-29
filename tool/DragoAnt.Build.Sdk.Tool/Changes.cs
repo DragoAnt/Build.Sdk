@@ -105,7 +105,7 @@ internal static class Changes
         {
             var (old, path) = (parts.Dequeue(), "");
             path = status[0] is 'R' or 'C' ? parts.Dequeue() : old;
-            // The lists of the teams and the reference pages follow from the other files, and the pages are not packed.
+            // The reference pages are not packed, and 11.1 had the lists of the teams there.
             if (Regex.IsMatch(path, $@"^{GeneratedFolder.Name}/(docs/|[^/]+/res/teams(\.props$|/))")) continue;
             var (had, has) = (Had(old), SectionOf(tree, path));
             if (status[0] == 'D')

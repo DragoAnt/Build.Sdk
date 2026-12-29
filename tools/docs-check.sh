@@ -5,7 +5,7 @@
 # docs/reference/codes.md, every <Warning>/<Error> a HelpLink to that section, every name and code with
 # the kit's prefixes (template/kit-names) the docs and skills mention exists in the kit, no file spells a retired name
 # outside the history, every link resolves, every pinned version is the last release, every skill has a valid front matter, and every module of template/kit.modules is a folder that holds only
-# <name>.props, <name>.targets and res/ and is described on its doc page, and template/ spells no name but as a marker.
+# .props and .targets files and res/ and is described on its doc page, and template/ spells no name but as a marker.
 # Usage: sh tools/docs-check.sh [--root DIR] [--list properties|items|codes|diagnostics|modules|features]
 set -eu
 
@@ -346,7 +346,7 @@ awk -v dir="$work" -v problems="$sdk_problems" -v pp="$pp" -v cp="$cp" -v rpp="$
       else if (h != want) problem(dwhere[i] ": " c " has HelpLink=\"" h "\"; expected \"" want "\"")
       if (anchor != "" && !(("docs/reference/codes.md#" anchor) in slug)) problem(dwhere[i] ": HelpLink anchor #" anchor " has no heading in docs/reference/codes.md")
     }
-    # Modules: a folder per template/kit.modules line and no other, only <name>.props, <name>.targets and res/
+    # Modules: a folder per template/kit.modules line and no other, only .props and .targets files and res/
     # in it, a switch in the entry points with the listed default, and a doc page with a heading that starts with its name.
     if (nm == 0) problem("template/kit.modules lists no module")
     for (i = 1; i <= nm; i++) {
@@ -364,8 +364,9 @@ awk -v dir="$work" -v problems="$sdk_problems" -v pp="$pp" -v cp="$cp" -v rpp="$
     for (k in exists) if (k ~ ("^template/" nsre "\\.[^/]+/")) {
       split(substr(k, length("template/") + 1), seg, "/"); m = substr(seg[1], length(ns) + 2)
       if (!(m in listed)) { if (!(seg[1] in reported)) problem("template/" seg[1] ": a module folder template/kit.modules does not list"); reported[seg[1]] = 1; continue }
-      if (seg[2] == "res" || (m == "ImplicitPackages" && seg[2] == "families" && (seg[3] == "" || seg[3] ~ /\.targets$/)) || (seg[3] == "" && (seg[2] == m ".props" || seg[2] == m ".targets"))) continue
-      if (seg[3] == "" && !(k in isdir)) problem(k ": a module holds only " m ".props, " m ".targets and res/")
+      if (seg[2] == "res" && k ~ /\.(props|targets)$/) { problem(k ": res/ holds resources; a build file stands in the folder of its module"); continue }
+      if (seg[2] == "res" || (m == "ImplicitPackages" && seg[2] == "families" && (seg[3] == "" || seg[3] ~ /\.targets$/)) || (seg[3] == "" && seg[2] ~ /\.(props|targets)$/)) continue
+      if (seg[3] == "" && !(k in isdir)) problem(k ": a module holds only .props and .targets files and res/")
     }
     for (k in exists) if (k ~ "^template/[^/]+$" && k !~ /^template\/(Sdk\.props|Sdk\.targets|kit\.modules|kit\.checks|kit-names|tool-version)$/ && !(k in isdir)) problem(k ": template/ holds Sdk.props, Sdk.targets, kit.modules, kit.checks, kit-names, tool-version and the module folders only")
     relative = 0

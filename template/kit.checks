@@ -20,10 +20,6 @@ intro = The files the SDK loads for one team of the company, by its name. Backgr
 module = Core
 intro = Background: [Versioning](./versioning.md).
 
-[family Company values]
-module = Core
-intro = A value the company fixed for every repository. Background: [Company and team files](../how-tos/customizing.md#company-and-team-files).
-
 [family Rules]
 module = Core
 intro = Background: [Analyzers and rule severities](../how-tos/analyzers.md).
@@ -234,16 +230,6 @@ text = No version for @(___P__UnsetReferenced->'%(Identity) (%(VersionProperty))
 fix = set each in Directory.Packages.props to the release you use: @(___P__UnsetReferenced->'<%(VersionProperty)>1.2.3</%(VersionProperty)>'->Distinct(), ' ')$(___P__FamilySwitchFix)
 or = pin a package alone there: <PackageVersion Include="..." Version="1.2.3" />
 or = remove the reference
-silence = none
-
-[FIX001]
-severity = error
-family = Company values
-title = A fixed value of the company is set again
-when = the repository, its team, the csproj or a `-p:` sets a property `company/init.props` of the SDK sets without a condition; a variable of the environment does not count, the company's value stands
-text = $(MSBuildProjectName) sets @(___P__ChangedValue->'%(Identity)', ', '), which company/init.props of __N__.Sdk fixes for every repository.
-fix = delete the line that sets it, in Directory.Build.props, the csproj or a file they import, or the -p: argument
-or = to let repositories choose, make it a default in company/init.props of the SDK: <Name Condition="'%24(Name)'==''">value</Name>
 silence = none
 
 [PACK001]

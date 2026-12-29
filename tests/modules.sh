@@ -1,6 +1,6 @@
 # Modules: template/kit.modules is the one list of modules. The kit's own copy imports each module's files from
 # Sdk.props / Sdk.targets behind its switch (Core has none), and tools/docs-check.sh holds every module to one
-# folder with at most <name>.props, <name>.targets and res/, the imports kit.modules names, and a doc page whose
+# folder with .props and .targets files and res/, the imports kit.modules names, and a doc page whose
 # heading names it; here a broken copy of the repository proves that each of those rules fails. The import order
 # itself is tested by the tool's tests (tool/DragoAnt.Build.Sdk.Tool.Tests).
 # Sourced by tests/suite.sh after tests/sdk.sh: uses its pass, bad, $out, $here and $kit (the generated Sdk/).
@@ -36,9 +36,12 @@ md_expect() {
 md_fresh
 if sh "$md_root/tools/docs-check.sh" > "$md_root.log" 2>&1; then pass "modules: docs-check passes on a copy of the repository"
 else bad "modules: docs-check fails on an unchanged copy (see $md_root.log)"; fi
-echo '<Project />' > "$md_root/template/__N__.Testing/extra.targets"
-md_expect "on a module with a file of other name" "__N__.Testing/extra.targets: a module holds only Testing.props, Testing.targets and res/"
-rm "$md_root/template/__N__.Testing/extra.targets"
+echo 'x' > "$md_root/template/__N__.Testing/extra.txt"
+md_expect "on a module with a file of another kind" "__N__.Testing/extra.txt: a module holds only .props and .targets files and res/"
+rm "$md_root/template/__N__.Testing/extra.txt"
+mkdir -p "$md_root/template/__N__.Testing/res" && echo '<Project />' > "$md_root/template/__N__.Testing/res/extra.targets"
+md_expect "on a build file in res/" "__N__.Testing/res/extra.targets: res/ holds resources; a build file stands in the folder of its module"
+rm -r "$md_root/template/__N__.Testing/res"
 mkdir -p "$md_root/template/__N__.Stray" && echo '<Project />' > "$md_root/template/__N__.Stray/Stray.props"
 md_expect "on a module folder kit.modules does not list" "template/__N__.Stray: a module folder template/kit.modules does not list"
 rm -rf "$md_root/template/__N__.Stray"

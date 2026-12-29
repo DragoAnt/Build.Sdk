@@ -36,7 +36,7 @@ public sealed class AnalyzerTests : IDisposable
 
     string Copy(string name, params (string File, string Text)[] company)
     {
-        var c = TestKit.Company(TestKit.Config(scratch, name, TestKit.Minimal), company);
+        var c = TestKit.Company(TestKit.Config(scratch, name, TestKit.Minimal), TestKit.Wired(company));
         var r = TestKit.DaSdk("generate", c);
         Assert.True(r.Code == 0, r.All);
         return c;
@@ -124,8 +124,8 @@ public sealed class AnalyzerTests : IDisposable
     [InlineData(-100, 2, 3, "company/init.globalconfig: its global_level -100 is not between 0 and 98")]
     public void Generate_refuses_a_level_that_does_not_win_over_the_one_above_it(int company, int chapter, int team, string reason)
     {
-        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("init.globalconfig", Rules(company)), ("teams/shop/init.globalconfig", Rules(chapter)),
-            ("teams/shop/payments.globalconfig", Rules(team)), ("teams/shop/web.props", "<Project />\n"));
+        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), TestKit.Wired(("init.globalconfig", Rules(company)), ("teams/shop/init.globalconfig", Rules(chapter)),
+            ("teams/shop/payments.globalconfig", Rules(team)), ("teams/shop/web.props", "<Project />\n")));
         var r = TestKit.DaSdk("generate", c);
         Assert.Equal(1, r.Code);
         Assert.Single(r.Error.Split('\n'), l => l.Contains(reason, StringComparison.Ordinal));
@@ -140,16 +140,16 @@ public sealed class AnalyzerTests : IDisposable
         var unread = Of("unread", ("rules/a.globalconfig", Rules(10)));
         Assert.Contains("company/rules/a.globalconfig: no file of company/ includes it, so no build reads it; add <GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory)a.globalconfig\" /> to company/rules/a.props", unread.Error);
         Assert.Contains("company/teams/a.props: includes b.globalconfig, and there is no such file", Of("missing", ("teams/a.props", Level(null, "b.globalconfig"))).Error);
-        Assert.Contains("company/teams/a.props: includes a.globalconfig, which the SDK loads by its name; delete the line", Of("named", ("teams/a.props", Level(null, "a.globalconfig")), ("teams/a.globalconfig", Rules(10))).Error);
-        Assert.Contains("company/teams/a.targets: includes b.globalconfig too late: the compiler's targets have read the list before a .targets or analyzers file of company/; move the line to the .props file of the level", Of("late", ("teams/a.targets", Level(null, "b.globalconfig")), ("teams/b.globalconfig", Rules(10))).Error);
+        Assert.Contains("company/init.props: includes init.globalconfig, which the SDK loads by its name; delete the line", Of("named", ("init.props", Level(null, "init.globalconfig")), ("init.globalconfig", Rules(10))).Error);
+        Assert.Contains("company/teams/a.targets: includes b.globalconfig too late: the compiler's targets have read the list before a .targets file of company/; move the line to the .props file of the level", Of("late", ("teams/a.props", "<Project />\n"), ("teams/a.targets", Level(null, "b.globalconfig")), ("teams/b.globalconfig", Rules(10))).Error);
         Assert.Equal((1, 1, 1), (two.Code, unread.Code, Of("again", ("teams/a.props", Level(null, "b.globalconfig"))).Code));
-        // MSBuild reads a file that two levels import once, so its rules are of the upper level alone.
+        // MSBuild reads a file that two files import once.
         const string shared = "<Project>\n  <Import Project=\"$(MSBuildThisFileDirectory)../../shared/rules.props\" />\n</Project>\n";
         (string, string)[] both = [("shared/rules.props", Level(null, "extra.globalconfig")), ("shared/extra.globalconfig", Rules(20)), ("teams/shop/init.props", shared), ("teams/shop/web.props", shared)];
         Assert.Equal("", Of("both", both).Error);
-        Assert.Contains("company/teams/shop/web.globalconfig: its global_level 20 does not win over company/shared/extra.globalconfig; write 'global_level = 21'", Of("below", [.. both, ("teams/shop/web.globalconfig", Rules(20))]).Error);
+        Assert.Contains("company/teams/shop/web.globalconfig: its global_level 20 does not win over company/shared/extra.globalconfig; write 'global_level = 21'", Of("below", [.. both[..3], ("teams/shop/web.props", shared.Replace("</Project>", "  <ItemGroup><GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory)web.globalconfig\" /></ItemGroup>\n</Project>")), ("teams/shop/web.globalconfig", Rules(20))]).Error);
         // Teams that never meet may share a level.
-        Assert.Equal(0, Of("apart", ("teams/payments.globalconfig", Rules(30)), ("teams/web.globalconfig", Rules(30))).Code);
+        Assert.Equal(0, Of("apart", TestKit.Wired(("teams/payments.globalconfig", Rules(30)), ("teams/web.globalconfig", Rules(30)))).Code);
     }
 
     /// <summary>The pattern of docs/how-tos/analyzers.md: an item with the version, and its name in the list of the level.</summary>

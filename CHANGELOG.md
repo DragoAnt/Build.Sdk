@@ -4,6 +4,33 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [11.2.0] - 2026-12-29
+
+### What a maintainer of a company's own copy has to do
+
+`Sdk/` of a copy is now this SDK under the company's names and nothing else: no team, value, rule or list of `company/` is in it, and it is the same whatever stands there. No repository that uses a copy or this SDK has to do anything, but for the order of rules below. The table with every file: [From 11.1](./docs/how-tos/customizing.md#from-111).
+
+1. `dotnet tool update --local DragoAnt.Build.Sdk.Tool` (1.2.0), then `da-sdk update sdk.yml 11.2.0`. It names the files below, edits none of them, and removes the old generated files.
+2. **The file of a team imports the file of its folder.** The build loads `company/teams/**/<team>.props` alone, with the `.targets` beside it. Write `<Import Project="init.props" />` as its last line, and `../init.props` in the `init.props` of a folder inside another one. A team needs a `.props` file, and `da-sdk test` says `warn:` where such a line is missing.
+3. **There is no `init.analyzers.props` and no `<team>.analyzers.props` any more.** Move their lines: the company's to `init.targets`, a team's to its `.props`, those that ask `$(IsTestsProject)` to its `.targets`.
+4. **Of the lists of rules `Skip` wins over `Error`, and `Error` over `Warn`, whoever wrote it.** Before, the last level that named a rule won. A team, a repository or a project no longer makes a warning of an error and no longer brings back a rule somebody skips: look at the lines that did ([Rules](./docs/how-tos/analyzers.md#rules)).
+5. **A `.globalconfig` or `BannedSymbols.*.txt` file in `company/teams/`** needs an item in the `.props` beside it. `generate` prints the line. The company's own are still found by their names.
+6. **`DASDKFIX001` is gone.** A value without a condition in `company/init.props` still wins over `Directory.Build.props`, now without a word. To stop a build there, [check it yourself](./docs/how-tos/customizing.md#a-fixed-value).
+7. **A check of yours has a code of its own.** `generate` refuses one with a code of the SDK; switch the feature of that check off, and its code is free.
+8. **The reference pages in `Sdk/docs/` describe the SDK alone.** Write a page for your own codes, `docs/company-codes.md` for example, and let the help links of your checks point there. When there is a folder `docs/`, `da-sdk test` looks for a heading with each code.
+9. `company/folder-readme.md` is copied as it is: put the names in for `{docs-url}`, `{package}` and `{folder}`.
+
+### Other changes
+
+- A new, moved or deleted team, a new package family and an edited company file need no `da-sdk generate`.
+- A `res/` folder of a module holds scripts, texts and rule lists, never a `.props` or `.targets` file.
+
+## [tool 1.2.0] - 2026-12-29
+
+- **It reads the contents from 11.2.0 on.** A copy of 11.1 moves to 11.2.0, or stays on the tool 1.1 ([The tool and the content](./docs/how-tos/generate-sdk.md#the-tool-and-the-content)).
+- `generate` writes nothing of `company/` into `Sdk/`. It still reads the folder and stops at a file no build would read, now with the line that would read it.
+- `da-sdk test` warns, with `warn:` and no failure, of a file in `company/teams/` that does not import the `init` file above it, and looks for the codes of the company's checks in `docs/`.
+
 ## [11.1.0] - 2026-12-29
 
 ### Breaking change of a company's own copy

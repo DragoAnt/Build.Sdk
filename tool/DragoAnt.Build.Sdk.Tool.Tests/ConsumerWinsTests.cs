@@ -23,7 +23,7 @@ public sealed class ConsumerWinsTests : IDisposable
 
     internal static string Repo(string config, string name, IEnumerable<(string Name, string Value)> sentinels, string csproj = "")
     {
-        var sdk = TestKit.Sdk(config).Replace('\\', '/');
+        var sdk = TestKit.Sdk(config).Replace('\\', '/').Replace("%", "%25");
         var dir = Path.Combine(Path.GetDirectoryName(config)!, name);
         Directory.CreateDirectory(dir);
         var set = string.Concat(sentinels.Select(s => $"    <{s.Name}>{s.Value}</{s.Name}>\n"));

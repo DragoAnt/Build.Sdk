@@ -67,6 +67,33 @@ internal static class TestKit
         return config;
     }
 
+    /// <summary>The files of company/teams/ with the lines a person writes: a .props beside each rule file and list of symbols includes it, and each .props imports the init.props above it.</summary>
+    public static (string File, string Text)[] Wired(params (string File, string Text)[] files)
+    {
+        var all = files.ToDictionary(f => f.File, f => f.Text);
+        var lines = new Dictionary<string, string>();
+        foreach (var f in all.Keys.Where(f => f.StartsWith("teams/", StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToList())
+        {
+            var (folder, name) = (f[..(f.LastIndexOf('/') + 1)], f[(f.LastIndexOf('/') + 1)..]);
+            var (item, level) = name.EndsWith(".globalconfig", StringComparison.Ordinal) ? ("GlobalAnalyzerConfigFiles", Regex.Replace(name, @"(\.tests)?\.globalconfig$", "")) : name.StartsWith("BannedSymbols.", StringComparison.Ordinal) ? ("AdditionalFiles", name[14..^4]) : ("", "");
+            if (item.Length == 0) continue;
+            all.TryAdd(folder + level + ".props", "<Project />\n");
+            lines[folder + level + ".props"] = lines.GetValueOrDefault(folder + level + ".props") + $"  <ItemGroup><{item} Include=\"$(MSBuildThisFileDirectory){name}\" /></ItemGroup>\n";
+        }
+        foreach (var f in all.Keys.Where(f => f.StartsWith("teams/", StringComparison.Ordinal) && f.EndsWith(".props", StringComparison.Ordinal)).ToList())
+        {
+            var parts = f.Split('/')[1..^1];
+            for (var up = f.EndsWith("/init.props", StringComparison.Ordinal) ? 1 : 0; up <= parts.Length; up++)
+                if (all.ContainsKey("teams/" + string.Concat(parts.SkipLast(up).Select(p => p + "/")) + "init.props"))
+                {
+                    lines[f] = lines.GetValueOrDefault(f) + $"  <Import Project=\"{string.Concat(Enumerable.Repeat("../", up))}init.props\" />\n";
+                    break;
+                }
+        }
+        foreach (var (f, add) in lines) all[f] = Regex.Replace(all[f], @"<Project />\s*$", "<Project>\n</Project>\n").Replace("</Project>", add + "</Project>");
+        return [.. all.Select(f => (f.Key, f.Value))];
+    }
+
     /// <summary>The text of a company file that gives values, each in the form a repository can override.</summary>
     public static string Values(params (string Name, string Value)[] values) =>
         "<Project>\n  <PropertyGroup>\n" + string.Concat(values.Select(v => $"    <{v.Name} Condition=\"'$({v.Name})'==''\">{v.Value}</{v.Name}>\n")) + "  </PropertyGroup>\n</Project>\n";

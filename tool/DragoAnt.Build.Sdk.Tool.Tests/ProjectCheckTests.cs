@@ -49,7 +49,7 @@ public sealed class ProjectCheckTests : IDisposable
             <Project>
               <ItemGroup><Framework Include="net10.0;net8.0" /></ItemGroup>
               <Target Name="CompareBoth">
-                <MSBuild Projects="{TestKit.Gen(c)}/Northwind.Build.Parity/res/Compare.targets" Targets="Compare"
+                <MSBuild Projects="{TestKit.Gen(c)}/Northwind.Build.Parity/Compare.targets" Targets="Compare"
                          Properties="ParityFramework=%(Framework.Identity);ParityMoniker=%(Framework.Identity);ParitySolution=$(MSBuildProjectDirectory)/Two.slnx;ParitySources=first:warn:First[.],second:warn:Second[.];ParityOwn=Par.Old/1.0.0/|Par.Ahead/2.0.0/;ParityFile=Directory.Packages.props" />
               </Target>
             </Project>

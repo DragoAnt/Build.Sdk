@@ -6,15 +6,15 @@ namespace DragoAnt.Build.Sdk.Tool;
 internal sealed record Team(string Name, string Folder);
 
 /// <summary>
-/// The folders of company/teams/, to any depth: init.* counts for every team in its folder and below, any other name is a team.
-/// The generator writes the chain of each team into the copy (Generator.WriteTeams), so no build searches a folder.
+/// The folders of company/teams/, to any depth. A team is a .props file with any name but init, and a build loads it with the .targets beside it
+/// (Sdk.props of the template). The rest is what these import, the init.* of a folder by custom: the tool only looks whether they do.
 /// </summary>
 internal sealed class TeamTree
 {
-    /// <summary>What a level can have; a team needs one of the first three.</summary>
-    public const string Props = ".props", Targets = ".targets", Rules = ".globalconfig", TestsRules = ".tests.globalconfig", Analyzers = ".analyzers.props";
+    /// <summary>What stands beside a team; a team needs the first.</summary>
+    public const string Props = ".props", Targets = ".targets", Rules = ".globalconfig", TestsRules = ".tests.globalconfig";
     const string Root = "teams/", Allowed = "^[a-z0-9._-]+$";
-    static readonly Regex LevelFile = new(@"^teams/(?<folder>(?:[^/]+/)*)(?<name>[^/.][^/]*?)(?<kind>\.tests\.globalconfig|\.analyzers\.props|\.globalconfig|\.props|\.targets)$", RegexOptions.IgnoreCase);
+    static readonly Regex LevelFile = new(@"^teams/(?<folder>(?:[^/]+/)*)(?<name>[^/.][^/]*?)(?<kind>\.tests\.globalconfig|\.globalconfig|\.props|\.targets)$", RegexOptions.IgnoreCase);
 
     readonly HashSet<string> paths;
     readonly List<(string Path, string Folder, string Name, string Kind)> files;
@@ -24,7 +24,7 @@ internal sealed class TeamTree
     {
         this.paths = paths.Where(p => p.StartsWith(Root, StringComparison.OrdinalIgnoreCase)).ToHashSet(StringComparer.Ordinal);
         files = this.paths.Select(p => (Path: p, Match: LevelFile.Match(p))).Where(f => f.Match.Success).Select(f => (f.Path, f.Match.Groups["folder"].Value, f.Match.Groups["name"].Value, f.Match.Groups["kind"].Value)).OrderBy(f => f.Path, StringComparer.Ordinal).ToList();
-        Teams = files.Where(f => f.Name != "init" && (f.Kind is Props or Targets or Rules)).Select(f => new Team(f.Name, f.Folder)).Distinct().OrderBy(t => t.Name, StringComparer.Ordinal).ToList();
+        Teams = files.Where(f => f.Name != "init" && f.Kind is Props).Select(f => new Team(f.Name, f.Folder)).Distinct().OrderBy(t => t.Name, StringComparer.Ordinal).ToList();
     }
 
     public static TeamTree Of(Config config) => new(!Directory.Exists(Path.Combine(config.CompanyFolder, "teams")) ? []
@@ -32,22 +32,30 @@ internal sealed class TeamTree
 
     public IReadOnlyList<Team> Teams { get; }
 
-    /// <summary>The levels a team is in, from the outermost folder down to the team itself: a path below company/ without the ending of a file.</summary>
-    static IEnumerable<string> Levels(Team team) => team.Folder.Split('/', StringSplitOptions.RemoveEmptyEntries).Aggregate(new List<string> { Root }, (l, f) => [.. l, l[^1] + f + "/"]).Select(f => f + "init").Append(Root + team.Folder + team.Name);
+    /// <summary>The files a build loads for the team by its name.</summary>
+    public IEnumerable<string> Files(Team team, params string[] kinds) => kinds.Select(k => Root + team.Folder + team.Name + k).Where(paths.Contains);
 
-    /// <summary>The files of one kind the team loads, the outermost first.</summary>
-    public IEnumerable<string> Files(Team team, string kind) => Levels(team).Select(l => l + kind).Where(paths.Contains);
-
-    /// <summary>The lists of symbols of the analyzer BannedApi, the outermost first.</summary>
-    public IEnumerable<string> BannedSymbols(Team team) => Levels(team).Select(l => l.Insert(l.LastIndexOf('/') + 1, "BannedSymbols.") + ".txt").Where(paths.Contains);
-
-    /// <summary>The files of these kinds, level by level, the outermost first.</summary>
-    public IEnumerable<IReadOnlyList<string>> ByLevel(Team team, params string[] kinds) => Levels(team).Select(l => kinds.Select(k => l + k).Where(paths.Contains).ToList());
+    /// <summary>The files of a team or a folder that do not import the init file above them, nearest first, and the line that does. It can be on purpose.</summary>
+    public IEnumerable<(string File, string Line)> WithoutFolder(Config config)
+    {
+        foreach (var kind in new[] { Props, Targets })
+        {
+            var folders = files.Where(f => f.Name == "init" && f.Kind == kind).Select(f => f.Folder).ToHashSet(StringComparer.Ordinal);
+            foreach (var (folder, name) in Teams.Select(t => (t.Folder, t.Name)).Concat(folders.Select(f => (f, "init"))).OrderBy(f => f.Item1 + f.Item2, StringComparer.Ordinal))
+            {
+                var above = Enumerable.Range(0, folder.Count(c => c == '/') + 1).Skip(name == "init" ? 1 : 0).Select(n => (Up: n, Folder: string.Concat(folder.Split('/', StringSplitOptions.RemoveEmptyEntries).SkipLast(n).Select(f => f + "/"))));
+                if (above.Where(a => folders.Contains(a.Folder)).Take(1).ToList() is not [var (up, at)]) continue;
+                var file = Root + folder + name + kind;
+                if (!paths.Contains(file) || !OwnChecks.Reached(config, [file]).Contains($"company/{Root}{at}init{kind}"))
+                    yield return (file, $"<Import Project=\"{string.Concat(Enumerable.Repeat("../", up))}init{kind}\" /> as its last line{(paths.Contains(file) ? "" : ", in a new file")}");
+            }
+        }
+    }
 
     /// <summary>Names the SDK would read as a part of a file's name.</summary>
-    static readonly string[] Reserved = ["init", "tests", "analyzers"];
+    static readonly string[] Reserved = ["init", "tests"];
 
-    public IEnumerable<string> Problems(Config config)
+    public IEnumerable<string> Problems()
     {
         // Folders with files of a level; any other folder is the company's own.
         foreach (var folder in files.SelectMany(f => Enumerable.Range(0, f.Folder.Length).Where(i => f.Folder[i] == '/').Select(i => f.Folder[..(i + 1)])).Distinct().Order(StringComparer.Ordinal))
@@ -66,24 +74,12 @@ internal sealed class TeamTree
             if (file != file.ToLowerInvariant()) yield return $"company/{path}: rename it to {file.ToLowerInvariant()}: the SDK looks for a team's files in lower case, and Linux finds no other";
             else if (!Regex.IsMatch(file, Allowed)) yield return $"company/{path}: name it with letters, digits and . _ - only";
             else if (name != "init" && Reserved.Contains(name)) yield return $"company/{path}: '{name}' is no name for a team: the SDK gives it a meaning in the name of a file";
-            else if (Regex.Match(name, @"^(.+)\.(analyzers|tests)$") is { Success: true } m) yield return $"company/{path}: name it {m.Groups[1].Value}{(m.Groups[2].Value == "tests" ? TestsRules : Analyzers)}: the SDK looks for no other";
-            else if (name != "init" && !Teams.Contains(new Team(name, folder))) yield return $"company/{path}: {NoTeam(name)}";
-            else if (kind == Analyzers && !config.Modules.GetValueOrDefault("Analyzers")) yield return NeedsModule($"company/{path}");
+            else if (Regex.Match(name, @"^(.+)\.tests$") is { Success: true } m) yield return $"company/{path}: a team is named so; rules for tests are in {m.Groups[1].Value}{TestsRules}, and MSBuild lines for them in {m.Groups[1].Value}{Targets}";
+            else if (kind is Targets && name != "init" && !Teams.Contains(new Team(name, folder))) yield return $"company/{path}: {NoTeam(name)}";
         }
     }
 
     /// <summary>Where a file of a team belongs that stands where no team has its name.</summary>
     string NoTeam(string name) => Teams.FirstOrDefault(t => t.Name == name) is { } team ? $"the team {name} is in company/{Root}{team.Folder}, so no build reads it; move it there"
-        : "no team has that name, so no build reads it; a team has a .props, .targets or .globalconfig file of its own";
-
-    /// <summary>What is wrong with a list of symbols by where it stands, or null.</summary>
-    public string? Misplaced(string path)
-    {
-        var (folder, name) = (path[..(path.LastIndexOf('/') + 1)], Path.GetFileName(path)["BannedSymbols.".Length..^".txt".Length]);
-        var inTeams = folder.StartsWith(Root, StringComparison.Ordinal);
-        if (name == "init") return folder.Length == 0 || inTeams && Teams.Any(t => (Root + t.Folder).StartsWith(folder, StringComparison.Ordinal)) ? null : "no team is in its folder or below it, so no build reads it";
-        return inTeams && Teams.Contains(new Team(name, folder[Root.Length..])) ? null : NoTeam(name);
-    }
-
-    public static string NeedsModule(string file) => $"{file}: the module Analyzers loads it, and the configuration leaves the module out; add 'Analyzers: on' under module: or delete the file";
+        : "no team has that name, so no build reads it; a team has a .props file, which can be an empty <Project />";
 }

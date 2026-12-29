@@ -20,19 +20,18 @@ A company SDK, a [generated copy](./generate-sdk.md), carries its defaults in `c
 | File | Loaded | Holds |
 | --- | --- | --- |
 | `company/init.props` | in every repository, before the SDK's props | the company's values: owner, licence, version strategy, warnings, `NoWarn`, banned packages. It names at least `ManufacturerName` |
-| `company/init.targets` | in every repository, before the SDK's targets | what needs the csproj: checks, properties that follow from it |
+| `company/init.targets` | in every repository, after the csproj and before the SDK's targets | what needs the csproj: checks, properties that follow from it, [analyzers and rules](./analyzers.md#rules) |
 | `company/implicit-packages/<family>.targets` | in every repository, after `init.targets` | the ids and the version property of one [package family](../reference/implicit-packages.md#a-family-of-your-own) |
-| `company/init.analyzers.props` | after the csproj, before the ones of the team | [analyzers and rules](./analyzers.md#rules) |
-| `company/init.globalconfig`, `init.tests.globalconfig` | in every C# project, in every test project | [rule severities](./analyzers.md#rule-files) |
-| `company/teams/<team>.props`, `.targets`, `.analyzers.props`, `.globalconfig`, `.tests.globalconfig` | the same, in a repository of that team | the team's values |
-| `company/teams/<folder>/init.*`, the same five | the same, in a repository of every team in the folder and below it | the values these [teams share](#folders-of-teams) |
+| `company/init.globalconfig`, `init.tests.globalconfig` | in every C# project, in every test project | [options of rules](./analyzers.md#rule-files) |
+| `company/teams/**/<team>.props` | before `init.props`, in a repository of that team | all of the team: its values, analyzers and rules, and the import of [what it shares](#folders-of-teams) |
+| `company/teams/**/<team>.targets` | before `init.targets`, in a repository of that team | only the lines of the team that need the csproj, `$(IsTestsProject)` for one |
 | `company/package.icon.png` | | the icon of the SDK package, and the default one of the packages built on it |
-| `company/folder-readme.md` | | the text of `<local-folder>/README.md` instead of the kit's; `da-sdk generate` writes the finished text into `Sdk/`, with `{docs-url}`, `{package}` and `{folder}` filled in from `sdk.yml` (without a docs site, no line that names `{docs-url}`), and a build only copies it |
+| `company/folder-readme.md` | | the text of `<local-folder>/README.md`, copied as it is, instead of the SDK's |
 
-**A value is fixed or a default**, by the way `company/init.props` writes it:
+**A value is a default or the company's word**, by the way `company/init.props` writes it:
 
-- **Without a condition it is fixed**, the same in every repository: the owner's name, the GitLab host, the stable branches. A repository, a csproj or a `-p:` that sets it stops with [`DASDKFIX001`](../reference/codes.md#dasdkfix001); a variable of the environment with that name is ignored. `generate` refuses a team, a folder or another company file that sets it, and a fixed value that the SDK itself changes later (`DASDK_VersionStrategy`, `IsPackable`, `VersionPrefix`, `NoWarn`, `PackageTags`): write those as a default or a list. It reads the names from `init.props` itself, not from a file that one imports, so generate after a change there.
-- **With the condition `'$(X)'==''` it is a default**, and goes to the first that sets it: the repository, its team, the folders above the team, the company, the SDK.
+- **With the condition `'$(X)'==''` it is a default**, and goes to the first that sets it: the repository, its team, the company, the SDK.
+- **Without a condition it wins** over the repository's `Directory.Build.props` and the team, and nothing says so. A csproj and a `-p:` still win over it. A company that wants a build to stop there [checks it itself](#a-fixed-value).
 
 In a `.targets` file the csproj has already spoken: there a property without the condition wins over the csproj, and the company's, read last, over the team's. **Lists add up**: `NoWarn`, `WarningsNotAsErrors` and items such as `DASDK_RestrictPackageReference` keep what the levels before put in.
 
@@ -50,6 +49,32 @@ In a `.targets` file the csproj has already spoken: there a property without the
 ```
 
 Write a value once. `Authors` and `LegalTrademarks` follow `ManufacturerName`, `Company` and `Copyright` follow `FullManufacturerName`, and that is `ManufacturerName` when nothing else sets it; each can still be set by itself. A setting of the SDK package alone, its `Description` or `PackageTags`, goes under `Condition="'$(MSBuildProjectName)'=='Acme.Build.Sdk'"`.
+
+### A fixed value
+
+`init.props` is read after the repository's `Directory.Build.props` and before the csproj, so it can keep what was there before, and `init.targets` can compare:
+
+```xml
+<!-- company/init.props, the first lines and the last one of the group -->
+<_CTSDK_Co_Before>$(ManufacturerName)$(CTSDK_GitLabHost)</_CTSDK_Co_Before>
+<ManufacturerName>Contoso</ManufacturerName>
+<CTSDK_GitLabHost>git.contoso.example</CTSDK_GitLabHost>
+<_CTSDK_Co_Fixed>$(ManufacturerName)|$(CTSDK_GitLabHost)</_CTSDK_Co_Fixed>
+```
+
+```xml
+<!-- company/init.targets -->
+<Project InitialTargets="_CTSDK_Co_FixedValues">
+  <Target Name="_CTSDK_Co_FixedValues" Condition="'$(_CTSDK_IsSdkPackage)'!='true'">
+    <!-- CTSDKFIX001: a repository, a csproj or a -p: sets a value the company fixes. -->
+    <Error Condition="'$(_CTSDK_Co_Before)'!='' OR '$(_CTSDK_Co_Fixed)'!='$(ManufacturerName)|$(CTSDK_GitLabHost)'"
+           Code="CTSDKFIX001" File="$(MSBuildProjectFullPath)" HelpLink="https://contoso.example/build/company-codes.html#ctsdkfix001"
+           Text="$(MSBuildProjectName) sets ManufacturerName or CTSDK_GitLabHost, which the company fixes. Fix: delete the line in Directory.Build.props or the csproj, or the -p: argument. Cannot be switched off. Docs: https://contoso.example/build/company-codes.html#ctsdkfix001" />
+  </Target>
+</Project>
+```
+
+A variable of the environment with such a name counts as set too. [`samples/CompanyCopy`](https://github.com/DragoAnt/MSBuildKit/blob/main/samples/CompanyCopy/company/init.targets) has the check whole.
 
 ### Teams
 
@@ -74,76 +99,96 @@ A repository names its team above the `Sdk.props` import, in any case; the files
 
 **Tags** add up in `PackageTags`, as every list in MSBuild: a repository, a team, a [folder of teams](#folders-of-teams) and the company each write `<PackageTags>$(PackageTags);money</PackageTags>`, without a condition; the SDK adds none for a team. A csproj adds in the same form, and one that writes `<PackageTags>api</PackageTags>` has that tag alone. Only a project whose csproj leaves `PackageTags` alone also gets the tags of its [Roslyn kind](./roslyn.md) and of the ticket of its branch. No tag is packed twice.
 
-A name without a file, or one set too late, stops the build with [`DASDKTEAM001`](../reference/codes.md#dasdkteam001), which lists the teams. A repository without a team gets the company's defaults; `<DASDK_TeamRequired>true</DASDK_TeamRequired>` in `company/init.props` asks every package that is packed on a CI for one ([Packaging](../reference/packaging.md#what-a-package-needs)).
+The build looks for `payments.props` in `company/teams/` and every folder in it, so a team needs that file, and nothing is generated for it. A name without a file, or one set too late, stops the build with [`DASDKTEAM001`](../reference/codes.md#dasdkteam001), which lists the teams. A repository without a team gets the company's defaults; `<DASDK_TeamRequired>true</DASDK_TeamRequired>` in `company/init.props` asks every package that is packed on a CI for one ([Packaging](../reference/packaging.md#what-a-package-needs)).
 
 ### Folders of teams
 
-A chapter, a department, a group of teams: make it a folder in `company/teams/`, inside another one if you like, to any depth. One rule: **`init.*` counts for every team in its folder and below, and any other name is a team.**
+A chapter, a department, a group of teams: make it a folder in `company/teams/`, inside another one if you like. What its teams share stands in an `init.props`, **and the file of each team imports it**:
 
 ```text
 company/
-  init.props  init.analyzers.props  init.globalconfig      everyone
+  init.props  init.targets          everyone
   teams/
-    platform.props                                         the team platform
+    platform.props                  the team platform
     shop/
-      init.props  init.analyzers.props  init.globalconfig  every team in shop/ and below
-      shop-api.props                                       the team shop-api
+      init.props                    what the teams in shop/ share
+      shop-api.props                the team shop-api
       checkout/
-        init.props                                         every team in checkout/
-        payments.props  payments.targets                   the team payments
+        init.props                  imports ../init.props
+        payments.props              the team payments, imports init.props
+        payments.targets            its lines that need the csproj
 ```
 
-- **A repository names only its team**, `payments`; so a name is in the whole tree once. `generate` names both files when it is not.
-- **The order for `payments`**: a value goes to the first that sets it, of the repository, `payments.props`, `checkout/init.props`, `shop/init.props` and `company/init.props`. Of the [rules](./analyzers.md#rules) the last one counts: the company, `shop`, `checkout`, `payments`, the repository, the csproj.
-- **That holds for a default, a value with the condition `'$(X)'==''`.** Without one the outermost level that writes the value wins, over the team and over what the repository sets above the import. Only a value in `company/init.props` is guarded: a repository that sets it again stops with [`DASDKFIX001`](../reference/codes.md#dasdkfix001).
-- **A folder needs no file of its own**, but a team in it or below it. A team has a `.props`, `.targets` or `.globalconfig` file, which can be an empty `<Project />`. All names are in lower case; `init`, `tests` and `analyzers` name no team and no folder of teams.
-- **Every `.props`, `.targets` or `.globalconfig` file in `teams/` is a team or an `init.*`.** MSBuild files that several levels import go into another folder of `company/`. Scripts and texts can stand anywhere.
-- **Generate after you add, move or delete a file there.** `da-sdk generate` writes the files of each team as a plain list of imports, `Sdk/<prefix>.Core/res/teams/payments.props`, so a build searches nothing and a binary log shows the order. `generate --check` fails when a list is old.
-
 ```xml
-<!-- company/teams/shop/init.props -->
+<!-- company/teams/shop/checkout/payments.props -->
 <Project>
   <PropertyGroup>
-    <PackageTags>$(PackageTags);shop</PackageTags>
+    <PackageTags>$(PackageTags);team:payments</PackageTags>
   </PropertyGroup>
+  <Import Project="init.props" />
 </Project>
 ```
 
-A package of the team `payments` has the tags `team:payments` and `shop`.
+```xml
+<!-- company/teams/shop/checkout/init.props -->
+<Project>
+  <PropertyGroup>
+    <PackageTags>$(PackageTags);checkout</PackageTags>
+  </PropertyGroup>
+  <Import Project="../init.props" />
+</Project>
+```
+
+- **The SDK loads the file of the team alone.** `init.props` is a name by custom: a team that leaves the import out gets nothing of its folder, and `da-sdk test` names it with `warn:`, no failure, since that can be meant.
+- **The import is the last line**, so the team's defaults come first: a value goes to the first that sets it, of the repository, `payments.props`, `checkout/init.props`, `shop/init.props` and `company/init.props`.
+- **`payments.targets` is loaded beside `payments.props`**, and imports an `init.targets` of its folder the same way. Rule files and lists of banned symbols are [items the team's `.props` adds](./analyzers.md#rule-files).
+- **A repository names only its team**, `payments`; so a name is in the whole tree once, in lower case. `generate` names both files when it is not. `init` and `tests` name no team and no folder of teams.
+- **Every `.props` file in `teams/` is a team or an `init.props`.** What several teams import from elsewhere goes into another folder of `company/`. Scripts and texts can stand anywhere.
+- **A team moves with `git mv`**, with its import line set to the new place.
 
 ### From the layout of 11.0
 
 11.0 had a file per chapter in `company/chapters/`, which its teams import. `da-sdk generate` refuses that layout and names what it found. Move the files with `git mv`:
 
-| 11.0 | From 11.1.0 on |
+| 11.0 | From 11.2.0 on |
 | --- | --- |
-| `company/analyzers.init.props` | `company/init.analyzers.props` |
+| `company/analyzers.init.props` | its lines go into `company/init.targets` |
 | `company/chapters/shop.props`, `.globalconfig`, `.tests.globalconfig` | `company/teams/shop/init.props`, `.globalconfig`, `.tests.globalconfig` |
 | `company/chapters/shop.checkout.props`, a part of `shop` | `company/teams/shop/checkout/init.props` |
-| `company/chapters/analyzers.shop.props` | `company/teams/shop/init.analyzers.props` |
+| `company/chapters/analyzers.shop.props` | its lines go into `company/teams/shop/init.props`, or `init.targets` when they need the csproj |
 | `company/chapters/BannedSymbols.shop.txt` | `company/teams/shop/BannedSymbols.init.txt` |
 | `company/teams/payments.*` of a team that imports `shop` | `company/teams/shop/payments.*` |
-| `company/teams/analyzers.payments.props` | `company/teams/shop/payments.analyzers.props` |
+| `company/teams/analyzers.payments.props` | its lines go into `company/teams/shop/payments.props`, or `payments.targets` when they need the csproj |
 
-These lines are no longer needed:
+Change the lines:
 
-- the `Import` of a chapter, in a team's file and in another chapter's;
-- the property with the name of the chapter, `…_Chapter`;
-- the `GlobalAnalyzerConfigFiles` and `AdditionalFiles` lines of a chapter's `.globalconfig` and `BannedSymbols` file. Any other line of that kind stays.
+- the `Import` of a chapter becomes `<Import Project="init.props" />`, or `../init.props` from a folder to the one above;
+- the property with the name of the chapter, `…_Chapter`, goes;
+- the `GlobalAnalyzerConfigFiles` and `AdditionalFiles` lines stay with the file they name.
+
+### From 11.1
+
+11.1 loaded the `init.*` files of a folder by their names, and rules from `init.analyzers.props` and `<team>.analyzers.props`. `da-sdk update` names each file that needs a change:
+
+| 11.1 | From 11.2.0 on |
+| --- | --- |
+| `teams/shop/init.props`, `init.targets`, loaded for every team in `shop/` | the same files, and the last line of each team's `.props` or `.targets` imports them |
+| a team with a `.targets` or a `.globalconfig` file alone | a `.props` file too, which can be an empty `<Project />` |
+| `company/init.analyzers.props` | its lines in `company/init.targets` |
+| `<team>.analyzers.props`, a folder's `init.analyzers.props` | its lines in the `.props` beside it, those that ask `$(IsTestsProject)` in the `.targets` |
+| `.globalconfig` and `BannedSymbols.*.txt` in `teams/`, loaded by their names | [an item in the `.props` beside them](./analyzers.md#rule-files) |
+| the error `FIX001` for a value without a condition that somebody sets again | [a check of your own](#a-fixed-value) |
+| a check of yours in place of one of the SDK | its feature `off`, or [a code of its own](./generate-sdk.md#a-check-of-your-own) |
 
 A team that imports two chapters goes into the folder of one, and its own file gets what it needs of the other. A path in a moved file that starts with `$(MSBuildThisFileDirectory)..` needs one more `../` for each folder.
 
 ### Rule severities
 
-Which code rules warn, stop the build or are off is in a file of its own per level, `init.analyzers.props` or `<team>.analyzers.props`, and the last level that names a rule wins: [Analyzers and rule severities](./analyzers.md#rules).
+Which code rules warn, stop the build or are off stands in the same files as everything else: [Analyzers and rule severities](./analyzers.md#rules).
 
 ```xml
-<!-- company/teams/shop/payments.analyzers.props -->
-<Project>
-  <PropertyGroup>
-    <DASDK_RulesError>$(DASDK_RulesError);CA1305</DASDK_RulesError>
-  </PropertyGroup>
-</Project>
+<!-- company/teams/shop/payments.props -->
+<DASDK_RulesError>$(DASDK_RulesError);CA1305</DASDK_RulesError>
 ```
 
 ## The owner layer

@@ -1,8 +1,9 @@
 <Project>
-  <!-- doc: Contoso's values. One without a condition is fixed: a repository, a team or a project that sets it stops. One with a condition is a
-       default: what a repository sets above the Sdk.props import wins, then its team's file (teams/). -->
+  <!-- Contoso's values. One with a condition is a default: what a repository sets above the Sdk.props import wins, then its team's file (teams/).
+       One without a condition is the company's word, and CTSDKFIX001 in init.targets stops who sets it: a new one goes into both lists and into the check. -->
 
   <PropertyGroup>
+    <_CTSDK_Contoso_Before>$(ManufacturerName)$(FullManufacturerName)$(CTSDK_GitLabHost)</_CTSDK_Contoso_Before>
     <!-- The owner of every package; Authors, Company and Copyright follow from it. -->
     <ManufacturerName>Contoso</ManufacturerName>
     <FullManufacturerName>Contoso Ltd</FullManufacturerName>
@@ -11,6 +12,7 @@
     <!-- doc: Tags add up: the repository's, its team's, these. -->
     <PackageTags>$(PackageTags);contoso</PackageTags>
     <CTSDK_GitLabHost>git.contoso.example</CTSDK_GitLabHost>
+    <_CTSDK_Contoso_Fixed>$(ManufacturerName)|$(FullManufacturerName)|$(CTSDK_GitLabHost)</_CTSDK_Contoso_Fixed>
 
     <!-- Libraries are packages, versions come from the release tag, and warnings are errors but for a vulnerability published overnight. -->
     <IsPackable Condition="'$(IsPackable)'==''">true</IsPackable>

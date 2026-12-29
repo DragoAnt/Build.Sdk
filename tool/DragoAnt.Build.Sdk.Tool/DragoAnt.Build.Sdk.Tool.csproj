@@ -11,7 +11,7 @@
     <PackageId>DragoAnt.Build.Sdk.Tool</PackageId>
     <AssemblyName>da-sdk</AssemblyName>
     <RootNamespace>DragoAnt.Build.Sdk.Tool</RootNamespace>
-    <Version Condition="'$(Version)'==''">1.1.0-local</Version>
+    <Version Condition="'$(Version)'==''">1.2.0-local</Version>
     <Authors>DragoAnt</Authors>
     <Description>da-sdk, the tool of DragoAnt.Build.Sdk: generates a company's own copy of the MSBuild SDK from one YAML file, tests, packs and documents it, and migrates a git repository to an SDK.</Description>
     <PackageTags>msbuild sdk generator migration</PackageTags>

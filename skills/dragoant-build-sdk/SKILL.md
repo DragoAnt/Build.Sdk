@@ -24,7 +24,7 @@ Three files at the root. Take the newest version: `dotnet package search DragoAn
 ```json
 {
   "sdk": { "version": "11.0.100", "rollForward": "latestFeature" },
-  "msbuild-sdks": { "DragoAnt.Build.Sdk": "11.1.0" },
+  "msbuild-sdks": { "DragoAnt.Build.Sdk": "11.2.0" },
   "test": { "runner": "Microsoft.Testing.Platform" }
 }
 ```
@@ -88,7 +88,7 @@ No rule is on until somebody asks. In `Directory.Build.props`, above the import:
 <DASDK_RulesError>$(DASDK_RulesError);CA1305;MA0002</DASDK_RulesError>
 ```
 
-- `DASDK_RulesError`, `DASDK_RulesWarn` and `DASDK_RulesSkip` hold rule ids alone. **The last level that names a rule wins**: the repository, then the csproj. A copy of the SDK has its company, groups of teams and team before them.
+- `DASDK_RulesError`, `DASDK_RulesWarn` and `DASDK_RulesSkip` hold rule ids alone. Everybody adds to them; `Skip` wins over `Error`, and `Error` over `Warn`, whoever wrote it.
 - A named analyzer reports only the rules in a list. To look at all of them once: `dotnet build --no-incremental -p:DASDK_Analyzers=Meziantou -p:DASDK_AnalyzerRules=all`.
 - What counts in a project: `dotnet build <csproj> -getProperty:DASDK_Rules` prints `CA1305=error;MA0002=error`.
 - A severity in `.editorconfig` beats the lists, with the warning `DASDKRULE004`. Keep a rule in one place, the lists.

@@ -14,7 +14,7 @@ public sealed class RequiredValueTests : IDisposable
     string Copy(string values, params string[] extra)
     {
         var c = TestKit.Company(TestKit.Config(scratch, "c", [.. TestKit.Minimal, .. extra]), ("init.props", $"<Project>\n  <PropertyGroup Condition=\"'$(Owned)'=='true'\">\n    <ManufacturerName>Northwind</ManufacturerName>\n  </PropertyGroup>\n  <PropertyGroup>{values}</PropertyGroup>\n</Project>\n"),
-            ("teams/pay.props", "<Project />\n"), ("teams/web.targets", "<Project />\n"));
+            ("teams/pay.props", "<Project />\n"), ("teams/web.props", "<Project />\n"));
         var r = TestKit.DaSdk("generate", c);
         Assert.True(r.Code == 0, r.All);
         return c;

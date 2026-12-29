@@ -46,8 +46,8 @@ internal sealed class Kit
 
     public static Kit OfCheckout(string root) => Read(Path.GetFullPath(root), root, "checkout+" + CommitOf(root));
 
-    /// <summary>The tool the oldest content that this one reads asks for, that of 11.1.0; tools/compat.sh reads the line too.</summary>
-    static readonly Version Oldest = new(1, 1);
+    /// <summary>The tool the oldest content that this one reads asks for, that of 11.2.0; tools/compat.sh reads the line too.</summary>
+    static readonly Version Oldest = new(1, 2);
 
     /// <summary>
     /// The one place that reads a content. It says which tool it needs, that version or any later one, so the adapter that
@@ -59,7 +59,7 @@ internal sealed class Kit
         var stated = File.Exists(file) ? File.ReadAllText(file).Trim() : "";
         if (!Regex.IsMatch(stated, @"^[0-9]+\.[0-9]+$")) throw new ConfigException($"{name} has no template/tool-version, one line such as 1.0: this tool reads no such content");
         var needs = Version.Parse(stated);
-        if (needs < Oldest) throw new ConfigException($"{name} is older than 11.1.0, the first content this tool reads: pin 11.1.0 or later (da-sdk update), or stay on the tool 1.0");
+        if (needs < Oldest) throw new ConfigException($"{name} is older than 11.2.0, the first content this tool reads: pin 11.2.0 or later (da-sdk update), or stay on the tool {(needs < new Version(1, 1) ? "1.0" : "1.1")}");
         if (needs > Version.Parse(ToolVersion.Split('-')[0]))
             throw new ConfigException($"{name} needs the tool {needs} or later, and this one is {ToolVersion}: dotnet tool update {ToolPackage.ToLowerInvariant()}");
 

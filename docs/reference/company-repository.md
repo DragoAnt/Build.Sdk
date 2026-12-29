@@ -10,12 +10,13 @@ migration.yml               what a repository changes when it moves to your SDK
 company/                    everything of the company, packed whole: MSBuild files, scripts, package.icon.png, folder-readme.md
   init.props, init.targets  its values, and what needs the csproj
   implicit-packages/        a file per package family
-  teams/                    a file per team, in folders to any depth; the init.* of a folder counts for every team in it
+  teams/                    a file per team, in folders to any depth; it imports the init.props of its folder
 Sdk/                        written by da-sdk generate, committed, never edited by hand
   Sdk.props, Sdk.targets    the SDK's entry points: the load order, one flat list each
   Contoso.Build.Core/ ...   one folder per module the copy keeps
-  docs/                     the reference pages, codes.md and properties.md, for your docs site
+  docs/                     the reference pages of the SDK, codes.md and properties.md, for your docs site
   Contoso.Build.Sdk.csproj  the package project, with Directory.Build.props and .targets that import the SDK beside it
+docs/                       your own pages, if you have any: one with a heading for each code of your checks
 tests/                      your own test projects, run by da-sdk test
 dotnet-tools.json           the tool, at an exact version
 nuget.config                your feed, which has to hold DragoAnt.Build.Sdk
@@ -23,7 +24,7 @@ Directory.Version.props     <VersionPrefix> of your SDK, read by da-sdk pack
 .gitlab-ci.yml              GitLab, or .github/workflows/sdk.yml: test, pack, publish
 ```
 
-**One layout.** The package has `Sdk/` and `company/` side by side as the repository has them, so every file finds the others by the same relative path in the repository and in the package. `Sdk/` holds no copy of your files, and the next package carries an edit of one. Only what the generated pages say of your files needs a generate: a check, a property, `folder-readme.md`.
+**One layout.** The package has `Sdk/` and `company/` side by side as the repository has them, so every file finds the others by the same relative path in the repository and in the package. `Sdk/` is the public SDK under your names, and nothing of `company/` is in it: the next package carries an edit of one of your files, and none needs a generate.
 
 **The SDK packs itself.** The package project is a consumer of the SDK in `Sdk/`, as your repositories are: the authors, copyright, licence, icon and repository URL come from `company/` through the SDK's own modules. The project states what they cannot know: the package type, the description, the tags `msbuild` and `sdk` beside the company's and its team's, the readme and the files; and it switches off what suits a library only, symbols, package validation, a documentation file and the lock file of the restore. A module or feature the copy leaves out moves its value into the project.
 

@@ -7,6 +7,11 @@ namespace DragoAnt.Build.Sdk.Tool;
 
 internal sealed record Outcome(bool Ok, string What, string Detail = "")
 {
+    /// <summary>Said, and no failure: it can be on purpose.</summary>
+    public static Outcome Warning(string what, IEnumerable<string> lines) => new(true, what, string.Join("\n", lines)) { Warns = true };
+
+    public bool Warns { get; init; }
+
     public static Outcome Listed(string what, IReadOnlyCollection<string> problems) => new(problems.Count == 0, what, string.Join("\n", problems));
 }
 
@@ -25,7 +30,7 @@ internal static class TestSdk
         var failed = 0;
         void Say(Outcome o)
         {
-            output.WriteLine((o.Ok ? "ok:   " : "FAIL: ") + o.What + (o.Ok || o.Detail.Trim().Length == 0 ? "" : "\n      " + o.Detail.Trim().Replace("\n", "\n      ")));
+            output.WriteLine((o.Warns ? "warn: " : o.Ok ? "ok:   " : "FAIL: ") + o.What + (o.Ok && !o.Warns || o.Detail.Trim().Length == 0 ? "" : "\n      " + o.Detail.Trim().Replace("\n", "\n      ")));
             if (!o.Ok) failed++;
         }
         int Result()
@@ -93,12 +98,17 @@ internal static class TestSdk
         yield return Outcome.Listed($"it holds {GeneratedFolder.Name}/ and the company's files, byte for byte", differ);
     }
 
+    /// <summary>A code of the SDK has its section in the generated page, one of company/ a heading in a page of docs/, when the repository has that folder.</summary>
     static List<string> Undocumented(Config config)
     {
         var page = File.ReadAllText(Path.Combine(config.GeneratedPath, "docs", "codes.md"));
-        var problems = Layout.PackageFiles(config).Where(f => Path.GetExtension(f.File) is ".props" or ".targets" or ".ps1").SelectMany(f => Regex.Matches(Inventory.StripComments(File.ReadAllText(f.File)), $@"(?:(?:Code|Include)=""|['""]){Regex.Escape(config.CodePrefix)}[A-Z]+[0-9]{{3}}(?=['"":])"))
-            .Select(m => m.Value[m.Value.IndexOf(config.CodePrefix, StringComparison.Ordinal)..]).Distinct().Where(c => !page.Contains($"\n### {c}\n", StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToList();
-        return problems;
+        var docs = config.FullPath("docs");
+        var pages = Directory.Exists(docs) ? string.Concat(Tree.Files(docs).Where(f => Path.GetExtension(f) == ".md").Select(f => File.ReadAllText(f) + "\n")) : null;
+        IEnumerable<string> Codes(string from) => Layout.PackageFiles(config).Where(f => f.PackagePath.StartsWith(from, StringComparison.Ordinal) && Path.GetExtension(f.File) is (".props" or ".targets" or ".ps1"))
+            .SelectMany(f => Regex.Matches(Inventory.StripComments(File.ReadAllText(f.File)), $@"(?:(?:Code|Include)=""|['""]){Regex.Escape(config.CodePrefix)}[A-Z]+[0-9]{{3}}(?=['"":])"))
+            .Select(m => m.Value[m.Value.IndexOf(config.CodePrefix, StringComparison.Ordinal)..]).Distinct().Where(c => !page.Contains($"\n### {c}\n", StringComparison.Ordinal)).Order(StringComparer.Ordinal);
+        return [.. Codes("Sdk/").Select(c => $"{c}: no section in {GeneratedFolder.Name}/docs/codes.md"),
+            .. Codes("company/").Where(c => pages != null && !Regex.IsMatch(pages, $@"(?m)^#+ .*(?<![A-Za-z0-9]){c}(?![A-Za-z0-9])")).Select(c => $"{c}: a check of company/, and no page of docs/ has a heading with it: write '### {c}' and what a reader has to do")];
     }
 
     /// <summary>A property of what msbuild -getProperty prints: JSON, at times below a line of MSBuild's own.</summary>
