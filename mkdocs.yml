@@ -1,6 +1,6 @@
 site_name: DragoAnt.Build.Sdk
-site_url: https://dragoant.github.io/MSBuildKit/
-repo_url: https://github.com/DragoAnt/MSBuildKit
+site_url: https://dragoant.github.io/Build.Sdk/
+repo_url: https://github.com/DragoAnt/Build.Sdk
 edit_uri: edit/main/docs/
 docs_dir: docs
 strict: true

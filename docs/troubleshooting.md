@@ -4,7 +4,7 @@ Find the symptom, its cause and the fix. A kit warning or error code such as `DA
 
 ## A value is wrong: fix it in your repository first
 
-Every value the SDK fills (`RepositoryUrl`, `PackageProjectUrl`, `RepositoryBranch`, `RepositoryCommit`, `Authors`, `Company`, `Copyright`, `PackageTags`, `PackageIcon`, `PackageReadmeFile`, `VersionPrefix`, `PackageVersion`, `IsPackable`, the CI-derived `DASDK_*` values, every `DASDK_*` default) is set only when it is still empty, in props and in targets. So a value your repository sets wins: set it in `Directory.Build.props` above the `Sdk.props` import (or in the project file), today, in one line, and report the wrong default afterwards in the [issue tracker](https://github.com/DragoAnt/MSBuildKit/issues) (a company copy: its own repository's).
+Every value the SDK fills (`RepositoryUrl`, `PackageProjectUrl`, `RepositoryBranch`, `RepositoryCommit`, `Authors`, `Company`, `Copyright`, `PackageTags`, `PackageIcon`, `PackageReadmeFile`, `VersionPrefix`, `PackageVersion`, `IsPackable`, the CI-derived `DASDK_*` values, every `DASDK_*` default) is set only when it is still empty, in props and in targets. So a value your repository sets wins: set it in `Directory.Build.props` above the `Sdk.props` import (or in the project file), today, in one line, and report the wrong default afterwards in the [issue tracker](https://github.com/DragoAnt/Build.Sdk/issues) (a company copy: its own repository's).
 
 ```xml
 <PropertyGroup>
@@ -31,7 +31,7 @@ The values the SDK does not let a repository override, and why:
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| `MSB4236: The SDK 'DragoAnt.Build.Sdk' specified could not be found` | the version in `global.json` is not on any feed in `nuget.config`, or the feed cannot be reached (then the error says `No packages exist with this id in source(s): …` after a warning `Unable to load the service index for source …`) | check the version on the [releases page](https://github.com/DragoAnt/MSBuildKit/releases) and the feed; a clean machine needs the feed before its first build ([SDK delivery](./concepts/sdk.md#how-msbuild-finds-the-sdk)) |
+| `MSB4236: The SDK 'DragoAnt.Build.Sdk' specified could not be found` | the version in `global.json` is not on any feed in `nuget.config`, or the feed cannot be reached (then the error says `No packages exist with this id in source(s): …` after a warning `Unable to load the service index for source …`) | check the version on the [releases page](https://github.com/DragoAnt/Build.Sdk/releases) and the feed; a clean machine needs the feed before its first build ([SDK delivery](./concepts/sdk.md#how-msbuild-finds-the-sdk)) |
 | The IDE still builds with the old kit after you changed `global.json` | the IDE resolved the SDK when it loaded the solution | close and reopen the solution. A command-line build picked up the new pin without anything else (measured); `dotnet build-server shutdown` may help an IDE or a long-lived build server (not verified) ([Pinning and updating](./how-tos/install-and-update.md#updating-the-sdk)) |
 | A repacked local SDK changes nothing | that version is already in the NuGet packages folder and is not downloaded again | pack under a new version ([Testing a local build](./how-tos/install-and-update.md#testing-a-local-build)) |
 | `DASDK_Module_<Name>` has no effect | it is set below the `Sdk.props` import or in a csproj, after the kit chose its modules | set it in `Directory.Build.props` above the import ([Choosing modules](./reference/modules.md#choosing-modules)) |

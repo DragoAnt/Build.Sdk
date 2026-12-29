@@ -16,7 +16,7 @@ Create `global.json` at the repository root. It pins the .NET SDK, the kit and t
 }
 ```
 
-The version in `msbuild-sdks` is exact; the [releases page](https://github.com/DragoAnt/MSBuildKit/releases) lists the versions. `"test"` makes `dotnet test` run on [Microsoft.Testing.Platform](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-intro), which the kit's test projects use.
+The version in `msbuild-sdks` is exact; the [releases page](https://github.com/DragoAnt/Build.Sdk/releases) lists the versions. `"test"` makes `dotnet test` run on [Microsoft.Testing.Platform](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-intro), which the kit's test projects use.
 
 Import the kit from two files next to it:
 
@@ -99,7 +99,7 @@ On your machine the version is `9999.0.0`; on GitHub Actions and GitLab CI the v
 
 ## A complete example
 
-[`samples/MinimalLibrary`](https://github.com/DragoAnt/MSBuildKit/tree/main/samples/MinimalLibrary) is a repository with one library and one test project that passes every check, set up as above, with the optional `GitLab` module switched on. The kit's self-test builds, tests and packs a copy of it on Linux and Windows against an SDK packed from the working tree.
+[`samples/MinimalLibrary`](https://github.com/DragoAnt/Build.Sdk/tree/main/samples/MinimalLibrary) is a repository with one library and one test project that passes every check, set up as above, with the optional `GitLab` module switched on. The kit's self-test builds, tests and packs a copy of it on Linux and Windows against an SDK packed from the working tree.
 
 ## Next steps
 

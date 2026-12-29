@@ -49,7 +49,7 @@ tests/              your own test projects, if you have any
 dotnet-tools.json   the tool, at its exact version
 ```
 
-[`samples/CompanyCopy`](https://github.com/DragoAnt/MSBuildKit/blob/main/samples/CompanyCopy/sdk.yml) is a complete example; [Contents of a company repository](../reference/company-repository.md) adds the CI.
+[`samples/CompanyCopy`](https://github.com/DragoAnt/Build.Sdk/blob/main/samples/CompanyCopy/sdk.yml) is a complete example; [Contents of a company repository](../reference/company-repository.md) adds the CI.
 
 ## The configuration
 
@@ -75,7 +75,7 @@ A YAML file of keys. Paths are relative to its folder and stay inside it. The lo
 
 A key the tool does not know stops the run with its line and the list of keys.
 
-**The company's values are no keys.** The owner of the packages, the license, the version strategy, warnings as errors and every other default are properties, each written once in [`company/init.props`](./customizing.md#company-and-team-files). A key is here because the generator needs it before MSBuild runs. The first `generate` of a new company writes a small `company/init.props` to fill in, and no run writes over it; without a `ManufacturerName` there no run goes on. The Packaging module fills a package's metadata for `IsPackable=True` projects, so a company whose libraries are packages sets that there, as [`samples/CompanyCopy`](https://github.com/DragoAnt/MSBuildKit/blob/main/samples/CompanyCopy/company/init.props) does.
+**The company's values are no keys.** The owner of the packages, the license, the version strategy, warnings as errors and every other default are properties, each written once in [`company/init.props`](./customizing.md#company-and-team-files). A key is here because the generator needs it before MSBuild runs. The first `generate` of a new company writes a small `company/init.props` to fill in, and no run writes over it; without a `ManufacturerName` there no run goes on. The Packaging module fills a package's metadata for `IsPackable=True` projects, so a company whose libraries are packages sets that there, as [`samples/CompanyCopy`](https://github.com/DragoAnt/Build.Sdk/blob/main/samples/CompanyCopy/company/init.props) does.
 
 ### Company files
 
@@ -252,6 +252,6 @@ Before 11.0 the local-file templates lived in `.toolkit/.local/` or `.mskit/.loc
 
 ## The license
 
-The kit is under the [MIT license](https://github.com/DragoAnt/MSBuildKit/blob/main/LICENSE). It permits using, copying, modifying, merging, publishing, distributing, sublicensing and selling copies, renamed ones included, on one condition: "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software." The license asks nothing else: no attribution in names, documentation or builds. The software comes "as is", without warranty.
+The kit is under the [MIT license](https://github.com/DragoAnt/Build.Sdk/blob/main/LICENSE). It permits using, copying, modifying, merging, publishing, distributing, sublicensing and selling copies, renamed ones included, on one condition: "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software." The license asks nothing else: no attribution in names, documentation or builds. The software comes "as is", without warranty.
 
 So the copy keeps that notice: `Sdk/THIRD-PARTY-NOTICES.txt` is the kit's `LICENSE`, unchanged, packed at the package root. It is the one file that names the kit's copyright holder. `notice: omit` leaves it out, and then nothing is exempt. The MIT license requires the notice in every copy unless the copyright holder has granted otherwise, and the generator cannot check whether that is so. The license of your own package is `PackageLicenseExpression` in `company/init.props`.

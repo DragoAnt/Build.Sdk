@@ -30,13 +30,13 @@ else
   . "$here/template/kit-names"
   ref=$(git -C "$here" rev-parse HEAD 2> /dev/null || echo main)
   pin="\"$id\": \"${version%%+*}\""
-  sed -e "s#](\./#]($kit_repository/blob/$ref/#g" -e "s#\"$id\": \"[^\"]*\"#$pin#" "$here/README.md" > "$work/README.md"
+  sed -e "s#](\./#]($kit_web/blob/$ref/#g" -e "s#\"$id\": \"[^\"]*\"#$pin#" "$here/README.md" > "$work/README.md"
   grep -qF "$pin" "$work/README.md" || { echo "pack-sdk: README.md pins no version of $id" >&2; exit 1; }
   ! grep -q '](\./' "$work/README.md" || { echo "pack-sdk: README.md keeps a relative link" >&2; exit 1; }
   conf=$work/sdk.yml; nout=$out
   ! command -v cygpath > /dev/null 2>&1 || { conf=$(cygpath -m "$conf"); nout=$(cygpath -m "$out"); }
   sh "$here/tools/da-sdk.sh" generate "$conf" >&2
-  RepositoryUrl=$kit_repository sh "$here/tools/da-sdk.sh" pack "$conf" "$version" --out "$nout" > /dev/null
+  RepositoryUrl=$kit_web sh "$here/tools/da-sdk.sh" pack "$conf" "$version" --out "$nout" > /dev/null
 fi
 [ -f "$nupkg" ] || { echo "pack-sdk: no package produced" >&2; exit 1; }
 echo "$nupkg"

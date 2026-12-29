@@ -9,7 +9,7 @@ From 11.0.0 the kit ships only as the [`DragoAnt.Build.Sdk`](https://www.nuget.o
 
 The steps are the same for both; below, `<kit>` is your kit folder. `update.sh` is not run again: the plain files stay at the version they have until you delete them in step 5.
 
-Two things behave differently afterwards, besides what changed between your version and 11.0.0 ([CHANGELOG](https://github.com/DragoAnt/MSBuildKit/blob/main/CHANGELOG.md)):
+Two things behave differently afterwards, besides what changed between your version and 11.0.0 ([CHANGELOG](https://github.com/DragoAnt/Build.Sdk/blob/main/CHANGELOG.md)):
 
 - **The repository root** is the folder of the nearest `global.json`, not the folder of the `.slnx` or of `<kit>` ([The repository root](../concepts/sdk.md#the-repository-root)).
 - **Local-file templates** live in `.msbuild/.local/` under that root ([Local files](../reference/local-files.md)).
@@ -107,8 +107,8 @@ dotnet test --solution MyRepo.slnx -c Release
 dotnet pack MyRepo.slnx -c Release -o artifacts/after
 ```
 
-Compare the `.nuspec` inside each package in `artifacts/before` and `artifacts/after`. The `repository` element's `commit` and `branch` attributes follow the checkout; anything else that differs comes from the changes between your version and 11.0.0, listed in the [CHANGELOG](https://github.com/DragoAnt/MSBuildKit/blob/main/CHANGELOG.md). A CI runner now downloads the SDK on its first build, so its NuGet feed must be reachable; cache the NuGet global-packages folder between runs if your CI caches restores.
+Compare the `.nuspec` inside each package in `artifacts/before` and `artifacts/after`. The `repository` element's `commit` and `branch` attributes follow the checkout; anything else that differs comes from the changes between your version and 11.0.0, listed in the [CHANGELOG](https://github.com/DragoAnt/Build.Sdk/blob/main/CHANGELOG.md). A CI runner now downloads the SDK on its first build, so its NuGet feed must be reachable; cache the NuGet global-packages folder between runs if your CI caches restores.
 
 ## Going back
 
-Revert the pull request. The plain-files releases stay downloadable from the [releases page](https://github.com/DragoAnt/MSBuildKit/releases), and their `update.sh` keeps working at the version you had.
+Revert the pull request. The plain-files releases stay downloadable from the [releases page](https://github.com/DragoAnt/Build.Sdk/releases), and their `update.sh` keeps working at the version you had.

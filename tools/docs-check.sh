@@ -262,7 +262,7 @@ for sk_d in skills/*/; do
       if (v ~ /: | #|:$/ || v ~ /^[^A-Za-z0-9]/) print "the description is not plain YAML: no \047: \047, no \047 #\047, and a letter or digit first"
     }' > "$work/skill"
   while IFS= read -r sk_l; do sdk_problem "$sk_f: $sk_l"; done < "$work/skill"
-  grep -F "$kit_repository/tree/main/docs" "$sk_f" > /dev/null || sdk_problem "$sk_f: does not name the docs on the web, $kit_repository/tree/main/docs"
+  grep -F "$kit_web/tree/main/docs" "$sk_f" > /dev/null || sdk_problem "$sk_f: does not name the docs on the web, $kit_web/tree/main/docs"
 done
 
 # Features: each declared feature names a module of kit.modules, has a region (<!--#if (Feature_<Module>_<Feature>) -->

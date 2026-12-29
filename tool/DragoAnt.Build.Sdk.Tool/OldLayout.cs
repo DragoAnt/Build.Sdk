@@ -5,7 +5,7 @@ namespace DragoAnt.Build.Sdk.Tool;
 /// <summary>The company folder as 11.0 had it: company/chapters/ with a property for the chapter's name, and rule files named analyzers.&lt;name&gt;.props; and the files of rules, &lt;name&gt;.analyzers.props, that 11.1 had. A person moves it, by the docs.</summary>
 internal static class OldLayout
 {
-    const string Table = "https://github.com/DragoAnt/MSBuildKit/blob/main/docs/how-tos/customizing.md#from-the-layout-of-110";
+    const string Table = "https://github.com/DragoAnt/Build.Sdk/blob/main/docs/how-tos/customizing.md#from-the-layout-of-110";
 
     public static string? Problem(Config config)
     {

@@ -9,7 +9,7 @@ else
   pass "codes: no code in the kit is spelled with an underscore"
 fi
 
-codes_url="https://github.com/DragoAnt/MSBuildKit/blob/main/docs/reference/codes.md"
+codes_url="https://github.com/DragoAnt/Build.Sdk/blob/main/docs/reference/codes.md"
 $clean_env $ci_env GITHUB_EVENT_NAME=release GITHUB_REF_TYPE=tag GITHUB_REF_NAME=release-x GITHUB_REF=refs/tags/release-x \
   dotnet restore "$lib" -nologo -tl:on > "$out/codes-helplink-ver006.log" 2>&1 || true
 grep -qF "]8;;$codes_url#dasdkver006" "$out/codes-helplink-ver006.log" \

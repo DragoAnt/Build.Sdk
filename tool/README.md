@@ -1,6 +1,6 @@
 # DragoAnt.Build.Sdk.Tool
 
-`da-sdk`, the tool of [DragoAnt.Build.Sdk](https://github.com/DragoAnt/MSBuildKit): for the maintainers of a company's own copy of the SDK, and once for a repository that moves to an SDK.
+`da-sdk`, the tool of [DragoAnt.Build.Sdk](https://github.com/DragoAnt/Build.Sdk): for the maintainers of a company's own copy of the SDK, and once for a repository that moves to an SDK.
 
 - `da-sdk generate <sdk.yml>` writes an MSBuild SDK package project, `Sdk/`, with its reference pages `Sdk/docs/codes.md` and `properties.md`, from one configuration file and the package `DragoAnt.Build.Sdk` at the version it pins (`sdk: 11.0.0`). `--check` writes nothing and fails when a file would change.
 - `da-sdk update <sdk.yml> [<version>]` pins the newest stable version, or the one named, and generates.
@@ -11,4 +11,4 @@
 
 The tool has a version of its own. It works with `DragoAnt.Build.Sdk` 11.2.0 and later, a copy of 11.1 needs the tool 1.1 and one of 11.0 the tool 1.0; one that needs a newer tool carries the tag `da-sdk-tool-<version>`, and an older tool says so and writes nothing.
 
-The configuration and the commands: [Generating your own copy of the SDK](https://github.com/DragoAnt/MSBuildKit/blob/main/docs/how-tos/generate-sdk.md).
+The configuration and the commands: [Generating your own copy of the SDK](https://github.com/DragoAnt/Build.Sdk/blob/main/docs/how-tos/generate-sdk.md).

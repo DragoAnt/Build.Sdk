@@ -16,4 +16,4 @@ var text = Greeter.Greet("Ada"); // "Hello, Ada!"
 
 ## Feedback
 
-Issues: https://github.com/DragoAnt/MSBuildKit/issues
+Issues: https://github.com/DragoAnt/Build.Sdk/issues

@@ -13,7 +13,7 @@ A repository with the plain files of 0.4.0 or earlier (`.mskit/` or `.toolkit/`)
 
 ## Updating the SDK
 
-1. Read what changed on the [releases page](https://github.com/DragoAnt/MSBuildKit/releases).
+1. Read what changed on the [releases page](https://github.com/DragoAnt/Build.Sdk/releases).
 2. Change the version in `global.json` and commit it.
 3. Build. On the command line the new pin took effect on the next `dotnet build` without anything else (measured). An IDE resolves SDKs when it loads the solution, so close and reopen it there; `dotnet build-server shutdown` may help an IDE or a long-lived build server that still shows the old version (not verified).
 
