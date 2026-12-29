@@ -217,7 +217,7 @@ public sealed class ContentTests : IDisposable
         using (var zip = ZipFile.OpenRead(Path.Combine(Feed, $"DragoAnt.Build.Sdk.{version}.nupkg")))
         {
             using var nuspec = new StreamReader(zip.GetEntry("DragoAnt.Build.Sdk.nuspec")!.Open());
-            Assert.Matches("<tags>[^<]* da-sdk-tool-1\\.0[ <]", nuspec.ReadToEnd());
+            Assert.Matches("<tags>[^<]* da-sdk-tool-1\\.1[ <]", nuspec.ReadToEnd());
             var template = TestKit.Files(Path.Combine(TestKit.Root, "template")).Select(f => "template/" + f).ToList();
             Assert.Equal(template, zip.Entries.Select(e => Uri.UnescapeDataString(e.FullName)).Where(e => e.StartsWith("template/", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
         }
