@@ -57,6 +57,30 @@ Then:
 
 Check it: `dotnet build -c Release`, `dotnet test --solution <name>.slnx -c Release`, `dotnet pack -c Release -o artifacts`. The packages are `9999.0.0`; that is right on a developer machine. [All files of a minimal repository](https://github.com/DragoAnt/MSBuildKit/blob/main/docs/how-tos/direct-use.md#the-files).
 
+### A .NET tool
+
+The csproj has what makes it a tool and nothing the SDK knows already: no authors, license, icon, repository URL or readme items.
+
+```xml
+<PropertyGroup>
+  <OutputType>Exe</OutputType>
+  <PackAsTool>true</PackAsTool>
+  <ToolCommandName>acme</ToolCommandName>
+  <RollForward>Major</RollForward>
+  <DASDK_PackageReadmeSourcePath>$(MSBuildProjectDirectory)/../../README.md</DASDK_PackageReadmeSourcePath>
+</PropertyGroup>
+```
+
+- The last line takes the repository's README as the package readme. Its links must be absolute then.
+- `<command> --version` prints `9999.0.0` on a developer machine. Install the packed tool from a local folder once and run it: a file that is missing in the package shows only then.
+
+### Move a repository to it
+
+1. Pack before and after with the same version, `dotnet pack -c Release -p:Version=1.2.3 -o <folder>`, and compare the file lists and the `.nuspec` of each package. Only `commit` and `branch` may differ, and the year of `Copyright` when it was written by hand.
+2. Delete from `Directory.Build.props` what the SDK sets: `Copyright`, `Nullable`, `ImplicitUsings`, `LangVersion`, `EnforceCodeStyleInBuild`; from `Directory.Packages.props` the versions the build reports as `DASDKDUP001`.
+3. `global.json` stays at the root of the git repository, also when the solution is in `src/`. The command line does not find `msbuild-sdks` in a `global.json` below the folder it runs in.
+4. What several repositories repeat after that belongs into [a company SDK](https://github.com/DragoAnt/MSBuildKit/blob/main/docs/how-tos/company-sdk.md), not into each of them.
+
 ## What the repository sets
 
 | Want | Set, above the import | More |
@@ -120,6 +144,10 @@ Codes met most often:
 | `DASDKCORE005` | a name of a release before 11.0.0: [migrate](https://github.com/DragoAnt/MSBuildKit/blob/main/docs/how-tos/migrating-to-sdk.md) |
 
 No code, but the build is wrong: `MSB4236` means that `global.json` pins a version the feeds do not have, or the feed cannot be reached; for the rest see [troubleshooting](https://github.com/DragoAnt/MSBuildKit/blob/main/docs/troubleshooting.md). A default that is wrong for the repository: set the property above the import.
+
+## Tests that start builds
+
+A test that runs `dotnet` inherits the variables of the CI, and MSBuild reads a variable as a property. Remove `NUGET_PACKAGES`, `VERSION` and `CONFIGURATION` from the environment of the child process, or the test passes on your machine and fails on the CI. Give each test a `nuget.config` with a package folder of its own.
 
 ## Update it
 

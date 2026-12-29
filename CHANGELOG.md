@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed
 
 - **The help of `da-sdk` fits 80 columns**, opens with what the tool is for, has an example and lists the exit codes. `da-sdk <command> --help` prints it too. An unknown option is called an option.
+- **The package brings its agent skills** in `skills/`, so they fit the version in use. New in `dragoant-build-sdk`: a .NET tool, moving a repository with a proof, and tests that start builds.
 - **Agent skills work from their own folder.** Their links are absolute, so a copied skill needs nothing beside it.
 - **Four messages in plainer words**: `DASDKRULE003`, `DASDKFAM001`, `DASDKOVR001`, and how `DASDKTEST013` says to declare a test project. What they check is the same.
 - One spelling, "license", in the documents and messages.

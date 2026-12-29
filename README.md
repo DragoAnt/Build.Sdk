@@ -85,7 +85,7 @@ Two skills in the open [Agent Skills](https://agentskills.io) format teach a cod
 | [`dragoant-build-sdk`](./skills/dragoant-build-sdk/SKILL.md) | a repository that uses the published SDK: set it up, version, rules, read a `DASDK…` code, update, remove |
 | [`dragoant-build-sdk-company`](./skills/dragoant-build-sdk-company/SKILL.md) | a company's own copy made with `da-sdk`, and whether one is needed |
 
-Copy the folder of the skill you need. For Claude Code it goes into `.claude/skills/` of the repository, or `~/.claude/skills/` for all of yours; another agent that reads the format has a skills folder of its own.
+The package has them in `skills/`, at the version you use: `~/.nuget/packages/dragoant.build.sdk/<version>/skills/`. Copy the folder of the skill you need. For Claude Code it goes into `.claude/skills/` of the repository, or `~/.claude/skills/` for all of yours; another agent that reads the format has a skills folder of its own.
 
 ## Documentation
 
