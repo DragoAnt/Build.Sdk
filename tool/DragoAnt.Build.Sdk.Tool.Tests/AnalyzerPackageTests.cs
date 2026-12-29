@@ -173,6 +173,20 @@ public sealed class AnalyzerPackageTests : IDisposable
         Assert.Contains("error MA0047", Codes(ConsumerWinsTests.Run(repo, null, "build", "App.csproj", "-nologo").Output));
     }
 
+    /// <summary>The switch is for the families of packages a repository references itself.</summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void An_analyzer_keeps_its_version_when_the_package_families_are_off(string central)
+    {
+        const string Off = Net10 + "<NWB_ImplicitPackageVersions>False</NWB_ImplicitPackageVersions>";
+        var repo = RepositoryWinsTests.Repo(Copy(("init.globalconfig", Rules(10, "MA0047.severity = warning"))), "off", "App.csproj", Off + Named("Meziantou"), "", "", central: central);
+        File.WriteAllText(Path.Combine(repo, "Class1.cs"), "public static class Class1 { }\n");
+        var (exit, output) = ConsumerWinsTests.Run(repo, null, "build", "App.csproj", "-nologo");
+        Assert.True(exit == 0, output);
+        Assert.Equal("warning MA0047", Codes(output));
+    }
+
     [Fact]
     public void The_banned_lists_of_the_levels_are_read_and_a_missing_one_is_said()
     {

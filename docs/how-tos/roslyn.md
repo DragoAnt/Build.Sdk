@@ -43,7 +43,7 @@ Every role:
 | `IncludeBuildOutput`, `IncludeSymbols` | `False`: the dll goes to `analyzers/dotnet/cs/`, not `lib/` |
 | `NoPackageAnalysis` | `True` |
 | `NoWarn` | adds `RS1036` |
-| `PackageTags` | `roslyn;code-analysis` |
+| `PackageTags` | `roslyn;code-analysis`, unless the csproj sets or adds to `PackageTags`: then it writes these too |
 | references | `Microsoft.CodeAnalysis.Common`, `Microsoft.CodeAnalysis.CSharp` (private) |
 
 | Role | Adds |

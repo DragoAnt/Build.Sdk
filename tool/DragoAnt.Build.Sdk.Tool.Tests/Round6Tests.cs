@@ -143,6 +143,10 @@ public sealed class Round6Tests : IDisposable
         var own = ConsumerWinsTests.Repo(c, "own", []);
         var ownAnalyzer = Project(own, "My.Analyzers.csproj", "    <IsCodeAnalyzer>True</IsCodeAnalyzer>\n    <PackageTags>shop</PackageTags>\n", "  <Import Project=\"$(CodeAnalyzerCommonPropsPath)\" />\n");
         Assert.Equal("shop", Eval(own, ownAnalyzer, "PackageTags")["PackageTags"]);
+        // One that adds to the list has set its own too.
+        var adds = ConsumerWinsTests.Repo(c, "adds", [("PackageTags", "shop")]);
+        var added = Project(adds, "My.Analyzers.csproj", "    <IsCodeAnalyzer>True</IsCodeAnalyzer>\n    <PackageTags>$(PackageTags);x</PackageTags>\n", "  <Import Project=\"$(CodeAnalyzerCommonPropsPath)\" />\n");
+        Assert.Equal("shop;x", Eval(adds, added, "PackageTags")["PackageTags"].Trim(';'));
         var bare = ConsumerWinsTests.Repo(c, "bare", []);
         var generator = Project(bare, "My.Generators.csproj", "    <IsSourceGenerator>true</IsSourceGenerator>\n", "  <Import Project=\"$(SourceGeneratorCommonPropsPath)\" />\n");
         Assert.Equal("roslyn;code-analysis;source-generator", Eval(bare, generator, "PackageTags")["PackageTags"].Trim(';'));

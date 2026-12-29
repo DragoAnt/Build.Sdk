@@ -47,7 +47,7 @@
         <!--#if (Feature_Testing_Assertions && Feature_Testing_Stack) -->
         <___P__AnalyzerVersionGiven Include="NSubstitute.Analyzers.CSharp" Condition="'$(___P__BringsTestStack)'=='True'" />
         <!--#endif -->
-        <PackageVersion Include="@(___P__Analyzer->HasMetadata('Version')->'%(Package)')" Exclude="@(___P__AnalyzerVersionGiven)" />
+        <PackageVersion Include="@(___P__Analyzer->HasMetadata('Version')->'%(Package)')" Exclude="@(___P__AnalyzerVersionGiven)" NoFamily="true" />
         <PackageReference Include="@(___P__Analyzer->'%(Package)'->ClearMetadata())" Exclude="@(PackageReference);@(GlobalPackageReference)" PrivateAssets="all" Allowed="True" />
 
         <!-- chosen: no rule until a rule file of a level sets it. all: the package's own severities, with a warning where it has an error. -->
