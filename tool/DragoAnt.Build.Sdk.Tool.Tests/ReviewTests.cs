@@ -50,6 +50,15 @@ public sealed class ReviewTests : IDisposable
         Assert.Equal(notes, r.Output.Trim());
     }
 
+    [Fact]
+    public void A_docs_site_as_the_project_page_keeps_the_link_to_the_release()
+    {
+        var dir = ConsumerWinsTests.Repo(TestKit.OwnCopy(scratch), "repo", [("IsPackable", "true")], "    <PackageProjectUrl>https://owner.github.io/repo/</PackageProjectUrl>\n");
+        var r = ConsumerWinsTests.Run(dir, Tag, "msbuild", "Probe.csproj", "-nologo", "-t:DASDK_ResolvePackageUrls", "-getProperty:PackageReleaseNotes", "-p:RepositoryUrl=https://github.com/owner/repo");
+        Assert.True(r.Code == 0, r.Output);
+        Assert.StartsWith("https://github.com/owner/repo/releases/tag/", r.Output.Trim());
+    }
+
     [Theory]
     [InlineData("True")]
     [InlineData("true")]

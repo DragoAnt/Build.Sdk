@@ -12,6 +12,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Four messages in plainer words**: `DASDKRULE003`, `DASDKFAM001`, `DASDKOVR001`, and how `DASDKTEST013` says to declare a test project. What they check is the same.
 - One spelling, "license", in the documents and messages.
 
+### Fixed
+
+- **A package whose `PackageProjectUrl` is a docs site has its release notes link again.** It was derived from the project URL alone; now the repository URL gives it.
+
 ## [11.2.0] - 2026-12-29
 
 ### What a maintainer of a company's own copy has to do
