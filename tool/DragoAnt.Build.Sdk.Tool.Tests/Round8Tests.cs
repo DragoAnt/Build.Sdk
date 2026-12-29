@@ -272,4 +272,25 @@ public sealed class Round8Tests : IDisposable
         Assert.DoesNotContain("--idempotent", Run("generate-migrations-sql-script.ps1", "-fromMigration", "0").Output);
         Assert.Contains("ran ef migrations script 0 --idempotent -o " + Path.Combine(repo, "generatedEfMigrationsScript.sql"), Run("generate-migrations-sql-script.ps1", "-fromMigration", "0", "-idempotent").Output);
     }
+
+    [Theory]
+    [InlineData("dotnet-tools.json")]
+    [InlineData(".config/dotnet-tools.json")]
+    public void G_the_EF_scripts_take_the_tool_manifest_that_is_there(string manifest)
+    {
+        if (!HasPwsh()) return;
+        var res = Path.Combine(TestKit.Gen(Copy("m", "module EF on")), "Northwind.Build.EF", "res");
+        var repo = scratch.Dir("ef-manifest");
+        Directory.CreateDirectory(Path.Combine(repo, ".msbuild", ".init"));
+        File.WriteAllText(Path.Combine(repo, ".msbuild", ".init", "ef.ps1"),
+            $"$dbContext = 'X'\n$dbContextProj = 'App.csproj'\n$efToolMajorVersion = 10\nfunction dotnet {{ Write-Host \"ran $args\"; if ($args[0] -eq 'new') {{ New-Item -ItemType File -Force {manifest} | Out-Null }}; $global:LASTEXITCODE = 0 }}\n");
+
+        var first = Pwsh(repo, Path.Combine(res, "apply-migrations.ps1"));
+        Assert.Equal(0, first.Code);
+        Assert.Contains("ran new tool-manifest", first.Output);
+        var second = Pwsh(repo, Path.Combine(res, "apply-migrations.ps1"));
+        Assert.Equal(0, second.Code);
+        Assert.DoesNotContain("tool-manifest", second.Output);
+        Assert.Contains("ran tool update dotnet-ef", second.Output);
+    }
 }

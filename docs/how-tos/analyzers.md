@@ -1,6 +1,6 @@
 # Analyzers and rule severities
 
-An analyzer reads the code while it compiles and reports what breaks a rule. A company, a chapter, a team and a repository can each bring rules, and none of it is on until one of them says so: a repository that sets nothing here builds as if this page did not exist.
+An analyzer reads the code while it compiles and reports what breaks a rule. A company, a group of teams, a team and a repository can each bring rules, and none of it is on until one of them says so: a repository that sets nothing here builds as if this page did not exist.
 
 | What | How | Where |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ An analyzer reads the code while it compiles and reports what breaks a rule. A c
 | options of a rule | [a rule file](#rule-files) | any level |
 | rules of your own | [your analyzer package](#an-analyzer-package-of-your-own), by the same list | any level, a repository or a project |
 
-The levels are the [files of a company SDK](./customizing.md#company-and-team-files): `company/init.*`, a file per chapter, a file per team. The rules live in the company's SDK, so one new version of it changes them for every repository at once: **a company's repository has no rule in its `.editorconfig`**. A repository on `DragoAnt.Build.Sdk` itself has no level above it, and sets its rules there.
+The levels are the [files of a company SDK](./customizing.md#company-and-team-files): `company/init.*`, those of each folder of teams, a file per team. The rules live in the company's SDK, so one new version of it changes them for every repository at once: **a company's repository has no rule in its `.editorconfig`**. A repository on `DragoAnt.Build.Sdk` itself has no level above it, and sets its rules there.
 
 ## Microsoft's rules
 
@@ -32,7 +32,7 @@ The [code-quality rules](https://learn.microsoft.com/dotnet/fundamentals/code-an
 <DASDK_MicrosoftRules>off</DASDK_MicrosoftRules>
 ```
 
-The first that sets it wins: the project, the repository, its team, its chapter, the company. Another word stops the build with [`DASDKRULE001`](../reference/codes.md#dasdkrule001).
+The first that sets it wins: the project, the repository, its team, the folders above it, the company. Another word stops the build with [`DASDKRULE001`](../reference/codes.md#dasdkrule001).
 
 - **A finding is a warning**, also where `TreatWarningsAsErrors` is on, so switching a set on breaks no build. A rule that `WarningsAsErrors` or a rule file makes an error stays one. The few rules the .NET SDK warns of without a set, such as `CA2200` (a rethrow that loses the stack trace), stay the errors they were. `<CodeAnalysisTreatWarningsAsErrors>true</CodeAnalysisTreatWarningsAsErrors>` beside the property makes the whole set errors; [one at a time](#from-warning-to-error) is the usual way.
 - **Test projects** and their helper libraries have no `CA1707`: the name of a test is a sentence with underscores.
@@ -80,7 +80,7 @@ A suggestion is for the IDE and is not in the build's output; `all` of `Roslynat
 Name the package and list the rules you want, in the analyzers file of the level:
 
 ```xml
-<!-- company/teams/analyzers.payments.props -->
+<!-- company/teams/shop/payments.analyzers.props -->
 <Project>
   <PropertyGroup>
     <DASDK_Analyzers>$(DASDK_Analyzers);Meziantou;IDisposable</DASDK_Analyzers>
@@ -124,11 +124,11 @@ public DateTimeOffset Paid() => time.GetLocalNow();                             
 
 The analyzer reads the files `BannedSymbols.*.txt`, one line per symbol: `P:System.DateTime.Now;Use TimeProvider`. A level has one, and all of them count together:
 
-| Level | File | Loaded by |
-| --- | --- | --- |
-| company | `company/BannedSymbols.init.txt` | its name |
-| chapter | `company/chapters/BannedSymbols.shop.txt` | `<AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.shop.txt" />` in `shop.props` |
-| team | `company/teams/BannedSymbols.payments.txt` | its name |
+| Level | File |
+| --- | --- |
+| company | `company/BannedSymbols.init.txt` |
+| folder above a team | `company/teams/shop/BannedSymbols.init.txt` |
+| team | `company/teams/shop/BannedSymbols.payments.txt` |
 
 It needs three things: the name `BannedApi`, a list, and `RS0030` in one of the [lists of rules](#rules). Without any list the build says so in a message.
 
@@ -188,22 +188,20 @@ They also run a rule that `DASDK_MicrosoftRules` or an [analyzer package](#analy
 
 | Read | Level | File |
 | --- | --- | --- |
-| 1 | company | `company/analyzers.init.props` |
-| 2 | chapter | `company/chapters/analyzers.shop.props` |
-| 3 | part of a chapter | `company/chapters/analyzers.shop.checkout.props` |
-| 4 | team | `company/teams/analyzers.payments.props` |
-| 5 | repository | `Directory.Build.props` |
-| 6 | project | the csproj |
+| 1 | company | `company/init.analyzers.props` |
+| 2 | each [folder above the team](./customizing.md#folders-of-teams), the outermost first | `company/teams/shop/init.analyzers.props` |
+| 3 | team | `company/teams/shop/payments.analyzers.props` |
+| 4 | repository | `Directory.Build.props` |
+| 5 | project | the csproj |
 
 The company makes `CA1305` an error, and the team `payments` is not ready for it:
 
 ```xml
-<!-- company/teams/analyzers.payments.props -->
+<!-- company/teams/shop/payments.analyzers.props -->
 <DASDK_RulesSkip>$(DASDK_RulesSkip);CA1305</DASDK_RulesSkip>
 ```
 
 - **The SDK reads these files by their names**, so none imports another, a file can be missing or an empty `<Project>`, and no line needs a condition. They are read after the csproj: what a project is, `$(IsTestsProject)` for one, can stand in a condition.
-- **A chapter says its name** in its own props file, `<DASDK_Chapter Condition="'$(DASDK_Chapter)'==''">shop.checkout</DASDK_Chapter>`; the part before the dot is the chapter above it.
 - **What counts in a project**: `dotnet build -getProperty:DASDK_Rules` prints `CA1305=none;MA0002=error`.
 - **One run**: `-p:DASDK_RulesWarn=CA1305` has the last word.
 - An entry that is no rule id, such as `CA1305=error`, stops the build with [`DASDKRULE005`](../reference/codes.md#dasdkrule005).
@@ -216,7 +214,7 @@ The compiler takes severities from files alone, so the build writes the lists in
 A condition on the line, in any level:
 
 ```xml
-<!-- company/analyzers.init.props: a test disposes nothing on purpose -->
+<!-- company/init.analyzers.props: a test disposes nothing on purpose -->
 <DASDK_RulesSkip Condition="'$(IsTestsProject)'=='True' OR '$(IsTestsLibProject)'=='True'">$(DASDK_RulesSkip);IDISP001</DASDK_RulesSkip>
 ```
 
@@ -227,41 +225,27 @@ It counts for every analyzer that reaches a test project, also one that comes in
 The lists have a severity and nothing else. What a rule needs beyond it, an option such as `dotnet_code_quality.CA1062.exclude_extension_method_this_parameter`, or the severity `suggestion` that the IDE alone shows, stands in a `.globalconfig` file of the level. For a rule in both, the list wins.
 
 ```ini
-# company/teams/payments.globalconfig
+# company/teams/shop/payments.globalconfig
 is_global = true
-global_level = 40
+global_level = 30
 
 # Money is written with the culture of the shop, never with the server's.
 dotnet_diagnostic.CA1305.severity = error
 ```
 
-**Who wins.** For a rule in two files the higher `global_level` counts, and when the numbers are the same the compiler takes **neither**. So each level has a fixed number:
+**Who wins.** For a rule in two files the higher `global_level` counts, and when the numbers are the same the compiler takes **neither**. So the numbers rise from the company to the team, 10 more for each level:
 
 | Level | File | `global_level` | Loaded by |
 | --- | --- | --- | --- |
 | company | `company/init.globalconfig` | `10` | its name |
-| chapter | `company/chapters/shop.globalconfig` | `20` | a line in `shop.props`, below |
-| part of a chapter | `company/chapters/shop.checkout.globalconfig` | `30` | a line in `shop.checkout.props` |
-| team | `company/teams/payments.globalconfig` | `40` | its name |
+| folder | `company/teams/shop/init.globalconfig` | `20` | its name |
+| folder in it | `company/teams/shop/checkout/init.globalconfig` | `30` | its name |
+| team | `company/teams/shop/checkout/payments.globalconfig` | `40` | its name |
 | repository | `.globalconfig` in its root | `100`, by its name | the .NET SDK |
 | every level | the [lists of rules](#rules) | `99` | the SDK |
 | repository | `.editorconfig` | above every number | the .NET SDK |
 
 A severity in an `.editorconfig` beats all levels, in this version of the SDK and in every later one. When it sets a rule that a level or a list sets, the build says so with the file and the lines ([`DASDKRULE004`](../reference/codes.md#dasdkrule004)). An `error` in one of its sections keeps the rule an error in the whole project.
-
-The SDK knows no chapters: the [file of a chapter](./customizing.md#levels-between-team-and-company), which its teams import, names the rule file beside it:
-
-```xml
-<!-- company/chapters/shop.props -->
-<Project>
-  <PropertyGroup>
-    <PackageTags>$(PackageTags);shop</PackageTags>
-  </PropertyGroup>
-  <ItemGroup>
-    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)shop.globalconfig" />
-  </ItemGroup>
-</Project>
-```
 
 ### Rule files for tests
 
@@ -270,9 +254,9 @@ Beside its rule file a level can have one more, for test projects and their help
 | Level | File | `global_level` |
 | --- | --- | --- |
 | company | `company/init.tests.globalconfig` | `11` |
-| chapter | `company/chapters/shop.tests.globalconfig`, with its own `GlobalAnalyzerConfigFiles` line in `shop.props` | `21` |
-| part of a chapter | `company/chapters/shop.checkout.tests.globalconfig` | `31` |
-| team | `company/teams/payments.tests.globalconfig` | `41` |
+| folder | `company/teams/shop/init.tests.globalconfig` | `21` |
+| folder in it | `company/teams/shop/checkout/init.tests.globalconfig` | `31` |
+| team | `company/teams/shop/checkout/payments.tests.globalconfig` | `41` |
 
 ```ini
 # company/init.tests.globalconfig
@@ -283,7 +267,7 @@ global_level = 11
 dotnet_diagnostic.IDISP001.severity = none
 ```
 
-`da-sdk generate` follows these imports for every team and refuses a file whose number does not win over the level above it, two files of one repository with the same number, a number outside `0` to `98`, a file without `is_global = true`, and one that nothing includes.
+`da-sdk generate` follows the levels of every team and refuses a file whose number does not win over the levels above it, with the number to write. It also refuses two files of one repository with the same number, a number outside `0` to `98`, a file without `is_global = true`, and one that nothing includes.
 
 ## From warning to error
 
@@ -295,7 +279,7 @@ dotnet_diagnostic.IDISP001.severity = none
 
 2. Switch off what the team will never fix, in `DASDK_RulesSkip` of the team's analyzers file, with the reason in a comment. A warning nobody acts on hides the one somebody should.
 3. Take a rule that finds real defects and has few findings. Fix them in every repository of the team, then add it to `DASDK_RulesError` in the same file. A new finding now stops the build.
-4. Move a rule that two teams have into the file of their chapter or of the company, and delete the two lines.
+4. Move a rule that two teams have into the file of their folder or of the company, and delete the two lines.
 
 A repository that is not ready writes `<DASDK_RulesSkip>$(DASDK_RulesSkip);CA1305</DASDK_RulesSkip>` in its `Directory.Build.props` and removes the line later.
 
@@ -353,15 +337,15 @@ Start every new rule as a warning in one team, and write the reason beside its s
 
 ## An example company
 
-Acme has the chapter `shop` with the teams `payments` and `web`:
+Acme has the folder `shop` with the teams `payments` and `web`:
 
 | File | Says |
 | --- | --- |
 | `init.targets` | the item `ShopRules` of its own package |
-| `analyzers.init.props` | `CA2016` is an error: every service has to stop when it is told to |
-| `chapters/analyzers.shop.props` | the analyzer `ShopRules`; `SHOP001` is an error |
-| `teams/analyzers.payments.props` | `DASDK_MicrosoftRules` is `recommended`, `CA1305` an error, `CA1848` skipped |
-| `teams/analyzers.web.props` | an empty `<Project>` |
+| `init.analyzers.props` | `CA2016` is an error: every service has to stop when it is told to |
+| `teams/shop/init.analyzers.props` | the analyzer `ShopRules`; `SHOP001` is an error |
+| `teams/shop/payments.analyzers.props` | `DASDK_MicrosoftRules` is `recommended`, `CA1305` an error, `CA1848` skipped |
+| `teams/shop/web.props` | an empty `<Project>`: it makes `web` a team |
 
 | A repository of | `CA2016` | `SHOP001` | `CA1305` | the other recommended rules |
 | --- | --- | --- | --- | --- |

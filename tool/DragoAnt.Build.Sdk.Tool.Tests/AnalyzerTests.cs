@@ -104,28 +104,28 @@ public sealed class AnalyzerTests : IDisposable
         "<Project>\n" + string.Concat(rules.Select(r => $"  <ItemGroup>\n    <GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory){r}\" />\n  </ItemGroup>\n")) + (imports == null ? "" : $"  <Import Project=\"$(MSBuildThisFileDirectory){imports}\" />\n") + "</Project>\n";
 
     [Fact]
-    public void A_rule_goes_to_the_nearest_level_company_chapter_part_team()
+    public void A_rule_goes_to_the_nearest_level_company_folders_team()
     {
         var c = Copy("c",
-            ("init.globalconfig", Rules(0, "CS0219.severity = error", "CS0168.severity = error", "CS0162.severity = error", "CS0164.severity = error")),
-            ("chapters/shop.props", Level(null, "shop.globalconfig")), ("chapters/shop.globalconfig", Rules(10, "CS0168.severity = none", "CS0162.severity = none", "CS0164.severity = none")),
-            ("chapters/shop.checkout.props", Level("shop.props", "shop.checkout.globalconfig")), ("chapters/shop.checkout.globalconfig", Rules(20, "CS0162.severity = warning", "CS0164.severity = none")),
-            ("teams/payments.props", Level("../chapters/shop.checkout.props")), ("teams/payments.globalconfig", Rules(30, "CS0164.severity = warning")));
-        var repo = ConsumerWinsTests.Repo(c, "repo", [("NWB_Team", "payments"), ("TreatWarningsAsErrors", "false")]);
-        File.WriteAllText(Path.Combine(repo, "Class1.cs"), "namespace Probe;\n\npublic static class Class1\n{\n    public static int Get()\n    {\n        int assigned = 1;\n        int declared;\n        label:\n        return 1;\n        return 2;\n    }\n}\n");
-        Assert.Equal("error CS0219 warning CS0162 warning CS0164", string.Join(" ", Regex.Matches(ConsumerWinsTests.Run(repo, null, "build", "Probe.csproj", "-nologo").Output, "(error|warning) CS[0-9]+").Select(m => m.Value).Distinct().Order(StringComparer.Ordinal)));
+            ("init.globalconfig", Rules(10, "CS0219.severity = error", "CS0168.severity = error", "CS0162.severity = error", "CS0164.severity = error")), ("init.tests.globalconfig", Rules(11)),
+            ("teams/shop/init.globalconfig", Rules(20, "CS0168.severity = none", "CS0162.severity = none", "CS0164.severity = none")), ("teams/shop/init.tests.globalconfig", Rules(21, "CS0219.severity = none")),
+            ("teams/shop/checkout/init.globalconfig", Rules(30, "CS0162.severity = warning", "CS0164.severity = none")), ("teams/shop/checkout/init.tests.globalconfig", Rules(31, "CS0162.severity = none")),
+            ("teams/shop/checkout/payments.globalconfig", Rules(40, "CS0164.severity = warning")), ("teams/shop/checkout/payments.tests.globalconfig", Rules(41)));
+        const string All = "namespace Probe;\n\npublic static class Class1\n{\n    public static int Get()\n    {\n        int assigned = 1;\n        int declared;\n        label:\n        return 1;\n        return 2;\n    }\n}\n", Payments = "<NWB_Team>Payments</NWB_Team><TreatWarningsAsErrors>false</TreatWarningsAsErrors>";
+        Assert.Equal("fails error CS0219 warning CS0162 warning CS0164", Built(c, "production", Payments, code: All));
+        Assert.Equal("passes warning CS0164", Built(c, "tests", Payments, "App.Tests.csproj", code: All));
     }
 
     [Theory]
-    [InlineData(1, 1, 3, "company/chapters/shop.globalconfig: its global_level 1 does not win over company/init.globalconfig; write 'global_level = 2'")]
-    [InlineData(1, 3, 3, "company/teams/payments.globalconfig: its global_level 3 does not win over company/chapters/shop.globalconfig; write 'global_level = 4'")]
-    [InlineData(1, 5, 3, "company/teams/payments.globalconfig: its global_level 3 does not win over company/chapters/shop.globalconfig; write 'global_level = 6'")]
-    [InlineData(1, 2, 100, "company/teams/payments.globalconfig: its global_level 100 is not between 0 and 98")]
+    [InlineData(1, 1, 3, "company/teams/shop/init.globalconfig: its global_level 1 does not win over company/init.globalconfig; write 'global_level = 2'")]
+    [InlineData(1, 3, 3, "company/teams/shop/payments.globalconfig: its global_level 3 does not win over company/teams/shop/init.globalconfig; write 'global_level = 4'")]
+    [InlineData(1, 5, 3, "company/teams/shop/payments.globalconfig: its global_level 3 does not win over company/teams/shop/init.globalconfig; write 'global_level = 6'")]
+    [InlineData(1, 2, 100, "company/teams/shop/payments.globalconfig: its global_level 100 is not between 0 and 98")]
     [InlineData(-100, 2, 3, "company/init.globalconfig: its global_level -100 is not between 0 and 98")]
     public void Generate_refuses_a_level_that_does_not_win_over_the_one_above_it(int company, int chapter, int team, string reason)
     {
-        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("init.globalconfig", Rules(company)), ("chapters/shop.props", Level(null, "shop.globalconfig")), ("chapters/shop.globalconfig", Rules(chapter)),
-            ("teams/payments.props", Level("../chapters/shop.props")), ("teams/payments.globalconfig", Rules(team)), ("teams/web.props", Level("../chapters/shop.props")));
+        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("init.globalconfig", Rules(company)), ("teams/shop/init.globalconfig", Rules(chapter)),
+            ("teams/shop/payments.globalconfig", Rules(team)), ("teams/shop/web.props", "<Project />\n"));
         var r = TestKit.DaSdk("generate", c);
         Assert.Equal(1, r.Code);
         Assert.Single(r.Error.Split('\n'), l => l.Contains(reason, StringComparison.Ordinal));
@@ -135,14 +135,14 @@ public sealed class AnalyzerTests : IDisposable
     public void Generate_refuses_two_rule_files_on_one_level_and_one_nothing_reads()
     {
         TestKit.Result Of(string name, params (string File, string Text)[] files) => TestKit.DaSdk("generate", TestKit.Company(TestKit.Config(scratch, name, TestKit.Minimal), files));
-        var two = Of("two", ("chapters/a.props", Level(null, "a.globalconfig")), ("chapters/a.globalconfig", Rules(10)), ("chapters/b.props", Level(null, "b.globalconfig")), ("chapters/b.globalconfig", Rules(10)),
-            ("teams/payments.props", Level("../chapters/a.props").Replace("</Project>", "  <Import Project=\"$(MSBuildThisFileDirectory)../chapters/b.props\" />\n</Project>")));
-        Assert.Contains("company/chapters/a.globalconfig and company/chapters/b.globalconfig: both have global_level 10 and the team payments loads both, so the compiler drops a rule that both set", two.Error);
-        var unread = Of("unread", ("chapters/a.props", "<Project />\n"), ("chapters/a.globalconfig", Rules(10)));
-        Assert.Contains("company/chapters/a.globalconfig: no file of company/ includes it, so no build reads it; add <GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory)a.globalconfig\" /> to company/chapters/a.props", unread.Error);
-        Assert.Contains("company/chapters/a.props: includes b.globalconfig, and there is no such file", Of("missing", ("chapters/a.props", Level(null, "b.globalconfig"))).Error);
+        var two = Of("two", ("rules/a.globalconfig", Rules(10)), ("rules/b.globalconfig", Rules(10)), ("teams/payments.props", Level(null, "../rules/a.globalconfig", "../rules/b.globalconfig")));
+        Assert.Contains("company/rules/a.globalconfig and company/rules/b.globalconfig: both have global_level 10 and the team payments loads both, so the compiler drops a rule that both set", two.Error);
+        var unread = Of("unread", ("rules/a.globalconfig", Rules(10)));
+        Assert.Contains("company/rules/a.globalconfig: no file of company/ includes it, so no build reads it; add <GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory)a.globalconfig\" /> to company/rules/a.props", unread.Error);
+        Assert.Contains("company/teams/a.props: includes b.globalconfig, and there is no such file", Of("missing", ("teams/a.props", Level(null, "b.globalconfig"))).Error);
+        Assert.Contains("company/teams/a.props: includes a.globalconfig, which the SDK loads by its name; delete the line", Of("named", ("teams/a.props", Level(null, "a.globalconfig")), ("teams/a.globalconfig", Rules(10))).Error);
         Assert.Contains("company/teams/a.targets: includes b.globalconfig too late: the compiler's targets have read the list before a .targets or analyzers file of company/; move the line to the .props file of the level", Of("late", ("teams/a.targets", Level(null, "b.globalconfig")), ("teams/b.globalconfig", Rules(10))).Error);
-        Assert.Equal((1, 1, 1), (two.Code, unread.Code, Of("again", ("chapters/a.props", Level(null, "b.globalconfig"))).Code));
+        Assert.Equal((1, 1, 1), (two.Code, unread.Code, Of("again", ("teams/a.props", Level(null, "b.globalconfig"))).Code));
         // Teams that never meet may share a level.
         Assert.Equal(0, Of("apart", ("teams/payments.globalconfig", Rules(30)), ("teams/web.globalconfig", Rules(30))).Code);
     }

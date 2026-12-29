@@ -1,5 +1,5 @@
 # A configuration that uses every key and every part of the content: tools/compat.sh generates it with two tools and compares.
-sdk: 11.0.0-beta.6
+sdk: 11.1.0
 prefix: Fabrikam.Build
 property-prefix: FBSDK_
 code-prefix: FBSDK

@@ -6,11 +6,11 @@ if sh "$here/tools/docs-check.sh" > "$dc_log" 2>&1; then pass "docs: $(tail -n 1
 else bad "docs: tools/docs-check.sh found problems (see $dc_log)"; cat "$dc_log"; fi
 
 # A copy with one property row, one code section, one name, one link, one anchor, two HelpLinks, the
-# old code spelling in four places and a retired name in a page and in the kit broken must fail on each.
+# old code spelling in four places, a retired name in a page and in the kit, and three skills broken must fail on each.
 dc_copy() {
   rm -rf "$1"; mkdir -p "$1/template" "$1/samples/MinimalLibrary"
   cp -R "$here/template/." "$1/template/"; cp "$here/sdk.yml" "$1/"
-  cp -R "$here/docs" "$1/docs"
+  cp -R "$here/docs" "$1/docs"; cp -R "$here/skills" "$1/skills"
   for f in README.md CONTRIBUTING.md SECURITY.md CHANGELOG.md LICENSE; do cp "$here/$f" "$1/$f"; done
   mkdir -p "$1/tools"; cp "$here/tools/docs-check.sh" "$1/tools/"
 }
@@ -29,7 +29,13 @@ printf 'Set `%sBranch` and `%sPKG001` as before (`%s` is the bare prefix).\n' "$
 printf '<Project>\n  <PropertyGroup>\n    <A Condition="\047$(%sBranch)\047 != \047\047">x</A>\n  </PropertyGroup>\n</Project>\n' "$retired_property_prefix" > "$dc_kit/retired.probe.targets"
 mkdir -p "$dc_bad/.github/workflows"
 printf 'jobs:\n  a:\n    steps:\n      - run: |\n          echo one\n' > "$dc_bad/.github/workflows/probe.yml"
+sed 's/"DragoAnt.Build.Sdk": "[^"]*"/"DragoAnt.Build.Sdk": "1.2.3"/' "$here/docs/quickstart.md" > "$dc_bad/docs/quickstart.md"
+sed 's/"DragoAnt.Build.Sdk": "[^"]*"/"DragoAnt.Build.Sdk": "1.2.4"/' "$here/samples/MinimalLibrary/global.json" > "$dc_bad/samples/MinimalLibrary/global.json"
 printf 'x=$(printf a | grep -%s a)\ny=$(ls | %s -n 1)\n' q head > "$dc_bad/tools/probe.sh"
+dc_skill="$dc_bad/skills/dragoant-build-sdk/SKILL.md"
+sed 's/^name: .*/name: other/; s/^description: /&Broken: /; s#/tree/main/docs#/#' "$here/skills/dragoant-build-sdk/SKILL.md" > "$dc_skill"
+printf '\nSee `DASDK_NoSkillProperty` and [gone](../../docs/no-skill-page.md).\n' >> "$dc_skill"
+mkdir -p "$dc_bad/skills/empty" "$dc_bad/skills/plain"; printf '# No front matter\n' > "$dc_bad/skills/plain/SKILL.md"
 sh "$dc_bad/tools/docs-check.sh" > "$out/docs-check-broken.log" 2>&1 && bad "docs: the check passed a broken copy (see $out/docs-check-broken.log)"
 for needle in "property DASDK_ReleasesUrl" "code DASDKVER004" "write the heading as DASDKRES002" "mentions DASDK_NoSuchProperty" \
     "mentions DASDKVER099" "no-such-page.md points at a missing file" "no-such-heading names a heading" "build.md must start with ./" \
@@ -38,7 +44,10 @@ for needle in "property DASDK_ReleasesUrl" "code DASDKVER004" "write the heading
     "Testing.targets.probe:|a module holds only" "docs/reference/codes.md:|DASDK${u}RES002 is a retired or old spelling" \
     "docs/reference/build.md:|${retired_property_prefix}Branch is a retired or old spelling" "docs/reference/build.md:|${retired_code_prefix}PKG001 is a retired or old spelling" \
     "retired.probe.targets:|${retired_property_prefix}Branch is a retired or old spelling" "Testing.targets.probe:|a real name in the kit's source" \
-    "probe.yml:4:|a multi-line run: block" "tools/probe.sh:1:|a pipe into grep -q or head" "tools/probe.sh:2:|a pipe into grep -q or head"; do
+    "probe.yml:4:|a multi-line run: block" "tools/probe.sh:1:|a pipe into grep -q or head" "tools/probe.sh:2:|a pipe into grep -q or head" \
+    "skills/dragoant-build-sdk/SKILL.md:|the name of the folder" "skills/dragoant-build-sdk/SKILL.md:|is not plain YAML" \
+    "skills/dragoant-build-sdk/SKILL.md:|does not name the docs on the web" "mentions DASDK_NoSkillProperty" "no-skill-page.md points at a missing file" \
+    "docs/quickstart.md:|pins 1.2.3" "samples/MinimalLibrary/global.json:|pins 1.2.4" "skills/empty/|a skill without a SKILL.md" "skills/plain/SKILL.md:|does not start with a front matter"; do
   where=${needle%%|*}; what=${needle#*|}
   grep -F "$where" "$out/docs-check-broken.log" | grep -F "$what" > /dev/null && pass "docs: the check reports '$needle'" || bad "docs: the check missed '$needle' (see $out/docs-check-broken.log)"
 done

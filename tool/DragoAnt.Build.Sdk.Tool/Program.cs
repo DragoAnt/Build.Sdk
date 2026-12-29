@@ -8,6 +8,7 @@ usage: da-sdk generate <config> [--check] [--force]
        da-sdk update <config> [<version>]
        da-sdk test <config> [--package <nupkg>]
        da-sdk pack <config> [<version>] [--out <dir>]
+       da-sdk changes <config> [--from <tag>] [--write]
        da-sdk migrate <repository> [--migration <file>] [--dry-run] [--force]
        da-sdk --version
 
@@ -21,6 +22,9 @@ usage: da-sdk generate <config> [--check] [--force]
             in tests/ (with DA_SDK_PACKAGE and DA_SDK_VERSION set). Exit 1: a check failed.
   pack      packs Sdk/ and company/ into <out>/<id>.<version>.nupkg (default out: dist/ beside the configuration; default version:
             the VersionPrefix of Directory.Version.props beside it).
+  changes   lists the files changed since the last stable version tag (or --from) by who gets them: everyone, the teams in a
+            folder, one team. Exit 1: CHANGES.md beside the configuration has no heading for the version (the VersionPrefix of
+            Directory.Version.props), or no section for one of them. --write adds both, and you write the text.
   migrate   changes a git repository to the SDK as a migration.yml says: folders, names, check codes, switches.
             Without --migration: from the releases before 11.0.0 to the version its global.json pins. Files that
             ship in a package are only reported (exit 3), and so are what conflicts, left in place (exit 4). --dry-run
@@ -54,6 +58,7 @@ usage: da-sdk generate <config> [--check] [--force]
             "update" => ([], [], 2),
             "test" => (["--package"], [], 1),
             "pack" => (["--out"], [], 2),
+            "changes" => (["--from"], ["--write"], 1),
             "migrate" => (["--migration"], ["--dry-run", "--force"], 1),
             _ => ([], [], 0),
         };
@@ -79,6 +84,7 @@ usage: da-sdk generate <config> [--check] [--force]
             var checkout = values.GetValueOrDefault("--kit");
             // Packs what generate wrote, so it needs no content.
             if (args[0] == "pack") return Pack.Run(positional[0], positional.ElementAtOrDefault(1), values.GetValueOrDefault("--out"), output, error);
+            if (args[0] == "changes") return Changes.Run(positional[0], values.GetValueOrDefault("--from"), values.ContainsKey("--write"), output);
             if (args[0] == "migrate")
                 return Migrate.Run(positional[0], values.GetValueOrDefault("--migration") ?? Path.Combine((checkout != null ? Kit.OfCheckout(checkout) : Kit.OfPackage(Content.PinnedBy(positional[0]), positional[0])).Root, Migration.FileName),
                     values.ContainsKey("--dry-run"), values.ContainsKey("--force"), output);

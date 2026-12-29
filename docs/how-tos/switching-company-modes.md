@@ -36,7 +36,7 @@ Swap the names for the way back, and read `git diff`. A file that ships inside o
 ## Switching from copy to extension
 
 1. **Record the values** as in step 1 above, with the copy's prefix in the names.
-2. **Publish a company SDK** from the files of the copy's `company/` ([Company SDK](./company-sdk.md)), importing the kit release the copy was generated from (`tool` in `sdk.lock`). Give those files the kit's names first. Check: your SDK's `Sdk.props` holds no `CTSDK_` name.
+2. **Publish a company SDK** from the files of the copy's `company/` ([Company SDK](./company-sdk.md)), importing the kit release the copy was generated from (`sdk` in `sdk.lock`). Give those files the kit's names first. Check: your SDK's `Sdk.props` holds no `CTSDK_` name.
 3. **Point the repository at it** the same way, the names swapped.
 
    Check: `global.json` pins `Acme.Build.Sdk`, both imports name it, and `git grep CTSDK_` finds nothing.

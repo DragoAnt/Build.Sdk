@@ -67,11 +67,11 @@ public sealed class CompanyFilesTests : IDisposable
     [Fact]
     public void Tags_add_up_from_the_company_to_the_team_and_a_project_keeps_its_own()
     {
-        static string Tags(string tags, string up = "") => $"<Project>\n{(tags.Length > 0 ? $"  <PropertyGroup>\n    <PackageTags>$(PackageTags);{tags}</PackageTags>\n  </PropertyGroup>\n" : "")}{(up.Length > 0 ? $"  <Import Project=\"$(MSBuildThisFileDirectory)../{up}\" />\n" : "")}</Project>\n";
+        static string Tags(string tags) => $"<Project>\n{(tags.Length > 0 ? $"  <PropertyGroup>\n    <PackageTags>$(PackageTags);{tags}</PackageTags>\n  </PropertyGroup>\n" : "")}</Project>\n";
         var c = Copy("c", ("init.props", Tags("nw").Replace("<PackageTags>", "<IsPackable Condition=\"'$(IsPackable)'==''\">true</IsPackable>\n    <PackageTags>")),
-            ("chapters/shop.props", Tags("shop")), ("chapters/shop.money.props", Tags("team:money", "chapters/shop.props")),
-            ("teams/plain.props", Tags("team:plain")), ("teams/own.props", Tags("own;api")), ("teams/web.props", Tags("team:web", "chapters/shop.props")),
-            ("teams/pay.props", Tags("team:pay", "chapters/shop.money.props")), ("teams/pay-api.props", Tags("team:pay-api;payments-api;shop", "chapters/shop.money.props")));
+            ("teams/shop/init.props", Tags("shop")), ("teams/shop/money/init.props", Tags("team:money")),
+            ("teams/plain.props", Tags("team:plain")), ("teams/own.props", Tags("own;api")), ("teams/shop/web.props", Tags("team:web")),
+            ("teams/shop/money/pay.props", Tags("team:pay")), ("teams/shop/money/pay-api.props", Tags("team:pay-api;payments-api;shop")));
         (string Team, string Tags, (string, string)[] Set, string Csproj)[] cases =
         [
             ("", "nw", [], ""),
@@ -99,8 +99,8 @@ public sealed class CompanyFilesTests : IDisposable
     [Fact]
     public void The_SDKs_own_package_is_one_of_the_team_the_configuration_names()
     {
-        var c = TestKit.Company(TestKit.Config(scratch, "c", [.. TestKit.Minimal, "team Platform"]), ("chapters/shop.props", "<Project>\n  <PropertyGroup>\n    <PackageTags>$(PackageTags);shop</PackageTags>\n  </PropertyGroup>\n</Project>\n"),
-            ("teams/platform.props", TestKit.Values(("Description", "The team's.")).Replace("</Project>", "  <PropertyGroup>\n    <PackageTags>$(PackageTags);team:platform</PackageTags>\n  </PropertyGroup>\n  <Import Project=\"$(MSBuildThisFileDirectory)../chapters/shop.props\" />\n</Project>")));
+        var c = TestKit.Company(TestKit.Config(scratch, "c", [.. TestKit.Minimal, "team Platform"]), ("teams/shop/init.props", "<Project>\n  <PropertyGroup>\n    <PackageTags>$(PackageTags);shop</PackageTags>\n  </PropertyGroup>\n</Project>\n"),
+            ("teams/shop/platform.props", TestKit.Values(("Description", "The team's.")).Replace("</Project>", "  <PropertyGroup>\n    <PackageTags>$(PackageTags);team:platform</PackageTags>\n  </PropertyGroup>\n</Project>")));
         Assert.Equal(0, TestKit.DaSdk("generate", c).Code);
         Assert.DoesNotContain("team:", TestKit.Read(c, "Northwind.Build.Sdk.csproj"));
         Assert.Contains("<NWB_Team>Platform</NWB_Team>", TestKit.Read(c, "Directory.Build.props"));
@@ -116,19 +116,19 @@ public sealed class CompanyFilesTests : IDisposable
         Assert.Contains("team 'a/b': ", wrong.Error);
     }
 
-    /// <summary>A level between team and company is an import at the end of the file below it: what the lower file set stays.</summary>
+    /// <summary>The folders above a team, and an import of the company's own at the end of a file: what the lower file set stays.</summary>
     [Fact]
-    public void A_level_between_team_and_company_is_an_import_at_the_end_of_the_teams_file()
+    public void A_value_goes_to_the_team_then_to_the_folders_above_it()
     {
-        static string Level(string import, params (string, string)[] values) => TestKit.Values(values).Replace("</Project>", import + "</Project>");
-        static string Up(string file) => $"  <Import Project=\"$(MSBuildThisFileDirectory)../{file}\" />\n";
-        var c = Copy("c", ("init.props", TestKit.Values(("A", "company"), ("B", "company"), ("C", "company"), ("D", "company"))),
-            ("teams/payments.props", TestKit.Values(("A", "team")).Replace("</Project>", Up("groups/money.props") + "</Project>")),
-            ("groups/money.props", Level(Up("chapters/shop.props"), ("A", "group"), ("B", "group"))),
-            ("chapters/shop.props", Level("", ("A", "chapter"), ("B", "chapter"), ("C", "chapter"))));
-        string[] names = ["A", "B", "C", "D"];
+        var c = Copy("c", ("init.props", TestKit.Values(("A", "company"), ("B", "company"), ("C", "company"), ("D", "company"), ("E", "company"))),
+            ("teams/init.props", TestKit.Values(("A", "teams"), ("B", "teams"), ("C", "teams"), ("D", "teams"))),
+            ("teams/shop/init.props", TestKit.Values(("A", "shop"), ("B", "shop"), ("C", "shop"))),
+            ("teams/shop/money/init.props", "<Project>\n  <Import Project=\"$(MSBuildThisFileDirectory)../../../groups/money.props\" />\n</Project>\n"), ("groups/money.props", TestKit.Values(("A", "group"), ("B", "group"))),
+            ("teams/shop/money/payments.props", TestKit.Values(("A", "team"))), ("teams/shop/money/payments.targets", "<Project>\n  <PropertyGroup>\n    <Order>$(Order)team;</Order>\n  </PropertyGroup>\n</Project>\n"),
+            ("teams/shop/init.targets", "<Project>\n  <PropertyGroup>\n    <Order>$(Order)shop;</Order>\n  </PropertyGroup>\n</Project>\n"), ("init.targets", "<Project>\n  <PropertyGroup>\n    <Order>$(Order)company;</Order>\n  </PropertyGroup>\n</Project>\n"));
+        string[] names = ["A", "B", "C", "D", "E", "Order"];
         var got = ConsumerWinsTests.Evaluate(ConsumerWinsTests.Repo(c, "repo", [("NWB_Team", "payments")]), null, names);
-        Assert.Equal(["team", "group", "chapter", "company"], names.Select(n => got[n]));
+        Assert.Equal(["team", "group", "shop", "teams", "company", "team;shop;company;"], names.Select(n => got[n]));
         Assert.Equal("repository", Eval(ConsumerWinsTests.Repo(c, "own", [("NWB_Team", "payments"), ("B", "repository")]), "B"));
         Assert.Contains("its teams: payments.", Validate(ConsumerWinsTests.Repo(c, "group", [("NWB_Team", "money")])));
     }
@@ -142,7 +142,7 @@ public sealed class CompanyFilesTests : IDisposable
         var c = Copy("c", ("teams/payments.props", TestKit.Values(("FromTeam", "yes"))));
         var repo = ConsumerWinsTests.Repo(c, "repo", [("NWB_Team", team)]);
         Assert.Equal("yes", Eval(repo, "FromTeam"));
-        Assert.EndsWith("/company/teams/payments", Config.Normal(Eval(repo, "_NWB_TeamFile")));
+        Assert.EndsWith("/res/teams/payments", Config.Normal(Eval(repo, "_NWB_TeamFile")));
         Assert.DoesNotContain("NWBTEAM001", Validate(repo));
     }
 
@@ -263,9 +263,9 @@ public sealed class CompanyFilesTests : IDisposable
     {
         Refused(Generate("team", ("init.targets", Target("Ours")), ("teams/web.targets", Target("ours"))),
             "company/init.targets:2 and company/teams/web.targets:2 both define the target ours, and MSBuild keeps only the one read last; give each a name of its own");
-        Refused(Generate("level", ("teams/web.targets", Import("../chapters/shop.targets").Replace("</Project>", "  <Target Name=\"Ours\" />\n</Project>")), ("chapters/shop.targets", Target("Ours"))), "both define the target Ours");
+        Refused(Generate("level", ("teams/web.targets", Import("../groups/shop.targets").Replace("</Project>", "  <Target Name=\"Ours\" />\n</Project>")), ("groups/shop.targets", Target("Ours"))), "both define the target Ours");
         Refused(Generate("company", ("init.targets", Import("a.targets", "b.targets")), ("a.targets", Target("Ours")), ("b.targets", Target("Ours"))), "both define the target Ours");
-        var r = Generate("teams", ("init.targets", Target("Company")), ("teams/web.targets", Target("Ours")), ("teams/pay.targets", Target("Ours")), ("chapters/unused.targets", Target("Company")));
+        var r = Generate("teams", ("init.targets", Target("Company")), ("teams/web.targets", Target("Ours")), ("teams/pay.targets", Target("Ours")), ("groups/unused.targets", Target("Company")));
         Assert.True(r.Code == 0, r.All);
     }
 

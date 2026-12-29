@@ -73,7 +73,7 @@ internal sealed class Consumer(Kit kit, Config config, string scratch, string pa
         List<string> Check(string team)
         {
             // The framework is the project's, and a developer machine has a version strategy of its own.
-            var wants = CompanyContent.Literals(config, team.Length > 0 ? $"teams/{team}.props" : "init.props").Where(w => !w.Name.StartsWith("TargetFramework", StringComparison.Ordinal)).ToList();
+            var wants = CompanyContent.Literals(config, team.Length > 0 ? CustomFiles.OfTeam(config, team, TeamTree.Props) : ["init.props"]).Where(w => !w.Name.StartsWith("TargetFramework", StringComparison.Ordinal)).ToList();
             var r = Build(repo, [$"-t:_{pp}CheckProject", $"-p:{pp}IsDevEnv=False", .. team.Length > 0 ? [$"-p:{pp}Team={team}"] : Array.Empty<string>(), .. wants.Select(w => w.Name).Append("MSBuildProjectName").Append("MSBuildProjectFile").Distinct().Select(n => "-getProperty:" + n)]);
             if (r.Code != 0 || Json(r.Output)?["Properties"] is not { } has) return [$"{team} {r.Output.Trim()}"];
             string Has(string name) => has[name]?.ToString() ?? "";
@@ -84,9 +84,6 @@ internal sealed class Consumer(Kit kit, Config config, string scratch, string pa
         if (teams.Count == 0) yield break;
         var problems = teams.AsParallel().AsOrdered().WithDegreeOfParallelism(4).SelectMany(Check).ToList();
         yield return Outcome.Listed($"a repository of each team loads it, with the values its files write ({string.Join(", ", teams)})", problems);
-        var chapters = CustomFiles.Files(config).Where(f => f.StartsWith("company/chapters/", StringComparison.Ordinal) && !CustomFiles.IsAnalyzers(f)).ToList();
-        if (chapters.Count > 0)
-            yield return Outcome.Listed("every chapter belongs to a team", chapters.Except(teams.SelectMany(t => OwnChecks.Reached(config, CustomFiles.OfTeam(t), imports: true, []))).Select(f => f + ": no team's file imports it").ToList());
     }
 
     /// <summary>Each package list is on with its version property, and off without it or with the word off.</summary>

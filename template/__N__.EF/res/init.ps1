@@ -118,7 +118,8 @@ if (-not $efToolMajorVersion)
 }
 
 $toolRoot = if ($null -ne $efRepositoryRoot) { $efRepositoryRoot } elseif ($null -ne $globalJsonDir) { $globalJsonDir } else { $searchRoot }
-if (-not (Test-Path (Join-Path $toolRoot '.config/dotnet-tools.json')))
+# .NET SDK 10 and later write the manifest at the root, older ones into .config/; dotnet reads both.
+if (-not (@('dotnet-tools.json', '.config/dotnet-tools.json') | Where-Object { Test-Path (Join-Path $toolRoot $_) }))
 {
     Write-Host "Creating the dotnet tool manifest in $toolRoot"
     Push-Location $toolRoot

@@ -4,6 +4,27 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [11.1.0] - 2026-12-29
+
+### Breaking change of a company's own copy
+
+- **The levels between company and team are folders of `company/teams/`, to any depth.** `init.*` in a folder counts for every team in it and below, and any other name is a team ([Folders of teams](./docs/how-tos/customizing.md#folders-of-teams)). `company/chapters/`, `DASDK_Chapter`, the imports between these files and the names `analyzers.<name>.props` are gone; a rule file is `init.analyzers.props` or `<team>.analyzers.props`. The steps:
+    1. `dotnet tool update --local DragoAnt.Build.Sdk.Tool`, then `da-sdk update sdk.yml 11.1.0`. It stops, and prints the `git mv` lines and the lines to delete.
+    2. Do what it prints, and run it again.
+- The rule files (`.globalconfig`) and the banned symbols of a folder are read by their names, as those of a team.
+- It needs the tool 1.1.0. A repository that uses `DragoAnt.Build.Sdk` as it is, or a copy without `chapters/` and `analyzers.*`, changes nothing.
+
+### Other changes
+
+- Two [agent skills](./README.md#agent-skills) in `skills/`: `dragoant-build-sdk` for a repository that uses the SDK, `dragoant-build-sdk-company` for a company's own copy.
+- The EF scripts use a `dotnet-tools.json` at the repository root, where `dotnet new tool-manifest` of the .NET SDK 10 and 11 writes it. Before, they looked in `.config/` alone and tried to create a manifest on every run.
+
+## [tool 1.1.0] - 2026-12-29
+
+- `generate` reads the folders of `company/teams/` and writes the files each team loads into the copy as plain imports. It refuses a team that is there twice, a folder without a team, and a `global_level` that does not rise from level to level. For a copy with the layout of 11.0 it prints the steps to the new one.
+- `da-sdk test` fails on a project in `tests/` that is no program and no test project. Before, `dotnet test` passed on it without running anything.
+- `da-sdk changes` lists what changed in a copy since its last release by who gets it, everyone, the teams in a folder or one team, and checks `CHANGES.md` in the copy's repository; `--write` starts the entry. `da-sdk test` reads the file, and the copy's package carries it ([The changes of a version](./docs/how-tos/generate-sdk.md#the-changes-of-a-version)).
+
 ## [11.0.1] - 2026-12-28
 
 - A project is a level of its own for `DASDK_RulesError`, `DASDK_RulesWarn` and `DASDK_RulesSkip`: its csproj can bring back a rule that its repository skips. Before, both were one level, and the skip won ([Rules by level](./docs/how-tos/analyzers.md#rules)).

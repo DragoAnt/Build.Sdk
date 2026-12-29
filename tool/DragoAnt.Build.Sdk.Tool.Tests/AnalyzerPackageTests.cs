@@ -177,8 +177,8 @@ public sealed class AnalyzerPackageTests : IDisposable
     public void The_banned_lists_of_the_levels_are_read_and_a_missing_one_is_said()
     {
         var c = Copy(("init.globalconfig", Rules(10, "RS0030.severity = error")), ("BannedSymbols.init.txt", "P:System.DateTime.Now;Use TimeProvider\n"),
-            ("teams/payments.props", TestKit.Values(("NWB_X", "1"))), ("teams/BannedSymbols.payments.txt", "M:System.Guid.NewGuid;Use Ids\n"));
-        const string Uses = "namespace A;\npublic static class Class1 { public static object Now() => System.DateTime.Now; public static object Id() => System.Guid.NewGuid(); }\n";
+            ("teams/shop/payments.props", TestKit.Values(("NWB_X", "1"))), ("teams/shop/BannedSymbols.payments.txt", "M:System.Guid.NewGuid;Use Ids\n"), ("teams/shop/BannedSymbols.init.txt", "M:System.Environment.Exit(System.Int32);Use Results\n"));
+        const string Uses = "namespace A;\npublic static class Class1 { public static object Now() => System.DateTime.Now; public static object Id() => System.Guid.NewGuid(); public static void End() => System.Environment.Exit(1); }\n";
         string Of(string name, string shared)
         {
             var repo = RepositoryWinsTests.Repo(c, name, "App.csproj", Net10 + Named("BannedApi") + shared, "", "");
@@ -187,7 +187,7 @@ public sealed class AnalyzerPackageTests : IDisposable
             return string.Join(" ", Regex.Matches(output, "error RS0030: .*?(Use [A-Za-z]+)|has no list").Select(m => m.Groups[1].Success ? m.Groups[1].Value : m.Value).Distinct().Order(StringComparer.Ordinal));
         }
         Assert.Equal("Use TimeProvider", Of("no-team", ""));
-        Assert.Equal("Use Ids Use TimeProvider", Of("team", "<NWB_Team>payments</NWB_Team>"));
+        Assert.Equal("Use Ids Use Results Use TimeProvider", Of("team", "<NWB_Team>payments</NWB_Team>"));
         c = Copy();
         File.Delete(Path.Combine(Path.GetDirectoryName(c)!, "company", "BannedSymbols.init.txt"));
         Assert.Equal("has no list", Of("empty", ""));
@@ -214,8 +214,8 @@ public sealed class AnalyzerPackageTests : IDisposable
     public void A_rule_file_for_tests_counts_in_test_projects_and_their_helpers_alone()
     {
         var c = Copy(("init.globalconfig", Rules(10, "MA0047.severity = warning", "CS0168.severity = warning", "CS0219.severity = warning")), ("init.tests.globalconfig", Rules(11, "MA0047.severity = none")),
-            ("chapters/shop.props", "<Project><ItemGroup><GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory)shop.tests.globalconfig\" /></ItemGroup></Project>"), ("chapters/shop.tests.globalconfig", Rules(21, "CS0168.severity = none")),
-            ("teams/payments.props", "<Project><Import Project=\"$(MSBuildThisFileDirectory)../chapters/shop.props\" /></Project>"), ("teams/payments.tests.globalconfig", Rules(41, "CS0219.severity = none")));
+            ("teams/shop/init.tests.globalconfig", Rules(21, "CS0168.severity = none")),
+            ("teams/shop/payments.props", "<Project />"), ("teams/shop/payments.tests.globalconfig", Rules(41, "CS0219.severity = none")));
         var repo = RepositoryWinsTests.Repo(c, "repo", "App.Dal.csproj", Net10 + "<TreatWarningsAsErrors>false</TreatWarningsAsErrors><NWB_Team>payments</NWB_Team>", "", "", "<PackageReference Include=\"Meziantou.Analyzer\" Version=\"3.0.365\" PrivateAssets=\"none\" />");
         const string Bad = "public static class NAME { public static void Main() { int declared; int assigned = 1; } }\n";
         void Move(string project, string text)
@@ -239,17 +239,14 @@ public sealed class AnalyzerPackageTests : IDisposable
 
     [Theory]
     [InlineData("init.tests.globalconfig", 10, "company/init.tests.globalconfig: its global_level 10 does not win over company/init.globalconfig; write 'global_level = 11'")]
-    [InlineData("chapters/shop.tests.globalconfig", 40, "company/teams/payments.globalconfig: its global_level 40 does not win over company/chapters/shop.tests.globalconfig; write 'global_level = 41'")]
-    [InlineData("chapters/shop.tests.globalconfig", 19, "company/chapters/shop.tests.globalconfig: its global_level 19 does not win over company/chapters/shop.globalconfig; write 'global_level = 21'")]
-    [InlineData("teams/payments.tests.globalconfig", 30, "company/teams/payments.tests.globalconfig: its global_level 30 does not win over company/teams/payments.globalconfig; write 'global_level = 41'")]
+    [InlineData("teams/shop/init.tests.globalconfig", 40, "company/teams/shop/payments.globalconfig: its global_level 40 does not win over company/teams/shop/init.tests.globalconfig; write 'global_level = 41'")]
+    [InlineData("teams/shop/init.tests.globalconfig", 19, "company/teams/shop/init.tests.globalconfig: its global_level 19 does not win over company/teams/shop/init.globalconfig; write 'global_level = 21'")]
+    [InlineData("teams/shop/payments.tests.globalconfig", 30, "company/teams/shop/payments.tests.globalconfig: its global_level 30 does not win over company/teams/shop/payments.globalconfig; write 'global_level = 41'")]
     [InlineData("teams/web.tests.globalconfig", 41, "company/teams/web.tests.globalconfig: no team has that name")]
-    [InlineData("chapters/shop.tests.globalconfig", 21, null)]
+    [InlineData("teams/shop/init.tests.globalconfig", 21, null)]
     public void Generate_refuses_a_rule_file_for_tests_on_a_wrong_level(string file, int level, string? reason)
     {
-        const string Line = "<GlobalAnalyzerConfigFiles Include=\"$(MSBuildThisFileDirectory)shop.{0}globalconfig\" />";
-        var shop = "<Project><ItemGroup>" + string.Format(Line, "") + (file.StartsWith("chapters", StringComparison.Ordinal) ? string.Format(Line, "tests.") : "") + "</ItemGroup></Project>";
-        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("init.globalconfig", Rules(10)), ("chapters/shop.props", shop), ("chapters/shop.globalconfig", Rules(20)),
-            ("teams/payments.props", "<Project><Import Project=\"$(MSBuildThisFileDirectory)../chapters/shop.props\" /></Project>"), ("teams/payments.globalconfig", Rules(40)), (file, Rules(level)));
+        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("init.globalconfig", Rules(10)), ("teams/shop/init.globalconfig", Rules(20)), ("teams/shop/payments.globalconfig", Rules(40)), (file, Rules(level)));
         var r = TestKit.DaSdk("generate", c);
         Assert.Equal(reason == null ? 0 : 1, r.Code);
         if (reason != null) Assert.Contains(reason, r.Error);

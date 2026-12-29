@@ -73,7 +73,7 @@ severity = error
 family = Teams
 title = `__P__Team` names no team of this SDK
 when = `__P__Team` names a team without a file in the SDK's `company/teams/`, has a character other than letters, digits, `-`, `_` and `.`, or is set below the `Sdk.props` import, where it is read too late
-text = __P__Team='$(__P__Team)' loads no team of __N__.Sdk; its teams: @(___P__KnownTeam, ', ').
+text = __P__Team='$(__P__Team)' loads no team of __N__.Sdk; its teams: $(___P__Teams).
 fix = name one of them in Directory.Build.props, above the Sdk.props import: <__P__Team>one-of-them</__P__Team>
 or = delete <__P__Team>: a repository without a team gets the company's defaults
 silence = none

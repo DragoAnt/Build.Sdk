@@ -9,7 +9,7 @@ Some organisations cannot build on a third-party SDK package: every package thei
 ```sh
 cd contoso-build-sdk
 dotnet new tool-manifest
-dotnet tool install --local DragoAnt.Build.Sdk.Tool --version 1.0.0
+dotnet tool install --local DragoAnt.Build.Sdk.Tool --version 1.1.0
 dotnet tool run da-sdk generate sdk.yml
 dotnet tool run da-sdk test sdk.yml
 dotnet tool run da-sdk pack sdk.yml 1.0.0
@@ -18,16 +18,17 @@ dotnet tool run da-sdk pack sdk.yml 1.0.0
 | Command | Does |
 | --- | --- |
 | `da-sdk generate <config>` | writes `Sdk/`, its [reference pages](#the-reference-pages) included, and the lock beside the configuration, and lists the files that changed |
-| `da-sdk generate <config> --check` | writes nothing: `0` when `Sdk/` is what this tool and configuration generate, `1` when a file or the lock differs |
+| `da-sdk generate <config> --check` | writes nothing: `0` when `Sdk/` is what this tool and configuration generate, `1` when a run would change a file or the lock differs, `3` when `Sdk/` has a file changed by hand or one the generator did not write |
 | `da-sdk generate <config> --force` | writes over the generated files that were changed by hand (otherwise exit `3`); a file the generator did not write stops the run with or without it |
 | `da-sdk update <config> [<version>]` | pins another content, the newest stable one unless you name a version, and generates ([Updating](#updating)) |
 | `da-sdk test <config> [--package <nupkg>]` | checks the copy and its package, your own tests included ([Testing a copy](#testing-a-copy)); `1` when a check fails |
 | `da-sdk pack <config> [<version>] [--out <dir>]` | packs `Sdk/` and `company/` into `dist/<id>.<version>.nupkg` beside the configuration; the version defaults to the `VersionPrefix` of a `Directory.Version.props` beside the configuration |
+| `da-sdk changes <config> [--from <tag>] [--write]` | lists what changed since the last release by who gets it, and checks that `CHANGES.md` says so ([The changes of a version](#the-changes-of-a-version)) |
 | `da-sdk migrate <repository> [--migration <file>] [--dry-run]` | moves a repository to the SDK ([Moving a repository](#moving-a-repository)) |
 
 `--kit <checkout>` takes the content of a checkout of the kit instead of the pinned package, for every command but `update`; it is for work on the kit itself.
 
-Exit codes of `generate`: `0` written or unchanged, `1` a configuration error, `2` a name it cannot rename or kit text left in the output, `3` `Sdk/` holds something a run would lose.
+Exit codes of `generate`: `0` written or unchanged, `1` a configuration error or a difference that `--check` found, `2` a name it cannot rename or kit text left in the output, `3` `Sdk/` holds something a run would lose.
 
 ## The repository of a copy
 
@@ -40,9 +41,10 @@ Sdk/                the generated package project: never edited by hand, and no 
   Sdk.targets
   Contoso.Build.Core/ ...  one folder per module
   docs/             the reference pages for your docs site, not packed
+CHANGES.md          what each version changes, for everyone and for each team; the package carries it
 migration.yml       what a repository changes when it moves to your SDK
 tests/              your own test projects, if you have any
-.config/dotnet-tools.json  the tool, at its exact version
+dotnet-tools.json   the tool, at its exact version
 ```
 
 [`samples/CompanyCopy`](https://github.com/DragoAnt/MSBuildKit/blob/main/samples/CompanyCopy/sdk.yml) is a complete example; [Contents of a company repository](../reference/company-repository.md) adds the CI.
@@ -66,7 +68,7 @@ A YAML file of keys. Paths are relative to its folder and stay inside it. The lo
 | `docs-url` | the root of your docs site: the folder README links it, and `help-url` defaults to its `codes.html` | no |
 | `tests-csproj-switch` | `read` (the default) or `refuse`: a csproj's own `<IsTestsProject>` is not read and fails with `<CODE>TEST013`; a test project is one by its name or by importing `$(TestsProjectCommonPropsPath)` | no |
 | `readme` | the package readme, instead of the generated one | no |
-| `team` | the team the SDK's own package belongs to: its file in `company/teams/`, which has to be there, is loaded for the package | no |
+| `team` | the team the SDK's own package belongs to: its files in `company/teams/`, which have to be there, are loaded for the package | no |
 | `notice` | `keep` or `omit`: the licence notice ([The licence](#the-licence)); `keep` by default | no |
 
 A key the tool does not know stops the run with its line and the list of keys.
@@ -75,7 +77,7 @@ A key the tool does not know stops the run with its line and the list of keys.
 
 ### Company files
 
-Your own MSBuild goes into `company/`; `Sdk/` is rewritten on every run, and each of its files says so, so nothing else survives there. The package carries the folder whole, beside `Sdk/`. The SDK finds a few files by their names, `init.*` and `implicit-packages/<family>.targets` for every repository and `teams/<team>.*` for a team ([Company and team files](./customizing.md#company-and-team-files)), and these import whatever else you keep in the folder, in your own order:
+Your own MSBuild goes into `company/`; `Sdk/` is rewritten on every run, and each of its files says so, so nothing else survives there. The package carries the folder whole, beside `Sdk/`. The SDK finds a few files by their names, `init.*` and `implicit-packages/<family>.targets` for every repository and `teams/`, a tree of [folders](./customizing.md#folders-of-teams), for the teams ([Company and team files](./customizing.md#company-and-team-files)), and these import whatever else you keep in the folder, in your own order:
 
 ```xml
 <!-- company/init.targets -->
@@ -86,8 +88,8 @@ Your own MSBuild goes into `company/`; `Sdk/` is rewritten on every run, and eac
 ```
 
 - `company/` holds files, no links: `generate` and `pack` stop at one.
-- `generate` stops at a file no build would read: a name the SDK looks for in another case (`Init.props`, `Teams/`), which only Windows finds, and a `.props` or `.targets` right in `company/` that no other company file names. Rename it to `init.props` or `init.targets`, or import it; a file that repositories import themselves goes into a folder of its own.
-- The files stay where you keep them: the package project includes them by link, so the next pack carries an edit; one that changes a reference page (a check, a property, its comment), `folder-readme.md`, the list of package families or a [fixed value](./customizing.md#company-and-team-files) needs a generate, and `generate --check` says so. The package readme is named by its key and stays outside `company/`, or the package holds it twice.
+- `generate` stops at a file no build would read: a name the SDK looks for in another case (`Init.props`, `Teams/`), which only Windows finds, and a `.props` or `.targets` right in `company/` that no other company file names. Rename it to `init.props` or `init.targets`, or import it. In `teams/` it stops at a team that is there twice, a folder without a team and a rule file without its team; a file that repositories import themselves goes into a folder of its own.
+- The files stay where you keep them: the package project includes them by link, so the next pack carries an edit; one that changes a reference page (a check, a property, its comment), `folder-readme.md`, a new or moved file in `teams/`, the list of package families or a [fixed value](./customizing.md#company-and-team-files) needs a generate, and `generate --check` says so. The package readme is named by its key and stays outside `company/`, or the package holds it twice.
 - **Add, never replace.** A company file may not redefine a target of the SDK (hook into it with `BeforeTargets` / `AfterTargets`); the run fails with the file and line. Neither may two company files that one repository loads define the same target, since MSBuild keeps only the one it reads last; two teams may. Give private names a word of your own, `_CTSDK_Co_Refused`: the SDK's own are `_CTSDK_…`.
 - **The package's repository URL, branch and commit** come from the CI that packs it.
 - A repository's own `<prefix>BeforeInitProps` and friends (the feature `Core.InitHooks`) load right after your files.
@@ -126,7 +128,7 @@ A module that is `on` runs in every repository. To ship one that a repository sw
 
 | | Package | Pinned in | Version |
 | --- | --- | --- | --- |
-| the tool | `DragoAnt.Build.Sdk.Tool` | `.config/dotnet-tools.json` | its own, from 1.0.0 on |
+| the tool | `DragoAnt.Build.Sdk.Tool` | `dotnet-tools.json` | its own, from 1.0.0 on |
 | the content: the modules, their checks and their docs | `DragoAnt.Build.Sdk` | `sdk.yml`, the key `sdk` | follows .NET: 11.0.x is made for the .NET 11 SDK |
 
 - **A new content seldom needs a new tool.** Each states the oldest tool that reads it, in its file `template/tool-version`; `1.0` means tool 1.0 or any later one. For people the same version is a tag of the package, `da-sdk-tool-1.0`.
@@ -191,12 +193,48 @@ Without `--migration` the tool moves a repository from the kit's releases before
 1. `Sdk/` is what the configuration generates (`generate --check`).
 2. The copy packs, into a scratch folder, or `--package <nupkg>` names the package to test. The package holds `Sdk/` and `company/` byte for byte.
 3. A repository that restores the package, from a feed of its own into a package folder of its own, gets every module, but for those `company/init.props` switches off, and your files, and stops on the old local-file folder.
-4. What `company/` holds arrives, with no test of yours: the literal values and tags of `init.props`, of each team and of the levels above it; each package list, on with its version property and off without; a report for each banned package. Every file in `chapters/` belongs to a team, no package is in two lists, no value of `init.props` is written in `Sdk/`, and a package a pipeline packs names its owner, repository, branch and commit.
+4. What `company/` holds arrives, with no test of yours: the literal values and tags of `init.props`, of each team and of the folders above it; each package list, on with its version property and off without; a report for each banned package. No package is in two lists, no value of `init.props` is written in `Sdk/`, and a package a pipeline packs names its owner, repository, branch and commit.
 5. Every check, yours included, has the one shape: a code of the SDK on one element, `HelpLink` and `File`, and a text of one line that ends with how to fix it, how to silence it and the docs link; a comment `<code>: <when it fires>` above it.
 6. Every code has its section in the reference pages.
-7. Each test project under `tests/` passes, for the logic only you have. It runs with `DA_SDK_PACKAGE`, the path of the package, and `DA_SDK_VERSION` set.
+7. `CHANGES.md`, when there is one, starts with the version of the package (of a package that is no release: the `VersionPrefix`), and the versions go down. Its sections name teams and folders that exist and say something, and the lines with the teams are right.
+8. Each test project under `tests/` passes, for the logic only you have. It runs with `DA_SDK_PACKAGE`, the path of the package, and `DA_SDK_VERSION` set.
 
 The scratch repositories see no CI variable and never your user secrets.
+
+## The changes of a version
+
+One file, `CHANGES.md` beside `sdk.yml`, tells the repositories what a new version of your SDK brings. It has a section for each group that gets something, and nothing for the others:
+
+```markdown
+# Changes of Contoso.Build.Sdk
+
+## [1.3.0](https://github.com/contoso/build-sdk/compare/v1.2.0...v1.3.0)
+
+**Affected teams:** `payments`, `shop-api`
+
+### Teams in shop
+
+Teams: `payments`, `shop-api`
+
+- **`CA1305` stops the build.** Give every number and date a culture.
+
+### Team payments
+
+- **Breaking: packages have the version of the release tag.** Delete `<VersionPrefix>` in the repository.
+```
+
+The sections are `Everyone`, `Teams in <folder>` and `Team <team>`, in that order. An entry that stops a build or needs an edit begins with **Breaking:**.
+
+```sh
+dotnet tool run da-sdk changes sdk.yml           # what changed, and what CHANGES.md lacks
+dotnet tool run da-sdk changes sdk.yml --write   # adds the version, its sections and the lines with the teams
+```
+
+- **It compares** the highest stable version tag that `HEAD` reaches, with any prefix (`v1.2.0`, `pkg/1.2.0`, `1.2.0`), with your files as they are, committed or not. `--from` names another start. The new version is the `VersionPrefix` in `Directory.Version.props`: raise that first.
+- **A file belongs** to the team whose name it has, else to its folder of `company/teams/`, else to everyone, as `Sdk/` and `sdk.yml` do. One that only moved does not count, but a team in another folder does, as it has other folders above it.
+- **Exit `1`** when the version has no heading, or a changed team or folder no section. For everyone it prints a notice alone: a change in `Sdk/` that no repository sees needs no entry.
+- **`--write` leaves your text alone.** A new section holds the list of its files in a comment, for you to replace; `da-sdk test` fails while it is there. The two lines with teams are the only ones it changes, in the newest version.
+- **The package carries the file** as `CHANGES.md`, by the feature [`Packaging.Changes`](../reference/packaging.md). Generate once after you create it.
 
 ## The reference pages
 

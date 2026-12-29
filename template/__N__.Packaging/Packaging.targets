@@ -147,11 +147,8 @@
     </ItemGroup>
     <!--#endif -->
     <!-- What a published package needs, read after Source Link gave the addresses. A developer machine's packages are not published. -->
-    <ItemGroup Condition="'$(__P__TeamRequired)'=='true' AND '$(___P__LoadedTeam)'==''">
-      <___P__TeamFiles Include="$(MSBuildThisFileDirectory)../../company/teams/*.props;$(MSBuildThisFileDirectory)../../company/teams/*.targets;$(MSBuildThisFileDirectory)../../company/teams/*.globalconfig" Exclude="$(MSBuildThisFileDirectory)../../company/teams/*.tests.globalconfig;$(MSBuildThisFileDirectory)../../company/teams/analyzers.*" />
-    </ItemGroup>
     <PropertyGroup Condition="'$(__P__TeamRequired)'=='true' AND '$(___P__LoadedTeam)'==''">
-      <___P__MissingTeam>a team (__P__Team, one of: @(___P__TeamFiles->'%(Filename)'->Distinct(), ', '))</___P__MissingTeam>
+      <___P__MissingTeam>a team (__P__Team, one of: $(___P__Teams))</___P__MissingTeam>
     </PropertyGroup>
     <!-- A nuspec of the project's own can name all of it but the team. -->
     <ItemGroup Condition="'$(__P__IsDevEnv)'!='True'">

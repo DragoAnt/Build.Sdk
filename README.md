@@ -16,7 +16,7 @@ One repository needs three files and no tool ([the complete files, the author pr
 ```json
 {
   "sdk": { "version": "11.0.100", "rollForward": "latestFeature" },
-  "msbuild-sdks": { "DragoAnt.Build.Sdk": "11.0.0" },
+  "msbuild-sdks": { "DragoAnt.Build.Sdk": "11.1.0" },
   "test": { "runner": "Microsoft.Testing.Platform" }
 }
 ```
@@ -63,7 +63,7 @@ The two workflows and the push of a beta: [Release it](./docs/how-tos/direct-use
 - **Versions from release tags.** Publish the release `v1.4.0` and the packages are `1.4.0`; nothing to configure ([above](#releases)). [Versioning](./docs/reference/versioning.md)
 - **Tests on Microsoft.Testing.Platform v2.** Projects named `*.Tests` become [xUnit v3](https://xunit.net/docs/getting-started/v3/microsoft-testing-platform) test projects with coverage, TRX and JUnit reports, an assertion library and [NSubstitute](https://nsubstitute.github.io/). [Testing](./docs/reference/testing.md)
 - **Build checks that keep a repository consistent.** Target frameworks declared once, banned packages, prerelease dependencies on a stable branch, `TreatWarningsAsErrors` drift. [Build defaults and checks](./docs/reference/build.md)
-- **Rules for the code, off until you ask.** Microsoft's analyzers by one property, and seven analyzer packages by name; a company, a chapter and a team can each choose rules, for test projects too, and add packages of their own. [Analyzers and rule severities](./docs/how-tos/analyzers.md)
+- **Rules for the code, off until you ask.** Microsoft's analyzers by one property, and seven analyzer packages by name; a company, a group of teams and a team can each choose rules, for test projects too, and add packages of their own. [Analyzers and rule severities](./docs/how-tos/analyzers.md)
 - **A few modules, switched by one property each.** Core, the CI vendors (GitHub, GitLab), CI metadata, local files, packaging, testing, Roslyn components, EF migrations, central versions for Microsoft packages, and a check of a repository's own versions. [Modules](./docs/reference/modules.md)
 - **One version line to update.** The [`DragoAnt.Build.Sdk`](https://www.nuget.org/packages/DragoAnt.Build.Sdk) package is pinned to an exact version in `global.json` and imported by two lines; optional modules are switched on with a property. The SDK is downloaded while projects load, so a clean machine needs your NuGet feed. [SDK delivery](./docs/concepts/sdk.md)
 
@@ -75,6 +75,17 @@ The two workflows and the push of a beta: [Release it](./docs/how-tos/direct-use
 | the rule that every package they load is your own | generate [a copy of your own](./docs/how-tos/generate-sdk.md): your names, the modules you want, your teams' settings and your own checks, from one file, with no name of the kit |
 
 A copy is written by the `da-sdk` tool ([`DragoAnt.Build.Sdk.Tool`](https://www.nuget.org/packages/DragoAnt.Build.Sdk.Tool)) from the version of `DragoAnt.Build.Sdk` its `sdk.yml` pins. The two have versions of their own: a new SDK seldom needs a new tool, and a newer tool reads every older SDK ([the promise](./docs/how-tos/generate-sdk.md#the-tool-and-the-content)). Only the maintainers of a copy need the tool. [Company modes](./docs/concepts/company-modes.md) compares the two ways.
+
+## Agent skills
+
+Two skills in the open [Agent Skills](https://agentskills.io) format teach a coding agent to work with the SDK:
+
+| Skill | For |
+| --- | --- |
+| [`dragoant-build-sdk`](./skills/dragoant-build-sdk/SKILL.md) | a repository that uses the published SDK: set it up, version, rules, read a `DASDK…` code, update, remove |
+| [`dragoant-build-sdk-company`](./skills/dragoant-build-sdk-company/SKILL.md) | a company's own copy made with `da-sdk`, and whether one is needed |
+
+Copy the folder of the skill you need. For Claude Code it goes into `.claude/skills/` of the repository, or `~/.claude/skills/` for all of yours; another agent that reads the format has a skills folder of its own.
 
 ## Documentation
 

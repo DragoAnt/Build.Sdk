@@ -67,6 +67,7 @@ internal static class TestSdk
                 () => Content(config, unpacked, nuspec, id),
                 () => [Outcome.Listed("every check has the one shape", Shape.Problems(config))],
                 () => [Outcome.Listed("every code has its docs section", Undocumented(config))],
+                () => File.Exists(config.FullPath(Changes.FileName)) ? [Outcome.Listed($"{Changes.FileName} starts with this version, and says what changes for whom", Changes.Problems(config, packageVersion).ToList())] : [],
                 () => [Outcome.Listed("no value of company/init.props is written in Sdk/", CompanyContent.Leaks(kit, config)), Outcome.Listed("no package is in two lists", CompanyContent.Twice(config))],
                 () => CompanyContent.Pipeline(configPath, config, Path.Combine(scratch, "pipeline")),
                 consumer.Modules, consumer.Teams, consumer.Families, consumer.Banned, consumer.LegacyFolder, consumer.Readme,
@@ -103,12 +104,16 @@ internal static class TestSdk
     {
         var name = Config.Normal(Path.GetRelativePath(config.Directory, project));
         var env = new Dictionary<string, string> { ["DA_SDK_PACKAGE"] = package, ["DA_SDK_VERSION"] = version };
-        var type = Exec("dotnet", config.Directory, null, "msbuild", project, "-nologo", "-getProperty:OutputType");
-        // A Microsoft.Testing.Platform project is a program; any other one needs dotnet test.
-        var program = type.Output.Trim().EndsWith("Exe", StringComparison.OrdinalIgnoreCase);
         // Built whole, so a test never passes on the program of the run before.
         var r = Exec("dotnet", config.Directory, env, "build", project, "--no-incremental", "-nologo");
-        if (r.Code == 0) r = Exec("dotnet", config.Directory, env, program ? ["run", "--project", project, "--no-build"] : ["test", project, "--no-build"]);
+        if (r.Code == 0)
+        {
+            // A Microsoft.Testing.Platform project is a program, any other test project needs dotnet test, and that passes in silence on a project without tests.
+            var kind = Exec("dotnet", config.Directory, null, "msbuild", project, "-nologo", "-getProperty:OutputType", "-getProperty:IsTestProject").Output;
+            if (Regex.IsMatch(kind, "\"OutputType\": \"(Win)?Exe\"", RegexOptions.IgnoreCase)) r = Exec("dotnet", config.Directory, env, "run", "--project", project, "--no-build");
+            else if (Regex.IsMatch(kind, "\"IsTestProject\": \"true\"", RegexOptions.IgnoreCase)) r = Exec("dotnet", config.Directory, env, "test", project, "--no-build");
+            else r = (1, $"It is no program and no test project, so nothing ran. MSBuild says:\n{kind}");
+        }
         return new(r.Code == 0, $"{name} passes", string.Join("\n", r.Output.Split('\n').TakeLast(60)));
     }
 

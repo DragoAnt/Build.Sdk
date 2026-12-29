@@ -60,10 +60,11 @@ internal static class Pack
         return 0;
     }
 
-    static string VersionOf(string dir)
+    /// <summary>The version the copy packs: the VersionPrefix beside the configuration.</summary>
+    public static string VersionOf(string dir)
     {
         var props = Path.Combine(dir, "Directory.Version.props");
-        if (!File.Exists(props)) throw new ConfigException("da-sdk pack: give the version, or a Directory.Version.props with a VersionPrefix beside the configuration");
+        if (!File.Exists(props)) throw new ConfigException("no version: write a Directory.Version.props with a VersionPrefix beside the configuration, or name the version to da-sdk pack");
         var m = Regex.Match(File.ReadAllText(props), "<VersionPrefix>([^<]+)</VersionPrefix>");
         if (!m.Success) throw new ConfigException($"{Config.Normal(props)}: no VersionPrefix");
         return m.Groups[1].Value.Trim();

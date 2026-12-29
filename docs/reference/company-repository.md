@@ -5,18 +5,19 @@ The repository of your own copy of the SDK ([Generating it](../how-tos/generate-
 ```text
 sdk.yml                     the configuration of the generator: the content's version, names, modules, features
 sdk.lock                    written by generate: the tool and the content that wrote Sdk/, and each file's hash
+CHANGES.md                  what each version changes and for which teams; da-sdk changes checks it, and the package carries it
 migration.yml               what a repository changes when it moves to your SDK
 company/                    everything of the company, packed whole: MSBuild files, scripts, package.icon.png, folder-readme.md
   init.props, init.targets  its values, and what needs the csproj
   implicit-packages/        a file per package family
-  teams/, chapters/         a file per team, and per level above the teams; an analyzers.<name>.props beside each has its code rules
+  teams/                    a file per team, in folders to any depth; the init.* of a folder counts for every team in it
 Sdk/                        written by da-sdk generate, committed, never edited by hand
   Sdk.props, Sdk.targets    the SDK's entry points: the load order, one flat list each
   Contoso.Build.Core/ ...   one folder per module the copy keeps
   docs/                     the reference pages, codes.md and properties.md, for your docs site
   Contoso.Build.Sdk.csproj  the package project, with Directory.Build.props and .targets that import the SDK beside it
 tests/                      your own test projects, run by da-sdk test
-.config/dotnet-tools.json   the tool, at an exact version
+dotnet-tools.json           the tool, at an exact version
 nuget.config                your feed, which has to hold DragoAnt.Build.Sdk
 Directory.Version.props     <VersionPrefix> of your SDK, read by da-sdk pack
 .gitlab-ci.yml              GitLab, or .github/workflows/sdk.yml: test, pack, publish
@@ -28,7 +29,7 @@ Directory.Version.props     <VersionPrefix> of your SDK, read by da-sdk pack
 
 ## The tool manifest
 
-`dotnet new tool-manifest` and `dotnet tool install --local DragoAnt.Build.Sdk.Tool` write it; `dotnet tool restore` gives the CI and your colleagues the same tool. `sdk.lock` names the tool and the content that wrote `Sdk/`, so `generate --check` fails when the manifest or `sdk.yml` has another version: generate again.
+`dotnet new tool-manifest` and `dotnet tool install --local DragoAnt.Build.Sdk.Tool` write it, `dotnet-tools.json` at the root; one in `.config/`, where older .NET SDKs put it, works the same; `dotnet tool restore` gives the CI and your colleagues the same tool. `sdk.lock` names the tool and the content that wrote `Sdk/`, so `generate --check` fails when the manifest or `sdk.yml` has another version: generate again.
 
 ## The CI
 

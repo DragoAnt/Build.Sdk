@@ -17,11 +17,11 @@ The values the SDK does not let a repository override, and why:
 
 | Value | Why | Instead |
 | --- | --- | --- |
-| `Version` in a project file, under a template strategy | the template renders it; a project's own `Version` stops the build with `DASDKVER001` | `DASDK_VersionStrategy=Manual`, or `Version` above the import (then nothing is rendered) |
-| `VersionPrefix` and the templates under `DevEnv` (a developer machine: `9999.0.0`) and `DateBased` (the date) | the strategy is the value | `DASDK_IsDevEnv=False` builds a CI version locally; another `DASDK_VersionStrategy` |
-| `DASDK_VersionStrategy` on a developer machine (`DevEnv`) | a local build never produces a release version | `DASDK_IsDevEnv=False` |
+| The `VersionPrefix` of `Directory.Version.props`, on a developer machine (`9999.0.0`) and under `DateBased` (the date) | the strategy is the value | `VersionPrefix` above the import or in the project wins, with [`DASDKOVR001`](./reference/codes.md#dasdkovr001) or [`DASDKOVR004`](./reference/codes.md#dasdkovr004). `DASDK_IsDevEnv=False` builds a CI version locally |
+| The version templates above the import, on a developer machine | a local build is `9999.0.0` | a template in the project wins; `DASDK_IsDevEnv=False` |
+| `DASDK_VersionStrategy` on a developer machine, but for `Manual` | a local build never produces a release version | `DASDK_IsDevEnv=False` |
 | `IsPackable` of a Roslyn component when an owner's default set it (the analyzer packs) | a component is a package; a default does not decide that | set `IsPackable` in `Directory.Build.props` above the import, or in the project |
-| `IsPackable` and `GeneratePackageOnBuild` of a test project (`False`), and of a Roslyn code-fix project (`false`) | a test assembly is never published; a code fix ships inside its analyzer's package | pack a library the tests share instead |
+| A repository-wide `IsPackable` for a test project or a Roslyn code-fix project | a test assembly is not published; a code fix ships inside its analyzer's package | pack a library the tests share instead. `IsPackable` in the project itself wins, with [`DASDKOVR002`](./reference/codes.md#dasdkovr002) or [`DASDKOVR003`](./reference/codes.md#dasdkovr003) |
 | `TargetFramework` of a Roslyn component (`netstandard2.0`) | the compiler loads only `netstandard2.0` components | none |
 | `TargetFramework` of a library, and what follows it: `IsNET*`, `TargetFrameworkVersionMajor` | the project file sets `TargetFramework` after `Directory.Build.props`; the constants follow it | set `TargetFramework` in the project file |
 | The snapshots `DASDK_TargetFramework_Shared`, `DASDK_TargetFrameworks_Shared`, `DASDK_TargetFramework_Proj`, `DASDK_TargetFrameworks_Proj`, `DASDK_TreatWarningsAsErrors_Shared`, `DASDK_DeclaredVersionPrefix` and `DASDK_IsReleaseTagValid` | they record your files or the result of a check | change the file or the value they record |
@@ -51,7 +51,8 @@ The values the SDK does not let a repository override, and why:
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| Many [`DASDKDUP001`](./reference/codes.md#dasdkdup001) errors right after installing | `Directory.Packages.props` repeats versions the kit provides | delete those `PackageVersion` lines, or override the kit's `DASDK_PackageVersion_*` property ([Implicit package versions](./reference/implicit-packages.md)) |
+| [`DASDKVER001`](./reference/codes.md#dasdkver001) warns, and one package ignores the release tag | its csproj sets `<Version>`, which wins over the version the strategy renders | delete the line and declare `VersionPrefix` in `Directory.Version.props`, or set `DASDK_VersionStrategy=Manual` ([Versioning](./reference/versioning.md#setting-the-version-yourself)) |
+| Many [`DASDKDUP001`](./reference/codes.md#dasdkdup001) warnings right after installing | `Directory.Packages.props` repeats versions the kit provides, and yours win | delete those `PackageVersion` lines, or override the kit's `DASDK_PackageVersion_*` property ([Implicit package versions](./reference/implicit-packages.md)) |
 | The version is `9999.0.0` | a developer-machine build (no `GITHUB_RUN_ID`, no `CI_PIPELINE_ID`, no `DASDK_DeferredVersion`) | expected; `-p:DASDK_IsDevEnv=False` builds as CI ([Versioning](./reference/versioning.md)) |
 | Every GitLab CI build gets `9999.0.0` | the GitLab module is off, so nothing reads `CI_PIPELINE_ID` | remove `DASDK_Module_GitLab=false` above the `Sdk.props` import ([GitLab CI](./reference/ci.md#gitlab)) |
 | A pack fails with [`DASDKVER008`](./reference/codes.md#dasdkver008) | `DASDK_DeferredVersion=true` and the pack step got no run number | pass `DASDK_BuildNumber` or the CI run variables to the pack step ([Deferred versions](./reference/versioning.md#deferred-versions)) |
@@ -67,7 +68,7 @@ The values the SDK does not let a repository override, and why:
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| [`DASDKTEST013`](./reference/codes.md#dasdktest013) | the csproj sets `IsTestsProject` | rename the project to `*.Tests`, or use `$(TestsProjectCommonPropsPath)` ([Testing](./reference/testing.md#which-projects-are-test-projects)) |
+| [`DASDKTEST013`](./reference/codes.md#dasdktest013) | `IsTestsProject` became `True` too late: set under a condition, in `Directory.Build.targets` or by an imported file | declare `<IsTestsProject>True</IsTestsProject>` in the csproj without a condition, rename the project to `*.Tests`, or import `$(TestsProjectCommonPropsPath)` ([Testing](./reference/testing.md#which-projects-are-test-projects)) |
 | `dotnet test` on SDK 10 rejects `--solution`, `--coverage` or `--report-trx` | without the runner in `global.json` it runs in VSTest mode | add `"test": { "runner": "Microsoft.Testing.Platform" }` ([Microsoft.Testing.Platform mode](https://learn.microsoft.com/dotnet/core/testing/unit-testing-with-dotnet-test)) |
 | NSubstitute cannot mock an internal type | the project under test is not exposing internals | keep `InternalsVisibleToAllTestsProjects` on and the test project under `DASDK_TestsDir` ([Testing](./reference/testing.md#internalsvisibleto)) |
 

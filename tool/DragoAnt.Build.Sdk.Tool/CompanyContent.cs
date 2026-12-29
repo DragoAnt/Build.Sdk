@@ -9,13 +9,12 @@ internal sealed record PackageList(string File, IReadOnlyList<string> Ids, strin
 /// <summary>What da-sdk test reads in company/ and holds against the copy: a file a company adds is checked with no test of its own.</summary>
 internal static class CompanyContent
 {
-    /// <summary>The literals a file of company/ and the files it imports write, in the order MSBuild gives them effect: a value, or a part of a list that adds up.</summary>
-    public static IEnumerable<(string Name, string Value, bool InList, string File)> Literals(Config config, string file)
+    /// <summary>The literals some files of company/, the outermost level first, and the files they import write, in the order MSBuild gives them effect: a value, or a part of a list that adds up.</summary>
+    public static IEnumerable<(string Name, string Value, bool InList, string File)> Literals(Config config, params string[] files)
     {
         var values = new Dictionary<string, (string Value, string File)>(StringComparer.OrdinalIgnoreCase);
         var parts = new List<(string, string, bool, string)>();
-        if (!File.Exists(Path.Combine(config.CompanyFolder, file))) yield break;
-        foreach (var f in OwnChecks.Reached(config, [file], imports: true, []))
+        foreach (var f in OwnChecks.Reached(config, files, imports: true, []))
             foreach (var p in XDocument.Load(config.FullPath(f)).Root!.Elements().Where(g => g.Name.LocalName == "PropertyGroup" && g.Attribute("Condition") == null).SelectMany(g => g.Elements()))
             {
                 var (name, condition) = (p.Name.LocalName, p.Attribute("Condition")?.Value);
