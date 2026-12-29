@@ -29,11 +29,11 @@ The version in `global.json` is the whole pin; [Installing and updating the SDK]
 
 ### Which version to pin
 
-**From 11.0.0 on, the kit's major and minor version follow the newest .NET SDK it is built and tested for: kit 11.0.x is made for the .NET 11 SDK, and its patch number counts the kit's own releases on that line, not the SDK's patches or feature bands.** Pin the newest kit line for the `sdk` version in the same `global.json`; a kit line also supports the SDK line before its own (below). Releases before 11.0.0 (0.1.0 to 0.4.0) were numbered on their own and shipped plain files only ([Migrating to the SDK](../how-tos/migrating-to-sdk.md)).
+**From 11.0.0 on, the first number is the newest .NET SDK the kit is built and tested for: kit 11.x is made for the .NET 11 SDK. The second grows when a [company's own copy](../how-tos/generate-sdk.md) has to change something, and the third counts the other releases.** None of them follows the SDK's patches or feature bands. Pin the newest kit line for the `sdk` version in the same `global.json`; a kit line also supports the SDK line before its own (below). Releases before 11.0.0 (0.1.0 to 0.4.0) were numbered on their own and shipped plain files only ([Migrating to the SDK](../how-tos/migrating-to-sdk.md)).
 
 ### Supported .NET SDKs
 
-A kit line `N.0.x` supports repositories on the .NET SDK `N` and the line before it, `N-1`, so a repository can update the kit first and move to a new SDK later, or the other way round. Every change to the kit runs its whole self-test on each supported SDK line, on Linux and Windows. Kit 11.0:
+A kit line `N.x` supports repositories on the .NET SDK `N` and the line before it, `N-1`, so a repository can update the kit first and move to a new SDK later, or the other way round. Every change to the kit runs its whole self-test on each supported SDK line, on Linux and Windows. Kit 11:
 
 | .NET SDK | Target frameworks |
 | --- | --- |
@@ -44,7 +44,7 @@ A kit line `N.0.x` supports repositories on the .NET SDK `N` and the line before
 - **A newer SDK** than the kit line's own is not tested: pin the kit line made for it once it is released.
 - **Target frameworks** are whatever the SDK can build; the kit's own frameworks floor is `net8.0` for xUnit v3 test projects ([`DASDKTEST005`](../reference/codes.md#dasdktest005)).
 
-When a new .NET SDK ships, the next kit line adds it and keeps the one before: kit 12.0 will support the .NET SDK 12 and 11, and a repository on SDK 11 can move to kit 12.0 before it moves to SDK 12.
+When a new .NET SDK ships, the next kit line adds it and keeps the one before: kit 12 will support the .NET SDK 12 and 11, and a repository on SDK 11 can move to kit 12 before it moves to SDK 12.
 
 ## The repository root
 

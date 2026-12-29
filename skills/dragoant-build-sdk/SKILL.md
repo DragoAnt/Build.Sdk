@@ -13,7 +13,7 @@ The links below lead to the documentation in the SDK's repository. If you have o
 
 1. Read `global.json`, every `Directory.*.props` and `Directory.*.targets`, and one library and one test csproj.
 2. `msbuild-sdks` names **another** SDK that imports this one or is a copy of it: the version, the owner and the property prefix come from there. Do not add `DragoAnt.Build.Sdk` beside it.
-3. Check the .NET SDK: version 11.0 supports the .NET SDK 11 and 10 ([supported SDKs](../../docs/concepts/sdk.md#supported-net-sdks)).
+3. Check the .NET SDK: version 11.x supports the .NET SDK 11 and 10 ([supported SDKs](../../docs/concepts/sdk.md#supported-net-sdks)).
 
 ## Add it
 

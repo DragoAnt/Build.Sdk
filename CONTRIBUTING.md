@@ -94,7 +94,7 @@ Two packages, two tags; each release publishes one of them:
 
 | Tag | Publishes | Version |
 | --- | --- | --- |
-| `v11.0.0` | `DragoAnt.Build.Sdk`, the SDK and the content | major and minor of the newest .NET SDK it is tested for, then the count of the releases on that line ([Which version to pin](./docs/concepts/sdk.md#which-version-to-pin)) |
+| `v11.0.0` | `DragoAnt.Build.Sdk`, the SDK and the content | the newest .NET SDK it is tested for; then a number that grows when a company's own copy has to change something; then the count of the other releases ([Which version to pin](./docs/concepts/sdk.md#which-version-to-pin)) |
 | `tool-v1.0.0` | `DragoAnt.Build.Sdk.Tool`, the command `da-sdk` | the `<Version>` in the tool's project without `-local`; raise it after a release |
 
 A content goes out after a tool it needs (`template/tool-version`): the workflow stops a `v` tag while nuget.org has none. A prerelease of the tool is enough for a prerelease of the content only. So the first release is `tool-v1.0.0-beta.1`, then `v11.0.0-beta.5`.
