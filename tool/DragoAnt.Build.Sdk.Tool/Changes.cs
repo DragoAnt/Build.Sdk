@@ -105,7 +105,7 @@ internal static class Changes
         {
             var (old, path) = (parts.Dequeue(), "");
             path = status[0] is 'R' or 'C' ? parts.Dequeue() : old;
-            // The lists of the teams and the reference pages follow from the other files, and the pages are not packed.
+            // The reference pages are not packed, and 11.1 had the lists of the teams there.
             if (Regex.IsMatch(path, $@"^{GeneratedFolder.Name}/(docs/|[^/]+/res/teams(\.props$|/))")) continue;
             var (had, has) = (Had(old), SectionOf(tree, path));
             if (status[0] == 'D')
@@ -123,7 +123,7 @@ internal static class Changes
     }
 
     /// <summary>What the SDK finds in company/ by its name.</summary>
-    static readonly Regex ByName = new(@"^company/(teams/.+\.(props|targets|globalconfig|txt)$|implicit-packages/|init\.|BannedSymbols\.|stylecop\.json|package\.icon\.png|folder-readme\.md)");
+    static readonly Regex ByName = new(@"^company/(teams/.+\.(props|targets|globalconfig|txt)$|implicit-packages/|init\.|BannedSymbols\.|stylecop\.json|package\.icon\.png)");
 
     /// <summary>A file with the name of a team beside the team's is the team's, another one of the nearest folder above it that has teams, else everyone's.</summary>
     static string SectionOf(TeamTree tree, string path)

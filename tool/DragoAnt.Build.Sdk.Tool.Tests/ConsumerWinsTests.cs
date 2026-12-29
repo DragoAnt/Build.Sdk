@@ -23,7 +23,7 @@ public sealed class ConsumerWinsTests : IDisposable
 
     internal static string Repo(string config, string name, IEnumerable<(string Name, string Value)> sentinels, string csproj = "")
     {
-        var sdk = TestKit.Sdk(config).Replace('\\', '/');
+        var sdk = TestKit.Sdk(config).Replace('\\', '/').Replace("%", "%25");
         var dir = Path.Combine(Path.GetDirectoryName(config)!, name);
         Directory.CreateDirectory(dir);
         var set = string.Concat(sentinels.Select(s => $"    <{s.Name}>{s.Value}</{s.Name}>\n"));
@@ -47,7 +47,9 @@ public sealed class ConsumerWinsTests : IDisposable
         var err = p.StandardError.ReadToEndAsync();
         var o = p.StandardOutput.ReadToEnd();
         p.WaitForExit();
-        return (p.ExitCode, o + err.Result);
+        // A build lists the teams as the file system gives them, on Linux in any order: here by name.
+        var said = System.Text.RegularExpressions.Regex.Replace(o + err.Result, @"(?<=its teams: |_Team, one of: )[a-z0-9._-]+(, [a-z0-9._-]+)+(?=\. Fix|\))", m => string.Join(", ", m.Value.Split(", ").Order(StringComparer.Ordinal)));
+        return (p.ExitCode, said);
     }
 
     internal static Dictionary<string, string> Evaluate(string dir, IReadOnlyDictionary<string, string>? env, IEnumerable<string> names, string project = "Probe.csproj")

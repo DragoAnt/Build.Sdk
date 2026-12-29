@@ -32,7 +32,7 @@ Add `msbuild-sdks` to `global.json` at the repository root (create the file if t
 ```json
 {
   "sdk": { "version": "11.0.100", "rollForward": "latestFeature" },
-  "msbuild-sdks": { "DragoAnt.Build.Sdk": "11.1.0" },
+  "msbuild-sdks": { "DragoAnt.Build.Sdk": "11.2.0" },
   "test": { "runner": "Microsoft.Testing.Platform" }
 }
 ```

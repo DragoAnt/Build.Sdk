@@ -9,6 +9,6 @@
 - `da-sdk changes <sdk.yml> [--from <tag>] [--write]` lists what changed since the last release by who gets it, everyone, the teams in a folder or one team, and checks or starts the entry in `CHANGES.md`.
 - `da-sdk migrate <repository> [--migration <file>]` moves a git repository to the SDK: folders, names, check codes and switches, as the `migration.yml` lists them. Without one: from the kit's releases before 11.0.0.
 
-The tool has a version of its own. It works with `DragoAnt.Build.Sdk` 11.1.0 and later, a copy of 11.0 needs the tool 1.0; one that needs a newer tool carries the tag `da-sdk-tool-<version>`, and an older tool says so and writes nothing.
+The tool has a version of its own. It works with `DragoAnt.Build.Sdk` 11.2.0 and later, a copy of 11.1 needs the tool 1.1 and one of 11.0 the tool 1.0; one that needs a newer tool carries the tag `da-sdk-tool-<version>`, and an older tool says so and writes nothing.
 
 The configuration and the commands: [Generating your own copy of the SDK](https://github.com/DragoAnt/MSBuildKit/blob/main/docs/how-tos/generate-sdk.md).

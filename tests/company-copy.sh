@@ -8,7 +8,7 @@ gn_out="$out/company-copy"
 gn_id=Contoso.Build.Sdk
 gn_a="$gn_out/a"
 rm -rf "$gn_out"; mkdir -p "$gn_a"
-cp "$here/samples/CompanyCopy/sdk.yml" "$gn_a/"; cp -R "$here/samples/CompanyCopy/company" "$gn_a/"
+cp "$here/samples/CompanyCopy/sdk.yml" "$gn_a/"; cp -R "$here/samples/CompanyCopy/company" "$here/samples/CompanyCopy/docs" "$gn_a/"
 cp "$here/tests/fixtures/Generate/icon.png" "$gn_a/company/package.icon.png"
 # A trace per hook file: into the one the sample has, else a file of its own. The sample repository is one of the team payments.
 for gc_h in teams/payments.props init.props teams/payments.targets init.targets; do
@@ -127,7 +127,7 @@ if [ -n "$gn_nupkg" ]; then
     pass "company copy: an edited company file needs no generate (--check: no change), and the next package carries the edit"
   else bad "company copy: an edited company file (see $gn_out/check-edit.log, $gn_out/pack-edit.log)"; fi
 fi
-if grep -qx '### CTSDKREN001' "$gn_a/Sdk/docs/codes.md" && grep -q 'id="CTSDK_StableBranchRegex"' "$gn_a/Sdk/docs/properties.md" \
+if grep -qx '### CTSDKVER001' "$gn_a/Sdk/docs/codes.md" && ! grep -q 'CTSDKREN001' "$gn_a/Sdk/docs/codes.md" && grep -q 'id="CTSDK_StableBranchRegex"' "$gn_a/Sdk/docs/properties.md" \
     && ! LC_ALL=C grep -Eiq 'dragoant|msbuildkit|mskit|dasdk|github' "$gn_a/Sdk/docs"/*.md; then
-  pass "company copy: generate writes codes.md and properties.md, the company's included, with no name of the kit or of the other CI"
+  pass "company copy: generate writes codes.md and properties.md of the SDK alone, with no name of the kit or of the other CI"
 else bad "company copy: the reference pages (see $gn_a/Sdk/docs)"; fi

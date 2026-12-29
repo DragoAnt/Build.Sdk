@@ -21,12 +21,13 @@ dotnet new tool-manifest > /dev/null
 dotnet tool install DragoAnt.Build.Sdk.Tool --version "$tool"
 
 { echo "sdk: $sdk"; cat "$here/sdk.yml"; } > own/sdk.yml; mkdir -p own/docs/reference; cp -R "$here/README.md" "$here/LICENSE" "$here/migration.yml" "$here/company" "$here/template" own/
-cp "$here/docs/reference/properties.md" own/docs/reference/
+# The page with the kit's own check is among them: da-sdk test looks for it, as in every company's repository.
+cp "$here/docs/reference/properties.md" "$here/docs/reference/codes.md" own/docs/reference/
 dotnet tool run da-sdk generate own/sdk.yml || fail "the packed tool does not generate the kit's configuration"
 # The package has the checkout's README with absolute links, so its own copy is what the tool tests.
 dotnet tool run da-sdk test own/sdk.yml --package "$feed/DragoAnt.Build.Sdk.$sdk.nupkg" || fail "the kit's own SDK package fails the tool's test"
 
-sed "s/^sdk: .*/sdk: $sdk/" "$here/samples/CompanyCopy/sdk.yml" > copy/sdk.yml; cp -R "$here/samples/CompanyCopy/company" copy/company
+sed "s/^sdk: .*/sdk: $sdk/" "$here/samples/CompanyCopy/sdk.yml" > copy/sdk.yml; cp -R "$here/samples/CompanyCopy/company" "$here/samples/CompanyCopy/docs" copy/
 dotnet tool run da-sdk generate copy/sdk.yml || fail "the packed tool does not generate the sample copy"
 dotnet tool run da-sdk generate copy/sdk.yml --check || fail "--check fails on a fresh copy"
 dotnet tool run da-sdk pack copy/sdk.yml 1.0.0 || fail "the packed tool does not pack the sample copy"

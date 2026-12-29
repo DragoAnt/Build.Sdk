@@ -24,6 +24,14 @@ public sealed class LayoutTests : IDisposable
         return c;
     }
 
+    [Fact]
+    public void A_res_folder_holds_no_build_file()
+    {
+        var files = TestKit.Files(TestKit.Gen(Copy("all", AllOn))).ToList();
+        Assert.Contains(files, f => f.Contains("/res/"));
+        Assert.DoesNotContain(files, f => Regex.IsMatch(f, @"/res/.*\.(props|targets)$"));
+    }
+
     static readonly string[] AllOn = [.. TestKit.Kit.Modules.Where(m => m.Kind == "optional").Select(m => $"module {m.Name} on")];
 
     [Fact]
@@ -47,11 +55,9 @@ public sealed class LayoutTests : IDisposable
         Assert.Contains("  docs/codes.md: ", TestKit.Lock(c));
         using (var zip = System.IO.Compression.ZipFile.OpenRead(Ok(TestKit.DaSdk("pack", c, "1.2.3")).Output.Trim()))
             Assert.DoesNotContain(zip.Entries, e => e.FullName.EndsWith("codes.md", StringComparison.Ordinal) || e.FullName.EndsWith("properties.md", StringComparison.Ordinal));
-        // A page follows the company's files, so the check says when it is behind them.
+        // The pages are of the SDK alone.
         TestKit.Company(c, ("init.props", TestKit.Values(("NWB_Feed", "https://feed"))));
-        var stale = TestKit.DaSdk("generate", c, "--check");
-        Assert.Equal(1, stale.Code);
-        Assert.Contains("  changed  Sdk/docs/properties.md", stale.Output);
+        Assert.Equal(0, TestKit.DaSdk("generate", c, "--check").Code);
         Assert.Contains("unknown command 'docs'", TestKit.DaSdk("docs", c).Error);
     }
 
@@ -80,7 +86,6 @@ public sealed class LayoutTests : IDisposable
 
         var c = TestKit.Company(TestKit.Config(scratch, "quiet", [.. TestKit.Minimal, "module EF on"]), ("init.props", TestKit.Values(("NWB_Module_EF", "false"))));
         Ok(TestKit.DaSdk("generate", c));
-        Assert.Contains("`NWB_Module_EF` | set | `false` |", TestKit.Read(c, "docs/properties.md"));
         string Ef(string name, params (string, string)[] set) => ConsumerWinsTests.Evaluate(ConsumerWinsTests.Repo(c, name, set), null, ["NWB_EFScriptsDir"])["NWB_EFScriptsDir"];
         Assert.Equal("", Ef("quiet-repo"));
         Assert.NotEqual("", Ef("loud-repo", ("NWB_Module_EF", "true")));

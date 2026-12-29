@@ -9,7 +9,7 @@
 
   <!--#if (Feature_Core_LocalFolderReadme) -->
   <!-- The repository's own folder gets a README naming what it is, written once on a developer machine when the folder
-       is there and the file is not; it is never overwritten. Its text is company/folder-readme.md, or the SDK's own.
+       is there and the file is not; it is never overwritten.
        __P__LocalFolderReadme=false writes nothing. -->
   <PropertyGroup>
     <__P__LocalFolderReadme Condition="'$(__P__LocalFolderReadme)'==''">true</__P__LocalFolderReadme>
@@ -316,14 +316,6 @@
     <ItemGroup Condition="'$(__P__IsReleaseTag)'=='True' AND '$(__P__ReleaseVersionTemplate)'!='' AND '$(__P__ExplicitVersion)'=='' AND '$(__P__VersionStrategy)'!='Manual' AND '$(__P__VersionStrategy)'!='DevEnv'">
       <___P__Error Include="__C__VER006" Condition="'$(__P__IsReleaseTagValid)'!='true'" Text="__CHECK__" />
       <___P__Warning Include="__C__VER007" Condition="'$(___P__ReleaseTagCore)'!='' AND '$(__P__DeclaredVersionPrefix)'!='' AND '$(__P__DeclaredVersionPrefix)'!='$(___P__ReleaseTagCore)'" Text="__CHECK__" />
-    </ItemGroup>
-
-    <!-- What company/init.props sets without a condition is fixed: Given is the value before that file (a variable of the
-         environment is none, a -p: is one), Company the one after it. The SDK's own package is packed with values of its own. -->
-    <ItemGroup Condition="'$(___P__IsSdkPackage)'!='true'">
-      <!-- generator:fixed-items -->
-      <___P__ChangedValue Include="@(___P__FixedValue)" Condition="'%(Given)'!='' OR '%(Now)'!='%(Company)'" />
-      <___P__Error Include="__C__FIX001" Condition="'@(___P__ChangedValue)'!=''" Text="__CHECK__" />
     </ItemGroup>
 
     <!-- generator:part check-report -->

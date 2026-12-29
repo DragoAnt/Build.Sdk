@@ -6,5 +6,8 @@
     <PackageTags>$(PackageTags);money;team:payments</PackageTags>
     <PackageProjectUrl Condition="'$(PackageProjectUrl)'==''">https://contoso.example/payments</PackageProjectUrl>
   </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectExtension)'=='.csproj'">
+    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)payments.globalconfig" />
+  </ItemGroup>
 
 </Project>

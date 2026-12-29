@@ -115,7 +115,7 @@ public sealed class TestCommandTests : IDisposable
         (string, string)[] good =
         [
             ("init.props", Props("<ManufacturerName>Northwind</ManufacturerName><LangVersion Condition=\"'$(LangVersion)'==''\">13</LangVersion><NoWarn>AB0001;$(NoWarn)</NoWarn>", Ban)),
-            ("teams/shop/web.props", Props("<PackageTags>$(PackageTags);team:web</PackageTags><LangVersion Condition=\"'$(LangVersion)'==''\">12</LangVersion>")),
+            ("teams/shop/web.props", Props("<PackageTags>$(PackageTags);team:web</PackageTags><LangVersion Condition=\"'$(LangVersion)'==''\">12</LangVersion>").Replace("</Project>", "  <Import Project=\"init.props\" />\n</Project>")),
             ("teams/shop/init.props", Props("<PackageTags>$(PackageTags);shop</PackageTags><LangVersion Condition=\"'$(LangVersion)'==''\">11</LangVersion>")),
             ("implicit-packages/platform.targets", Props("", "<PackageVersion Include=\"Northwind.A;Northwind.B\" Version=\"$(PlatformVersion)\" VersionProperty=\"PlatformVersion\" />")),
         ];
@@ -127,6 +127,7 @@ public sealed class TestCommandTests : IDisposable
         foreach (var line in new[] { "CHANGES.md starts with this version", "a repository has the values of company/init.props", "a repository of each team loads it, with the values its files write (web)", "each package list is on with its version and off without (PlatformVersion)",
                      "a reference to each banned package is reported (Bad, Old)", "no package is in two lists", "no value of company/init.props is written in Sdk/", "a pipeline's package names its owner, repository, branch and commit" })
             Assert.Contains("ok:   " + line, r.Output);
+        Assert.DoesNotContain("warn:", r.Output);
 
         var bad = Generated("bad", [.. good, ("implicit-packages/more.targets", Props("", "<PackageVersion Include=\"northwind.a\" Version=\"$(MoreVersion)\" VersionProperty=\"MoreVersion\" /><PackageVersion Include=\"Northwind.C\" Version=\"3.0.0\" VersionProperty=\"MoreVersion\" />")),
             ("init.targets", Props("<LangVersion>10</LangVersion><PackageTags>$(PackageTags.Replace('shop', ''))</PackageTags><Authors>Someone</Authors><RepositoryCommit>0</RepositoryCommit><NWB_SkipErrors>NWBRES001</NWB_SkipErrors>"))]);
@@ -175,5 +176,35 @@ public sealed class TestCommandTests : IDisposable
         Assert.Contains(Shape.Problems(Config.Load(c)), p => p.StartsWith("company/init.targets", StringComparison.Ordinal) && p.Contains(problem));
         File.WriteAllText(Path.Combine(Path.GetDirectoryName(c)!, "company", "init.targets"), Good);
         Assert.Empty(Shape.Problems(Config.Load(c)));
+    }
+
+    [Fact]
+    public void A_team_that_does_not_import_the_file_of_its_folder_is_named_and_is_no_failure()
+    {
+        const string Import = "  <Import Project=\"{0}\" />\n</Project>";
+        string With(string file) => Props("").Replace("</Project>", string.Format(Import, file));
+        var c = Generated("c", ("teams/plain.props", Props("")), ("teams/shop/init.props", Props("")), ("teams/shop/web.props", Props("")), ("teams/shop/pay.props", With("init.props")),
+            ("teams/shop/deep/far/a.props", Props("")), ("teams/shop/deep/init.props", Props("")), ("teams/shop/deep/b.props", With("../../../groups/all.props")), ("groups/all.props", With("../teams/shop/deep/init.props")),
+            ("teams/shop/init.targets", Props("")), ("teams/shop/web.targets", With("init.targets")));
+        var r = TestKit.DaSdk("test", c);
+        Assert.True(r.Code == 0, r.All);
+        var said = r.Output.Replace("\r\n", "\n");
+        Assert.Contains("warn: a file in company/teams/ does not import the init file above it, so its repositories do not get that; right when it is meant so\n", said);
+        Assert.Equal(["shop/deep/far/a.props: to import it, add <Import Project=\"../init.props\" /> as its last line", "shop/deep/init.props: to import it, add <Import Project=\"../init.props\" /> as its last line",
+            "shop/web.props: to import it, add <Import Project=\"init.props\" /> as its last line", "shop/deep/b.targets: to import it, add <Import Project=\"../init.targets\" /> as its last line, in a new file",
+            "shop/deep/far/a.targets: to import it, add <Import Project=\"../../init.targets\" /> as its last line, in a new file", "shop/pay.targets: to import it, add <Import Project=\"init.targets\" /> as its last line, in a new file"],
+            said.Split('\n').Where(l => l.StartsWith("      company/teams/", StringComparison.Ordinal)).Select(l => l["      company/teams/".Length..]));
+    }
+
+    [Fact]
+    public void A_check_of_the_companys_has_a_heading_in_a_page_of_docs_when_there_is_that_folder()
+    {
+        var c = Generated("c", ("init.targets", "<Project>\n  <Target Name=\"Ours\">\n    <!-- NWBOWN001: never. -->\n    <Error Condition=\"'$(NWB_Never)'!=''\" Code=\"NWBOWN001\" File=\"$(MSBuildProjectFullPath)\" Text=\"Ours. Fix: git add. Cannot be switched off.\" />\n  </Target>\n</Project>\n"));
+        Assert.Contains("ok:   every code has its docs section", TestKit.DaSdk("test", c).Output);
+        var page = Path.Combine(Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(c)!, "docs")).FullName, "ours.md");
+        File.WriteAllText(page, "See NWBOWN001.\n");
+        Assert.Contains("NWBOWN001: a check of company/, and no page of docs/ has a heading with it: write '### NWBOWN001' and what a reader has to do", TestKit.DaSdk("test", c).Output);
+        File.WriteAllText(page, "# Ours\n\n### NWBOWN001\n");
+        Assert.Contains("ok:   every code has its docs section", TestKit.DaSdk("test", c).Output);
     }
 }

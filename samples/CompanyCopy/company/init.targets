@@ -1,10 +1,22 @@
-<Project InitialTargets="ContosoRetiredNames">
+<Project InitialTargets="ContosoRetiredNames;ContosoFixedValues">
+
+  <!-- The page of these checks, docs/company-codes.md, beside the SDK's codes. -->
+  <PropertyGroup>
+    <_CTSDK_Contoso_Help>$(CTSDK_CodesHelpBaseUrl.Replace('codes.html', 'company-codes.html'))</_CTSDK_Contoso_Help>
+  </PropertyGroup>
 
   <!-- A name the repositories set before the SDK: ignored in silence without this check. migration.yml renames it. -->
   <Target Name="ContosoRetiredNames">
     <!-- CTSDKREN001: CT_PackageGitLabel is set, which the SDK does not read. -->
-    <Error Condition="'$(CT_PackageGitLabel)'!=''" Code="CTSDKREN001" HelpLink="$(CTSDK_CodesHelpBaseUrl)#ctsdkren001" File="$(MSBuildProjectFullPath)"
-           Text="CT_PackageGitLabel is set and ignored. Fix: rename it to &lt;CTSDK_PackageGitLabel&gt; where it is set. Cannot be switched off. Docs: $(CTSDK_CodesHelpBaseUrl)#ctsdkren001" />
+    <Error Condition="'$(CT_PackageGitLabel)'!=''" Code="CTSDKREN001" HelpLink="$(_CTSDK_Contoso_Help)#ctsdkren001" File="$(MSBuildProjectFullPath)"
+           Text="CT_PackageGitLabel is set and ignored. Fix: rename it to &lt;CTSDK_PackageGitLabel&gt; where it is set. Cannot be switched off. Docs: $(_CTSDK_Contoso_Help)#ctsdkren001" />
+  </Target>
+
+  <!-- What init.props sets without a condition: Before is what was there before it, Fixed what it left. The SDK's own package has values of its own. -->
+  <Target Name="ContosoFixedValues" Condition="'$(_CTSDK_IsSdkPackage)'!='true'">
+    <!-- CTSDKFIX001: a repository, its team, a csproj or a -p: sets a value the company fixes. -->
+    <Error Condition="'$(_CTSDK_Contoso_Before)'!='' OR '$(_CTSDK_Contoso_Fixed)'!='$(ManufacturerName)|$(FullManufacturerName)|$(CTSDK_GitLabHost)'" Code="CTSDKFIX001" ContinueOnError="$(_CTSDK_DesignTime)" HelpLink="$(_CTSDK_Contoso_Help)#ctsdkfix001" File="$(MSBuildProjectFullPath)"
+           Text="$(MSBuildProjectName) sets ManufacturerName, FullManufacturerName or CTSDK_GitLabHost, which the company fixes for every repository. Fix: delete the line in Directory.Build.props or the csproj, or the -p: argument. Cannot be switched off. Docs: $(_CTSDK_Contoso_Help)#ctsdkfix001" />
   </Target>
 
   <!-- A version a repository declares itself is compared with the one the platform asks for. -->

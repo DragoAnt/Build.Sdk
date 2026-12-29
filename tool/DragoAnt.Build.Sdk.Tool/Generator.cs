@@ -42,8 +42,10 @@ internal static class Generator
         var selection = Selection.Of(kit, config);
         var own = kit.IsOwn(config);
         if (!own) CheckOwnNames(kit, config);
-        CustomFiles.CheckTeams(config);
-        // The first run for a company writes the file of its values, before the copy is made: its fixed values are in the copy.
+        var old = OldLayout.Teams(config);
+        try { CustomFiles.CheckTeams(config); }
+        catch (ConfigException e) when (old.Length > 0) { throw new ConfigException(e.Message + Environment.NewLine + old); }
+        // The first run for a company writes the file of its values.
         var starts = !o.Check && !File.Exists(config.Values) && !File.Exists(LockFile.PathOf(config.File));
         if (starts)
         {
@@ -60,9 +62,9 @@ internal static class Generator
             TemplateRunner.Instantiate(kit, config, selection, stage);
             Layout.NormalizeLineEnds(stage);
             foreach (var file in MsBuildFilePaths(stage)) Rewrite(file, DropComments);
-            var replaced = OwnChecks.Apply(kit, config, stage);
             Checks.Fill(kit.Checks, kit, config, selection, stage);
-            Write(config, selection, stage);
+            try { Write(config, selection, stage); }
+            catch (ConfigException e) when (old.Length > 0) { throw new ConfigException(e.Message + Environment.NewLine + old); }
             WritePackage(kit, config, selection, stage);
             Layout.NormalizeLineEnds(stage);
             GeneratedFolder.Mark(stage);
@@ -84,8 +86,8 @@ internal static class Generator
             var lockText = fresh.Text(config.File);
             var lockName = Path.GetFileName(LockFile.PathOf(config.File));
             var stale = locked?.Text(config.File) != lockText;
-            if (!o.Check) foreach (var line in replaced) output.WriteLine(line);
             foreach (var (kind, path) in changes) output.WriteLine($"  {kind,-8} {folder}/{path}");
+            foreach (var hint in CustomFiles.Hints(config)) output.WriteLine("warn: " + hint);
             if (o.Check && (changes.Count > 0 || stale))
             {
                 output.WriteLine($"da-sdk generate: --check: {(changes.Count > 0 ? $"{folder}/ is not what {Path.GetFileName(config.File)} generates with tool {fresh.Tool} and {Content.Package} {fresh.Sdk}" : $"{lockName} is {(locked == null ? "missing" : $"of tool {locked.Tool} and {Content.Package} {locked.Sdk}, not of {fresh.Tool} and {fresh.Sdk}")}")}; run da-sdk generate {o.Config}");
@@ -102,6 +104,7 @@ internal static class Generator
                 if (starts) output.WriteLine("  added    company/init.props, the company's values: fill it in");
                 starts = false;
             }
+            if (old.Length > 0) output.WriteLine(old);
             output.WriteLine(changes.Count == 0 ? $"da-sdk generate: no change in {folder}/" : $"da-sdk generate: wrote {folder}/ ({fresh.Files.Count} files, {changes.Count} changed)");
             return 0;
         }
@@ -147,37 +150,24 @@ internal static class Generator
             + (switchable.Count > 0 ? "\n" : "")
             + string.Concat(switchable.Select(m => $"    <_{pp}Module_{m.Name}>$({pp}Module_{m.Name})</_{pp}Module_{m.Name}>\n"));
 
-        var fixedNames = CompanyValues.Fixed(config);
-        string Group(Func<string, string> lines) => fixedNames.Count == 0 ? "" : "  <PropertyGroup>\n" + string.Concat(fixedNames.Select(lines)) + "  </PropertyGroup>\n";
         Placeholders(Path.Combine(stage, "Sdk.props"), new()
         {
             ["module-switches"] = switches,
             ["module-props"] = Imports("props", m => m.ImportsProps),
-            ["fixed-before"] = Group(n =>
-                // A variable of the environment goes, for every line of company/init.props; what an emptied property still holds is a -p:.
-                $"    <_{pp}Given_{n} Condition=\"'$({n})'!='$([System.Environment]::GetEnvironmentVariable({n}))'\">$({n})</_{pp}Given_{n}>\n    <{n}></{n}>\n    <_{pp}Given_{n}>$(_{pp}Given_{n})$({n})</_{pp}Given_{n}>\n"),
-            ["fixed-after"] = Group(n => $"    <_{pp}Company_{n}>$({n})</_{pp}Company_{n}>\n"),
         });
         var families = Path.Combine($"{config.Prefix}.ImplicitPackages", "families");
         Placeholders(Path.Combine(stage, "Sdk.targets"), new()
         {
             ["module-targets"] = Imports("targets", m => m.ImportsTargets),
-            ["company-families"] = string.Concat(CustomFiles.Families(config).Select(f => $"  <Import Project=\"$(MSBuildThisFileDirectory)../{f}\" />\n")),
             ["families"] = !Directory.Exists(Path.Combine(stage, families)) ? "" : string.Concat(Directory.EnumerateFiles(Path.Combine(stage, families)).Order(StringComparer.Ordinal)
                 .Select(f => $"  <Import Project=\"$(MSBuildThisFileDirectory){Config.Normal(families)}/{Path.GetFileName(f)}\" />\n")),
         });
-        Placeholders(Path.Combine(stage, $"{config.Prefix}.Core", "Core.targets"), new()
-        {
-            ["fixed-items"] = string.Concat(fixedNames.Select(n => $"      <_{pp}FixedValue Include=\"{n}\" Given=\"$(_{pp}Given_{n})\" Company=\"$(_{pp}Company_{n})\" Now=\"$({n})\" />\n")),
-        });
-
-        // What both phases of Core need, as MSBuild imports a file once, what each report of checks holds, and what follows the rules of each level: the copy repeats the text.
+        // What both phases of Core need, as MSBuild imports a file once, and what each report of checks holds: the copy repeats the text.
         var parts = new Dictionary<string, string>();
         var core = Path.Combine(stage, $"{config.Prefix}.Core", "Core.");
         foreach (var ext in new[] { "props", "targets" })
             Rewrite(core + ext, text => Regex.Replace(text, @"^ *<!-- generator:part (\S+) -->\n(.*?)^ *<!-- generator:end -->\n", m => parts[m.Groups[1].Value] = m.Groups[2].Value, RegexOptions.Multiline | RegexOptions.Singleline));
         Placeholders(core + "targets", parts);
-        WriteTeams(config, selection, stage);
 
         var files = MsBuildFilePaths(stage);
         foreach (var file in files) Rewrite(file, t => RenameWhole(t, config.Renames.Select(r => (pp + r.Name, r.NewName))));
@@ -187,9 +177,6 @@ internal static class Generator
             if (!files.Any(f => Regex.IsMatch(File.ReadAllText(f), $@"(?<![A-Za-z0-9_]){Regex.Escape(r.NewName)}(?![A-Za-z0-9_])")))
                 throw new ConfigException($"rename {r.Name}: the copy has no property {copyName}");
         }
-
-        if (CompanyValues.ChangedBySdk(config, files.Select(f => ($"{GeneratedFolder.Name}/{Config.Normal(Path.GetRelativePath(stage, f))}", File.ReadAllText(f))).Where(f => f.Item1 != $"{GeneratedFolder.Name}/Sdk.props")).ToList() is { Count: > 0 } changed)
-            throw new ConfigException(string.Join(Environment.NewLine, changed));
 
         // The copy's own names, before the guard is written, so the guard names what the copy has.
         var inventory = Inventory.Of(files.Select(f => (Config.Normal(Path.GetRelativePath(stage, f)), File.ReadAllText(f))), pp, config.CodePrefix);
@@ -205,7 +192,7 @@ internal static class Generator
 <Project>
 
   <!-- The company's values, in three forms:
-       <X>value</X> is fixed, a repository that sets it stops: ManufacturerName, FullManufacturerName, Copyright.
+       <X>value</X> is the same everywhere, over what a repository sets above its Sdk.props import: ManufacturerName, Copyright.
        <X Condition="'$(X)'==''">value</X> is a default, a repository (above its Sdk.props import) and a team (teams/<team>.props)
        win over it: PackageLicenseExpression, IsPackable, {config.PropertyPrefix}VersionStrategy.
        <X>$(X);value</X> adds to a list: NoWarn, WarningsNotAsErrors, PackageTags. -->
@@ -220,13 +207,12 @@ internal static class Generator
 
 """;
 
-    /// <summary>The README a repository's own folder gets: company/folder-readme.md, or the kit's text, finished here, so a build only copies it. Without a docs site its line goes.</summary>
+    /// <summary>The README a repository's own folder gets: the kit's text, finished here, so a build only copies it. Without a docs site its line goes.</summary>
     static void WriteFolderReadme(Kit kit, Config config, Selection selection, string stage)
     {
         var to = Path.Combine(stage, $"{config.Prefix}.Core", "res", "folder-readme.md");
         if (!selection.FeaturesIn.Contains("Core.LocalFolderReadme")) return;
-        var own = Path.Combine(config.CompanyFolder, "folder-readme.md");
-        var lines = File.ReadAllLines(File.Exists(own) ? own : Path.Combine(kit.Source, $"{Kit.N}.Core", "res", "folder-readme.md")).Where(l => config.DocsUrl.Length > 0 || !l.Contains("{docs-url}", StringComparison.Ordinal));
+        var lines = File.ReadAllLines(Path.Combine(kit.Source, $"{Kit.N}.Core", "res", "folder-readme.md")).Where(l => config.DocsUrl.Length > 0 || !l.Contains("{docs-url}", StringComparison.Ordinal));
         File.WriteAllText(to, Checks.Names(string.Join("\n", lines).TrimEnd() + "\n", kit, config).Replace("{docs-url}", config.DocsUrl).Replace("{package}", config.PackageId).Replace("{folder}", config.LocalFolder));
     }
 
@@ -254,39 +240,6 @@ internal static class Generator
     }
 
     /// <summary>A placeholder line "  &lt;!-- generator:&lt;name&gt; --&gt;" becomes its text wherever it stands (empty: the line goes).</summary>
-    /// <summary>The chain of each team, from the folders of company/teams/: plain imports in &lt;Core&gt;/res/teams/&lt;team&gt;.props and .targets, the rules in &lt;Analyzers&gt;/res/teams/&lt;team&gt;.targets, and the names in &lt;Core&gt;/res/teams.props.</summary>
-    static void WriteTeams(Config config, Selection selection, string stage)
-    {
-        const string up = "$(MSBuildThisFileDirectory)../../../../company/";
-        var pp = config.PropertyPrefix;
-        var tree = TeamTree.Of(config);
-        var taken = "";
-        if (selection.Has("Analyzers"))
-        {
-            var levels = Path.Combine(stage, $"{config.Prefix}.Analyzers", "res", "Levels.targets");
-            Rewrite(levels, text => Regex.Replace(text, @"^ *<!-- generator:part take-rules -->\n(.*?)^ *<!-- generator:end -->\n", m => taken = m.Groups[1].Value, RegexOptions.Multiline | RegexOptions.Singleline));
-            Placeholders(levels, new() { ["take-rules"] = taken });
-        }
-        void Write(string module, string file, string comment, string text)
-        {
-            var path = Path.Combine(stage, $"{config.Prefix}.{module}", "res", file);
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path, $"<Project>\n\n{(comment.Length > 0 ? $"  <!-- {comment} -->\n" : "")}{text}\n</Project>\n");
-        }
-        static string Import(string file) => $"  <Import Project=\"{up}{file}\" />\n";
-        static string Items(string name, IEnumerable<string> files, string condition = "") => !files.Any() ? "" : $"  <ItemGroup{condition}>\n{string.Concat(files.Select(f => $"    <{name} Include=\"{up}{f}\" />\n"))}  </ItemGroup>\n";
-        Write("Core", "teams.props", "", $"  <PropertyGroup>\n    <_{pp}Teams>{(tree.Teams.Count == 0 ? "none" : string.Join(", ", tree.Teams.Select(t => t.Name)))}</_{pp}Teams>\n  </PropertyGroup>\n");
-        foreach (var team in tree.Teams)
-        {
-            const string first = "The team, then the folders above it: the first that sets a value wins.";
-            Write("Core", $"teams/{team.Name}.props", first, string.Concat(tree.Files(team, TeamTree.Props).Reverse().Select(Import))
-                + Items("GlobalAnalyzerConfigFiles", tree.Files(team, TeamTree.Rules).Concat(tree.Files(team, TeamTree.TestsRules)), " Condition=\"'$(MSBuildProjectExtension)'=='.csproj'\""));
-            if (tree.Files(team, TeamTree.Targets).Reverse().ToList() is { Count: > 0 } targets) Write("Core", $"teams/{team.Name}.targets", first, string.Concat(targets.Select(Import)));
-            var rules = string.Concat(tree.Files(team, TeamTree.Analyzers).Select(f => Import(f) + taken)) + Items($"_{pp}TeamBannedSymbols", tree.BannedSymbols(team));
-            if (selection.Has("Analyzers") && rules.Length > 0) Write("Analyzers", $"teams/{team.Name}.targets", "The folders above the team, then the team: the last that names a rule wins.", rules);
-        }
-    }
-
     static void Placeholders(string file, Dictionary<string, string> values) => Rewrite(file, text =>
     {
         foreach (var (name, value) in values)
@@ -335,7 +288,7 @@ internal static class Generator
             (true, "Description", "MSBuild SDK with the build defaults of the repositories that import it."),
             (true, "PackageTags", "$(PackageTags);msbuild;sdk"),
             (true, "PackageReadmeFile", "README.md"),
-            (File.Exists(config.Icon) && !In("Packaging.Icon"), "PackageIcon", "company/package.icon.png"),
+            (!In("Packaging.Icon"), "PackageIcon", "company/package.icon.png"),
             (Changes.IsPacked(config), "PackageChangesFileEnabled", "true"),
             (Changes.IsPacked(config), "PackageChangesProjectFileName", "../" + Changes.FileName),
             (!selection.Has("Packaging"), "RepositoryType", "git"),
@@ -353,7 +306,7 @@ internal static class Generator
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-{string.Concat(properties.Where(p => p.Stated).Select(p => $"    <{p.Name}{(p.Name is "Description" ? $" Condition=\"'$({p.Name})'==''\"" : "")}>{p.Value}</{p.Name}>\n"))}  </PropertyGroup>
+{string.Concat(properties.Where(p => p.Stated).Select(p => $"    <{p.Name}{(p.Name switch { "Description" => $" Condition=\"'$({p.Name})'==''\"", "PackageIcon" => " Condition=\"Exists('$(MSBuildProjectDirectory)/../company/package.icon.png')\"", _ => "" })}>{p.Value}</{p.Name}>\n"))}  </PropertyGroup>
   <ItemGroup>
     <None Include="Sdk.*;{config.Prefix}.*/**" Pack="true" PackagePath="Sdk/" />
     <None Include="../company/**" Pack="true" PackagePath="company/" />
@@ -430,14 +383,13 @@ Modules switch with `{config.PropertyPrefix}Module_<Name>` properties; the docs 
                 if (text.Contains($"{config.Prefix}.{m.Name}/") || Regex.IsMatch(text, $@"{Regex.Escape(config.PropertyPrefix)}Module_{m.Name}(?![A-Za-z0-9_])"))
                     problems.Add($"{GeneratedFolder.Name}/{rel}: the module {m.Name} is left out, but this file still names it");
             }
-        var teams = TeamTree.Of(config).Teams.SelectMany(t => t.Folder.Split('/', StringSplitOptions.RemoveEmptyEntries).Append(t.Name)).ToList();
         foreach (var vendor in Selection.Vendors.Where(v => !selection.Has(v)))
             foreach (var file in files)
             {
                 var rel = Config.Normal(Path.GetRelativePath(stage, file));
                 if (rel == "THIRD-PARTY-NOTICES.txt") continue;
                 // What the configuration says itself (a URL, a description) may name the vendor.
-                var said = config.Lines.SelectMany(l => new[] { l.Value, System.Security.SecurityElement.Escape(l.Value) }).Concat(teams).Distinct().Where(v => v.Contains(vendor, StringComparison.OrdinalIgnoreCase)).ToList();
+                var said = config.Lines.SelectMany(l => new[] { l.Value, System.Security.SecurityElement.Escape(l.Value) }).Distinct().Where(v => v.Contains(vendor, StringComparison.OrdinalIgnoreCase)).ToList();
                 var lines = File.ReadAllLines(file).Select(l => said.Aggregate(l, (x, v) => x.Replace(v, "", StringComparison.Ordinal))).ToArray();
                 for (var i = 0; i < lines.Length; i++)
                     if (lines[i].Contains(vendor, StringComparison.OrdinalIgnoreCase))

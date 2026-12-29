@@ -65,7 +65,7 @@ internal sealed class Consumer(Kit kit, Config config, string scratch, string pa
         try { return start < 0 ? null : JsonNode.Parse(output[start..(output.LastIndexOf('}') + 1)]); } catch (System.Text.Json.JsonException) { return null; }
     }
 
-    /// <summary>What company/init.props writes as literals is what a repository has; each team loads, with the literals of its file and the levels above it.</summary>
+    /// <summary>What company/init.props writes as literals is what a repository has; each team loads, with the literals of its file and of what that imports.</summary>
     public IEnumerable<Outcome> Teams()
     {
         var teams = CustomFiles.Teams(config);
@@ -84,6 +84,8 @@ internal sealed class Consumer(Kit kit, Config config, string scratch, string pa
         if (teams.Count == 0) yield break;
         var problems = teams.AsParallel().AsOrdered().WithDegreeOfParallelism(4).SelectMany(Check).ToList();
         yield return Outcome.Listed($"a repository of each team loads it, with the values its files write ({string.Join(", ", teams)})", problems);
+        if (TeamTree.Of(config).WithoutFolder(config).ToList() is { Count: > 0 } files)
+            yield return Outcome.Warning("a file in company/teams/ does not import the init file above it, so its repositories do not get that; right when it is meant so", files.Select(f => $"company/{f.File}: to import it, add {f.Line}"));
     }
 
     /// <summary>Each package list is on with its version property, and off without it or with the word off.</summary>

@@ -1,52 +1,50 @@
-using System.Text.RegularExpressions;
+using System.Xml;
 using System.Xml.Linq;
 
 namespace DragoAnt.Build.Sdk.Tool;
 
-/// <summary>The values of company/init.props. One set without a condition, and not from itself, is fixed: the copy stops who sets it again.</summary>
+/// <summary>The values of company/init.props.</summary>
 internal static class CompanyValues
 {
-    static IEnumerable<XElement> Properties(Config config) => !File.Exists(config.Values) ? []
-        : Root(config).Elements().Where(g => g.Name.LocalName == "PropertyGroup").SelectMany(g => g.Elements());
-
-    static XElement Root(Config config)
+    /// <summary>The literal text of a property, conditional or not; null when the file does not set it.</summary>
+    public static string? Of(Config config, string name)
     {
-        try { return XDocument.Load(config.Values).Root!; }
-        catch (System.Xml.XmlException e) { throw new ConfigException($"company/init.props: {e.Message}"); }
+        if (!File.Exists(config.Values)) return null;
+        try { return XDocument.Load(config.Values).Root!.Elements().Where(g => g.Name.LocalName == "PropertyGroup").SelectMany(g => g.Elements()).FirstOrDefault(p => p.Name.LocalName == name)?.Value; }
+        catch (XmlException e) { throw new ConfigException($"company/init.props: {e.Message}"); }
     }
 
-    static bool Conditional(XElement e) => e.Attribute("Condition") != null || e.Parent!.Attribute("Condition") != null;
+    static HashSet<string> Lists(Config config) => new[] { "Analyzers", "RulesError", "RulesWarn", "RulesSkip" }.Select(n => Generator.CopyName(config, n)).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The literal text of a property, conditional or not; null when the file does not set it.</summary>
-    public static string? Of(Config config, string name) => Properties(config).FirstOrDefault(p => p.Name.LocalName == name)?.Value;
-
-    /// <summary>The fixed names, in the order of the file. A private name (_...) is a help of the file, no value.</summary>
-    public static IReadOnlyList<string> Fixed(Config config) => Properties(config)
-        .Where(p => !Conditional(p) && !p.Name.LocalName.StartsWith('_') && !p.Value.Contains($"$({p.Name.LocalName})", StringComparison.OrdinalIgnoreCase))
-        .Select(p => p.Name.LocalName).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-
-    /// <summary>A fixed name a file of the SDK changes after init.props (a default for an empty one changes nothing): every repository would stop, and be blamed.</summary>
-    public static IEnumerable<string> ChangedBySdk(Config config, IEnumerable<(string Where, string Text)> files)
+    /// <summary>The properties the company's files set while a project loads, with their place.</summary>
+    static IEnumerable<(string At, XElement Property)> Sets(Config config)
     {
-        var names = Fixed(config).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var changes = files.SelectMany(f => XDocument.Parse(f.Text).Descendants("PropertyGroup").Where(g => !g.Ancestors("Target").Any()).Elements().Select(e => (f.Where, Element: e)))
-            .Where(c => names.Contains(c.Element.Name.LocalName) && !c.Element.AncestorsAndSelf().Any(a => a.Attribute("Condition")?.Value.Replace(" ", "").Contains($"'$({c.Element.Name.LocalName})'==''", StringComparison.OrdinalIgnoreCase) == true));
-        foreach (var g in changes.GroupBy(c => c.Element.Name.LocalName, StringComparer.OrdinalIgnoreCase))
+        foreach (var file in CustomFiles.Files(config))
         {
-            var (name, list) = (g.Key, g.Any(c => c.Element.Value.Contains($"$({g.Key})", StringComparison.OrdinalIgnoreCase)));
-            yield return $"company/init.props: sets {name} without a condition, which fixes it, but the SDK changes it too ({string.Join(", ", g.Select(c => c.Where).Distinct())}), so every repository would stop; "
-                + (list ? $"add to the list: <{name}>$({name});value</{name}>" : $"make it a default: <{name} Condition=\"'$({name})'==''\">value</{name}>");
+            XDocument text;
+            try { text = XDocument.Load(config.FullPath(file), LoadOptions.SetLineInfo); }
+            catch (XmlException e) { throw new ConfigException($"{file}: {e.Message}"); }
+            foreach (var p in text.Descendants().Where(e => e.Parent?.Name.LocalName == "PropertyGroup" && !e.Ancestors().Any(a => a.Name.LocalName == "Target"))) yield return ($"{file}:{((IXmlLineInfo)p).LineNumber}: ", p);
         }
     }
 
-    /// <summary>A company file every build loads after init.props, or before it for a team, that sets a fixed name: each repository would stop.</summary>
-    public static IEnumerable<string> SetAgain(Config config)
+    /// <summary>The lists of rules in a copy without the module that reads them.</summary>
+    public static IEnumerable<string> WithoutModule(Config config) => config.Modules.GetValueOrDefault("Analyzers") ? []
+        : Sets(config).Where(s => Lists(config).Contains(s.Property.Name.LocalName))
+            .Select(s => $"{s.At}sets {s.Property.Name.LocalName}: the module Analyzers reads it, and the configuration leaves the module out; add 'Analyzers: on' under module: or delete the line");
+
+    /// <summary>Lines about analyzers and rules that may not do what they say: everybody adds to the same lists, and the set of Microsoft's rules is a default by custom.</summary>
+    public static IEnumerable<string> RuleHints(Config config)
     {
-        var names = Fixed(config).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (names.Count == 0) yield break;
-        var before = OwnChecks.Reached(config, ["init.props"], imports: true, []);
-        foreach (var file in CustomFiles.Files(config).Where(f => !before.Contains(f)))
-            foreach (var (name, _, line) in Inventory.Sets(File.ReadAllText(config.FullPath(file))).Where(s => !s.Item && names.Contains(s.Name)))
-                yield return $"{file}:{line}: sets {name}, which company/init.props fixes; delete the line, or make the value a default there: <{name} Condition=\"'$({name})'==''\">";
+        var (lists, set) = (Lists(config), Generator.CopyName(config, "MicrosoftRules"));
+        foreach (var (at, p) in Sets(config))
+        {
+            var (name, value, condition) = (p.Name.LocalName, p.Value.Trim(), p.Attribute("Condition"));
+            if (p.AncestorsAndSelf().Any(a => a.Attribute("Condition")?.Value.Replace(" ", "").Contains($"'$({name})'==''", StringComparison.OrdinalIgnoreCase) == true)) continue;
+            if (lists.Contains(name) && !value.Contains($"$({name})", StringComparison.OrdinalIgnoreCase))
+                yield return $"{at}sets {name} without what others put in, so theirs is lost; to add, write <{name}{(condition != null ? $" {condition}" : "")}>$({name}){(value.Length > 0 ? ";" + value : "")}</{name}>";
+            else if (string.Equals(name, set, StringComparison.OrdinalIgnoreCase))
+                yield return $"{at}sets {name} without the condition of a default, so it wins over what others chose; for a default, write <{name} {new XAttribute("Condition", $"'$({name})'==''" + (condition != null ? $" AND ({condition.Value})" : ""))}>{value}</{name}>";
+        }
     }
 }

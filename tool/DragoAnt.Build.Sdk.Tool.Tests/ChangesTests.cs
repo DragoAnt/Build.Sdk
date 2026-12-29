@@ -50,7 +50,7 @@ public sealed class ChangesTests : IDisposable
     public void Each_file_is_listed_under_who_gets_it()
     {
         var c = Copy();
-        Write(c, "company/teams/shop/web.analyzers.props", "<Project />");
+        Write(c, "company/teams/shop/web.targets", "<Project />");
         Commit(c);
         foreach (var file in new[] { "company/teams/shop/web.tests.globalconfig", "company/teams/shop/BannedSymbols.web.txt", "company/teams/shop/init.targets", "company/teams/shop/lost/a.txt", "company/teams/shop/checkout/init.props", "company/teams/init.props", "Sdk/Sdk.props", "Sdk/Northwind.Build.Core/res/teams/web.props", "docs/a.md" })
             Write(c, file, "new " + file);
@@ -74,7 +74,7 @@ public sealed class ChangesTests : IDisposable
 
             Team web
               company/teams/shop/BannedSymbols.web.txt
-              company/teams/shop/web.analyzers.props
+              company/teams/shop/web.targets
               company/teams/shop/web.tests.globalconfig
 
             CHANGES.md: no heading '## 1.1.0'; --write adds it

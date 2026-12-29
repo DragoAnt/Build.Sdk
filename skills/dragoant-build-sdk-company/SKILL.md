@@ -36,7 +36,7 @@ dotnet tool run da-sdk pack sdk.yml 1.0.0 # dist/Contoso.Build.Sdk.1.0.0.nupkg
 `sdk.yml`; the first five keys are required:
 
 ```yaml
-sdk: 11.1.0                 # the version of DragoAnt.Build.Sdk to generate from, exact
+sdk: 11.2.0                 # the version of DragoAnt.Build.Sdk to generate from, exact
 prefix: Contoso.Build       # the package is Contoso.Build.Sdk
 property-prefix: CTSDK_
 code-prefix: CTSDK
@@ -54,7 +54,7 @@ module:
 
 ## Never edit `Sdk/`
 
-It is written again on every run. `generate` stops with exit `3` when a file in it was changed by hand. Move the change into `company/` or `sdk.yml`; `--force` throws it away.
+It is the public SDK under your names, with nothing of `company/` in it, and it is written again on every run. `generate` stops with exit `3` when a file in it was changed by hand. Move the change into `company/` or `sdk.yml`; `--force` throws it away.
 
 ## The files in `company/`
 
@@ -64,10 +64,10 @@ The SDK finds them by their names, all in lower case:
 | --- | --- |
 | `init.props` | the company's values, before everything else. `ManufacturerName` is required |
 | `init.targets` | checks and properties that need the csproj; imports your other `.targets` files |
-| `teams/<team>.props`, `.targets` | the values of one team. Its repositories set `<CTSDK_Team>payments</CTSDK_Team>` above the import |
-| `teams/<folder>/init.props`, `.targets` | the values that the teams in the folder and below share; folders to any depth, and a team is moved with `git mv` |
-| `init.analyzers.props`, `teams/<folder>/init.analyzers.props`, `teams/<folder>/<team>.analyzers.props` | analyzers and rules of each level |
-| `init.globalconfig`, the same in `teams/` | options of rules; `global_level` is 10 for the company and 10 more for each level |
+| `teams/<team>.props` | all of one team: values, analyzers, rules. Its repositories set `<CTSDK_Team>payments</CTSDK_Team>` above the import. Folders to any depth |
+| `teams/<team>.targets` | only the lines of the team that need the csproj, `$(IsTestsProject)` for one |
+| `teams/<folder>/init.props` | what the teams of a folder share. **The last line of each team's file imports it**: `<Import Project="init.props" />`; from a folder to the one above, `../init.props` |
+| `init.globalconfig` | options of rules; `global_level` is 10 for the company and 10 more for each level. In `teams/` the `.props` beside such a file adds it as an item |
 | `implicit-packages/<family>.targets` | package ids that share one version property |
 
 How a line is written decides who wins:
@@ -76,7 +76,7 @@ How a line is written decides who wins:
 <!-- company/init.props -->
 <Project>
   <PropertyGroup>
-    <!-- Fixed: a repository that sets it stops with CTSDKFIX001. -->
+    <!-- The company's word: it wins over the repository's Directory.Build.props, in silence. -->
     <ManufacturerName>Contoso</ManufacturerName>
     <!-- A default: the repository wins, then its team, then the company. -->
     <IsPackable Condition="'$(IsPackable)'==''">True</IsPackable>
@@ -87,23 +87,24 @@ How a line is written decides who wins:
 ```
 
 ```xml
-<!-- company/teams/shop/payments.analyzers.props: needs the module Analyzers -->
+<!-- company/teams/shop/payments.props: the lists need the module Analyzers -->
 <Project>
   <PropertyGroup>
     <CTSDK_Analyzers>$(CTSDK_Analyzers);Meziantou</CTSDK_Analyzers>
     <CTSDK_RulesError>$(CTSDK_RulesError);CA1305;MA0002</CTSDK_RulesError>
   </PropertyGroup>
+  <Import Project="init.props" />
 </Project>
 ```
 
-For rules the **last** level that names one wins: company, the folders above the team, team, repository, csproj. So the rules live in the SDK, and repositories need none in their `.editorconfig`. Start a rule as a warning in one team, and move it up when others have it too.
+Everybody adds to the lists of rules, the company in `init.targets`. When several name a rule, `Skip` wins over `Error`, and `Error` over `Warn`. So the rules live in the SDK, and repositories need none in their `.editorconfig`. Start a rule as a warning in one team, and move it up when others have it too.
 
 More: [company and team files](../../docs/how-tos/customizing.md#company-and-team-files), [analyzers and rules](../../docs/how-tos/analyzers.md#rules), [a check of your own](../../docs/how-tos/generate-sdk.md#a-check-of-your-own), [package families](../../docs/reference/implicit-packages.md#a-family-of-your-own).
 
 ## After every change
 
 1. `dotnet tool run da-sdk generate sdk.yml`, and read `git diff`.
-2. `dotnet tool run da-sdk test sdk.yml`. It packs the copy, restores it into scratch repositories, and checks every team, code and company value; each line says `ok:` or what is wrong. Your own test projects go into `tests/`, and it runs them too.
+2. `dotnet tool run da-sdk test sdk.yml`. It packs the copy, restores it into scratch repositories, and checks every team, code and company value; each line says `ok:` or what is wrong. `warn:` names a team that does not import the file of its folder. Your own test projects go into `tests/`, and it runs them too.
 3. Raise the `VersionPrefix` in `Directory.Version.props`, which `pack` uses when you name no version.
 4. Write what changes, below.
 
@@ -154,7 +155,7 @@ It changes `sdk` in `sdk.yml` and generates. Read the changelog of the release a
 2. List your old names in one `migration.yml` for all repositories (`names`, `codes`, `folders`, `removed`, … [the form](../../docs/how-tos/generate-sdk.md#moving-a-repository)).
 3. `dotnet tool run da-sdk migrate <repository> --migration migration.yml --dry-run`, read it, then run it without `--dry-run`. The repository must have nothing uncommitted. `left:`, `review:` and `conflict` lines need a person.
 4. Pin the copy in `global.json` under `msbuild-sdks`, and import `Sdk.props` and `Sdk.targets` with `Sdk="Contoso.Build.Sdk"`. Add `<CTSDK_Team>` above the first import. Coming from the published SDK, [rename its prefixes](../../docs/how-tos/switching-company-modes.md#renaming-a-repository).
-5. Delete what the company now sets. `CTSDKFIX001` names each fixed value that the repository still writes.
+5. Delete what the company now sets. A company that wants a build to stop at such a value [checks it itself](../../docs/how-tos/customizing.md#a-fixed-value).
 6. Build, test and pack, and compare with step 1.
 
 A repository that uses the copy needs no tool. Its daily work is in the skill `dragoant-build-sdk`, with your names in place of `DASDK_` and `DASDK`.
