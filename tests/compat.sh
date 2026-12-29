@@ -36,7 +36,7 @@ mkdir -p "$cp_out/empty"
 : > "$cp_out/empty/DragoAnt.Build.Sdk.Tool.11.0.0-beta.4.nupkg"
 cp_check "a content goes out after the tool it needs, not after a beta with the version of the SDK" 1 "publish the tool first" "$here" "$cp_out/empty" "needs 11.0.0-beta.5"
 cp_check "a prerelease of the tool is enough for one of the content" 0 "finds the tool 1.2.0-beta.1" "$here" "$cp_out/none" "needs 11.0.0-beta.5"
-cp_check "a stable content needs a stable tool" 1 "needs a released tool 1.1 or later" "$here" "$cp_out/none" "needs 11.0.0"
+cp_check "a stable content needs a stable tool" 1 "needs a released tool 1.2 or later" "$here" "$cp_out/none" "needs 11.0.0"
 cp_check "a stable content finds the stable tool" 0 "finds the tool 1." "$here" "$cp_out/feed" "needs 11.0.0"
 cp_check "a tool older than tool-version is not enough" 1 "needs a tool 1.11 or later" "$cp_out/next" "$cp_out/feed" "needs 11.0.0-beta.5"
 
