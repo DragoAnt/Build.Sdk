@@ -1,6 +1,6 @@
 <Project>
 
-  <!-- What the levels say of analyzers and rules: the company, the chapter, the part of it, the team, and last the repository
+  <!-- What the levels say of analyzers and rules: the company, the folders above the team, the team, and last the repository
        (put aside in Repository.props) and the project, whose own values wait until then. After each level its lists move to the end of
        __P__Rules and are empty again, so the last level that names a rule wins, and no line in these files needs a condition. -->
   <PropertyGroup>
@@ -17,44 +17,18 @@
     <___P__OwnMicrosoftRules>$(__P__MicrosoftRules)</___P__OwnMicrosoftRules>
     <__P__MicrosoftRules></__P__MicrosoftRules>
     <!--#endif -->
-    <___P__CompanyAnalyzers>$(MSBuildThisFileDirectory)../../../company/init.analyzers.props</___P__CompanyAnalyzers>
-    <___P__ChapterAnalyzers Condition="'$(__P__Chapter)'!=''">$(MSBuildThisFileDirectory)../../../company/chapters/$(__P__Chapter.Split('.')[0]).analyzers.props</___P__ChapterAnalyzers>
-    <___P__PartAnalyzers Condition="$(__P__Chapter.Contains('.'))">$(MSBuildThisFileDirectory)../../../company/chapters/$(__P__Chapter).analyzers.props</___P__PartAnalyzers>
-    <___P__TeamAnalyzers Condition="'$(___P__LoadedTeam)'!=''">$(MSBuildThisFileDirectory)../../../company/teams/$(___P__LoadedTeam.ToLowerInvariant()).analyzers.props</___P__TeamAnalyzers>
-    <!-- Deprecated: analyzers.<name>.props, the names of 11.0, where a level has no file of the new name. -->
-    <___P__CompanyAnalyzers Condition="!Exists('$(___P__CompanyAnalyzers)')">$(MSBuildThisFileDirectory)../../../company/analyzers.init.props</___P__CompanyAnalyzers>
-    <___P__ChapterAnalyzers Condition="'$(___P__ChapterAnalyzers)'!='' AND !Exists('$(___P__ChapterAnalyzers)')">$(MSBuildThisFileDirectory)../../../company/chapters/analyzers.$(__P__Chapter.Split('.')[0]).props</___P__ChapterAnalyzers>
-    <___P__PartAnalyzers Condition="'$(___P__PartAnalyzers)'!='' AND !Exists('$(___P__PartAnalyzers)')">$(MSBuildThisFileDirectory)../../../company/chapters/analyzers.$(__P__Chapter).props</___P__PartAnalyzers>
-    <___P__TeamAnalyzers Condition="'$(___P__TeamAnalyzers)'!='' AND !Exists('$(___P__TeamAnalyzers)')">$(MSBuildThisFileDirectory)../../../company/teams/analyzers.$(___P__LoadedTeam.ToLowerInvariant()).props</___P__TeamAnalyzers>
   </PropertyGroup>
-  <Import Project="$(___P__CompanyAnalyzers)" Condition="Exists('$(___P__CompanyAnalyzers)')" />
+  <Import Project="$(MSBuildThisFileDirectory)../../../company/init.analyzers.props" Condition="Exists('$(MSBuildThisFileDirectory)../../../company/init.analyzers.props')" />
+  <!-- generator:part take-rules -->
   <PropertyGroup>
     <__P__Rules>$(__P__Rules);$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesError), '[^;\s]+', '$0=error'));$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesWarn), '[^;\s]+', '$0=warning'));$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesSkip), '[^;\s]+', '$0=none'))</__P__Rules>
     <__P__RulesError></__P__RulesError>
     <__P__RulesWarn></__P__RulesWarn>
     <__P__RulesSkip></__P__RulesSkip>
   </PropertyGroup>
-  <Import Project="$(___P__ChapterAnalyzers)" Condition="Exists('$(___P__ChapterAnalyzers)')" />
-  <PropertyGroup>
-    <__P__Rules>$(__P__Rules);$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesError), '[^;\s]+', '$0=error'));$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesWarn), '[^;\s]+', '$0=warning'));$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesSkip), '[^;\s]+', '$0=none'))</__P__Rules>
-    <__P__RulesError></__P__RulesError>
-    <__P__RulesWarn></__P__RulesWarn>
-    <__P__RulesSkip></__P__RulesSkip>
-  </PropertyGroup>
-  <Import Project="$(___P__PartAnalyzers)" Condition="Exists('$(___P__PartAnalyzers)')" />
-  <PropertyGroup>
-    <__P__Rules>$(__P__Rules);$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesError), '[^;\s]+', '$0=error'));$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesWarn), '[^;\s]+', '$0=warning'));$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesSkip), '[^;\s]+', '$0=none'))</__P__Rules>
-    <__P__RulesError></__P__RulesError>
-    <__P__RulesWarn></__P__RulesWarn>
-    <__P__RulesSkip></__P__RulesSkip>
-  </PropertyGroup>
-  <Import Project="$(___P__TeamAnalyzers)" Condition="Exists('$(___P__TeamAnalyzers)')" />
-  <PropertyGroup>
-    <__P__Rules>$(__P__Rules);$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesError), '[^;\s]+', '$0=error'));$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesWarn), '[^;\s]+', '$0=warning'));$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesSkip), '[^;\s]+', '$0=none'))</__P__Rules>
-    <__P__RulesError></__P__RulesError>
-    <__P__RulesWarn></__P__RulesWarn>
-    <__P__RulesSkip></__P__RulesSkip>
-  </PropertyGroup>
+  <!-- generator:end -->
+  <!-- What the generator writes for the team takes the lists after each level too. -->
+  <Import Project="$(MSBuildThisFileDirectory)teams/$(___P__LoadedTeam.ToLowerInvariant()).targets" Condition="'$(___P__LoadedTeam)'!='' AND Exists('$(MSBuildThisFileDirectory)teams/$(___P__LoadedTeam.ToLowerInvariant()).targets')" />
   <PropertyGroup>
     <__P__Rules>$(__P__Rules);$(___P__RepositoryRules)</__P__Rules>
     <__P__Analyzers Condition="'$(___P__OwnAnalyzers)'!=''">$(__P__Analyzers);$(___P__OwnAnalyzers)</__P__Analyzers>
@@ -65,12 +39,7 @@
     <__P__MicrosoftRules Condition="'$(___P__OwnMicrosoftRules)'!=''">$(___P__OwnMicrosoftRules)</__P__MicrosoftRules>
     <!--#endif -->
   </PropertyGroup>
-  <PropertyGroup>
-    <__P__Rules>$(__P__Rules);$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesError), '[^;\s]+', '$0=error'));$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesWarn), '[^;\s]+', '$0=warning'));$([System.Text.RegularExpressions.Regex]::Replace($(__P__RulesSkip), '[^;\s]+', '$0=none'))</__P__Rules>
-    <__P__RulesError></__P__RulesError>
-    <__P__RulesWarn></__P__RulesWarn>
-    <__P__RulesSkip></__P__RulesSkip>
-  </PropertyGroup>
+  <!-- generator:take-rules -->
   <PropertyGroup>
     <!-- What counts, a line for a reader: dotnet build -getProperty:__P__Rules. -->
     <__P__Rules>$([System.Text.RegularExpressions.Regex]::Replace(';$(__P__Rules);', '\s', ''))</__P__Rules>

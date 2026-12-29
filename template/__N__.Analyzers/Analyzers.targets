@@ -56,7 +56,7 @@
 
         <!-- The lists of the levels. BannedApi reads the files named BannedSymbols.*.txt, StyleCop the one named stylecop.json. -->
         <AdditionalFiles Include="@(___P__Analyzer->WithMetadataValue('Identity', 'BannedApi')->'$(___P__CompanyDirectory)BannedSymbols.init.txt'->Exists())" />
-        <AdditionalFiles Include="@(___P__Analyzer->WithMetadataValue('Identity', 'BannedApi')->'$(___P__CompanyDirectory)teams/BannedSymbols.$(___P__LoadedTeam.ToLowerInvariant()).txt'->Exists())" Condition="'$(___P__LoadedTeam)'!=''" />
+        <AdditionalFiles Include="@(___P__TeamBannedSymbols)" Condition="'@(___P__Analyzer->WithMetadataValue('Identity', 'BannedApi'))'!=''" />
         <AdditionalFiles Include="@(___P__Analyzer->WithMetadataValue('Identity', 'StyleCop')->'$(___P__CompanyDirectory)stylecop.json'->Exists())" />
       </ItemGroup>
     </When>

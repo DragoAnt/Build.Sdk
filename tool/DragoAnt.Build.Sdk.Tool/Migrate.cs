@@ -246,10 +246,11 @@ internal static class Migrate
 
     internal static (int Code, string Out) Git(string dir, params string[] args) => Git(dir, null, args);
 
-    internal static (int Code, string Out) Git(string dir, string? input, string[] args)
+    internal static (int Code, string Out) Git(string dir, string? input, string[] args, string? index = null)
     {
         var psi = new ProcessStartInfo("git") { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = dir, StandardOutputEncoding = Encoding.UTF8 };
         foreach (var a in args) psi.ArgumentList.Add(a);
+        if (index != null) psi.Environment["GIT_INDEX_FILE"] = index;
         try
         {
             using var p = Process.Start(psi)!;
@@ -261,6 +262,6 @@ internal static class Migrate
             _ = error.Result;
             return (p.ExitCode, o);
         }
-        catch (System.ComponentModel.Win32Exception) { throw new ConfigException("da-sdk migrate: git is not installed"); }
+        catch (System.ComponentModel.Win32Exception) { throw new ConfigException("git is not installed"); }
     }
 }

@@ -67,6 +67,7 @@ internal static class TestSdk
                 () => Content(config, unpacked, nuspec, id),
                 () => [Outcome.Listed("every check has the one shape", Shape.Problems(config))],
                 () => [Outcome.Listed("every code has its docs section", Undocumented(config))],
+                () => File.Exists(config.FullPath(Changes.FileName)) ? [Outcome.Listed($"{Changes.FileName} starts with this version, and says what changes for whom", Changes.Problems(config, packageVersion).ToList())] : [],
                 () => [Outcome.Listed("no value of company/init.props is written in Sdk/", CompanyContent.Leaks(kit, config)), Outcome.Listed("no package is in two lists", CompanyContent.Twice(config))],
                 () => CompanyContent.Pipeline(configPath, config, Path.Combine(scratch, "pipeline")),
                 consumer.Modules, consumer.Teams, consumer.Families, consumer.Banned, consumer.LegacyFolder, consumer.Readme,

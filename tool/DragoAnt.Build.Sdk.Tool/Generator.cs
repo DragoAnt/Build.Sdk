@@ -59,7 +59,7 @@ internal static class Generator
             TemplateRunner.Instantiate(kit, config, selection, stage);
             Layout.NormalizeLineEnds(stage);
             foreach (var file in MsBuildFilePaths(stage)) Rewrite(file, DropComments);
-            List<string> notes = [.. OwnChecks.Apply(kit, config, stage), .. CustomFiles.OldNames(config, stage)];
+            var replaced = OwnChecks.Apply(kit, config, stage);
             Checks.Fill(kit.Checks, kit, config, selection, stage);
             Write(config, selection, stage);
             WritePackage(kit, config, selection, stage);
@@ -83,7 +83,7 @@ internal static class Generator
             var lockText = fresh.Text(config.File);
             var lockName = Path.GetFileName(LockFile.PathOf(config.File));
             var stale = locked?.Text(config.File) != lockText;
-            if (!o.Check) foreach (var line in notes) output.WriteLine(line);
+            if (!o.Check) foreach (var line in replaced) output.WriteLine(line);
             foreach (var (kind, path) in changes) output.WriteLine($"  {kind,-8} {folder}/{path}");
             if (o.Check && (changes.Count > 0 || stale))
             {
@@ -170,12 +170,14 @@ internal static class Generator
             ["fixed-items"] = string.Concat(fixedNames.Select(n => $"      <_{pp}FixedValue Include=\"{n}\" Given=\"$(_{pp}Given_{n})\" Company=\"$(_{pp}Company_{n})\" Now=\"$({n})\" />\n")),
         });
 
-        // What both phases of Core need, as MSBuild imports a file once, and what each report of checks holds: the copy repeats the text.
+        // What both phases of Core need, as MSBuild imports a file once, what each report of checks holds, and what follows the rules of each level: the copy repeats the text.
         var parts = new Dictionary<string, string>();
         var core = Path.Combine(stage, $"{config.Prefix}.Core", "Core.");
         foreach (var ext in new[] { "props", "targets" })
             Rewrite(core + ext, text => Regex.Replace(text, @"^ *<!-- generator:part (\S+) -->\n(.*?)^ *<!-- generator:end -->\n", m => parts[m.Groups[1].Value] = m.Groups[2].Value, RegexOptions.Multiline | RegexOptions.Singleline));
         Placeholders(core + "targets", parts);
+        var readsFolders = File.ReadAllText(Path.Combine(stage, "Sdk.props")).Contains(TeamsLine, StringComparison.Ordinal);
+        if (readsFolders) WriteTeams(config, selection, stage);
 
         var files = MsBuildFilePaths(stage);
         foreach (var file in files) Rewrite(file, t => RenameWhole(t, config.Renames.Select(r => (pp + r.Name, r.NewName))));
@@ -195,7 +197,7 @@ internal static class Generator
         if (config.HelpUrl.Length == 0)
             foreach (var file in files) Rewrite(file, t => Regex.Replace(t, @" HelpLink=""[^""]*""", ""));
 
-        CustomFiles.Check(config, inventory, stage);
+        CustomFiles.Check(config, inventory, readsFolders);
     }
 
     /// <summary>The first run for a company writes the file of its values, to fill in; it is the company's from then on.</summary>
@@ -252,6 +254,42 @@ internal static class Generator
     }
 
     /// <summary>A placeholder line "  &lt;!-- generator:&lt;name&gt; --&gt;" becomes its text wherever it stands (empty: the line goes).</summary>
+    /// <summary>Where a content from 11.1.0 on takes the teams; an older one looks for the files of a team by name.</summary>
+    const string TeamsLine = "<!-- generator:teams -->";
+
+    /// <summary>The chain of each team, from the folders of company/teams/: plain imports in &lt;Core&gt;/res/teams/&lt;team&gt;.props and .targets, and the rules in &lt;Analyzers&gt;/res/teams/&lt;team&gt;.targets.</summary>
+    static void WriteTeams(Config config, Selection selection, string stage)
+    {
+        const string up = "$(MSBuildThisFileDirectory)../../../../company/";
+        var pp = config.PropertyPrefix;
+        var tree = TeamTree.Of(config);
+        Placeholders(Path.Combine(stage, "Sdk.props"), new() { ["teams"] = $"    <_{pp}Teams>{(tree.Teams.Count == 0 ? "none" : string.Join(", ", tree.Teams.Select(t => t.Name)))}</_{pp}Teams>\n" });
+        var taken = "";
+        if (selection.Has("Analyzers"))
+        {
+            var levels = Path.Combine(stage, $"{config.Prefix}.Analyzers", "res", "Levels.targets");
+            Rewrite(levels, text => Regex.Replace(text, @"^ *<!-- generator:part take-rules -->\n(.*?)^ *<!-- generator:end -->\n", m => taken = m.Groups[1].Value, RegexOptions.Multiline | RegexOptions.Singleline));
+            Placeholders(levels, new() { ["take-rules"] = taken });
+        }
+        void Write(string module, string file, string comment, string text)
+        {
+            var path = Path.Combine(stage, $"{config.Prefix}.{module}", "res", "teams", file);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, $"<Project>\n\n  <!-- {comment} -->\n{text}\n</Project>\n");
+        }
+        static string Import(string file) => $"  <Import Project=\"{up}{file}\" />\n";
+        static string Items(string name, IEnumerable<string> files, string condition = "") => !files.Any() ? "" : $"  <ItemGroup{condition}>\n{string.Concat(files.Select(f => $"    <{name} Include=\"{up}{f}\" />\n"))}  </ItemGroup>\n";
+        foreach (var team in tree.Teams.DistinctBy(t => t.Name))
+        {
+            const string first = "The team, then the folders above it: the first that sets a value wins.";
+            Write("Core", team.Name + ".props", first, string.Concat(tree.Files(team, TeamTree.Props).Reverse().Select(Import))
+                + Items("GlobalAnalyzerConfigFiles", tree.Files(team, TeamTree.Rules).Concat(tree.Files(team, TeamTree.TestsRules)), " Condition=\"'$(MSBuildProjectExtension)'=='.csproj'\""));
+            if (tree.Files(team, TeamTree.Targets).Reverse().ToList() is { Count: > 0 } targets) Write("Core", team.Name + ".targets", first, string.Concat(targets.Select(Import)));
+            var rules = string.Concat(tree.Files(team, TeamTree.Analyzers).Select(f => Import(f) + taken)) + Items($"_{pp}TeamBannedSymbols", tree.BannedSymbols(team));
+            if (selection.Has("Analyzers") && rules.Length > 0) Write("Analyzers", team.Name + ".targets", "The folders above the team, then the team: the last that names a rule wins.", rules);
+        }
+    }
+
     static void Placeholders(string file, Dictionary<string, string> values) => Rewrite(file, text =>
     {
         foreach (var (name, value) in values)
@@ -301,6 +339,8 @@ internal static class Generator
             (true, "PackageTags", "$(PackageTags);msbuild;sdk"),
             (true, "PackageReadmeFile", "README.md"),
             (File.Exists(config.Icon) && !In("Packaging.Icon"), "PackageIcon", "company/package.icon.png"),
+            (File.Exists(config.FullPath(Changes.FileName)) && In("Packaging.Changes"), "PackageChangesFileEnabled", "true"),
+            (File.Exists(config.FullPath(Changes.FileName)) && In("Packaging.Changes"), "PackageChangesProjectFileName", "../" + Changes.FileName),
             (!selection.Has("Packaging"), "RepositoryType", "git"),
             (!selection.Has("CiMetadata"), "RepositoryUrl", $"$({CopyName(config, "CIRepositoryUrl")})"),
             (!In("CiMetadata.Branch") && branch.Length > 0, "RepositoryBranch", branch),
@@ -393,13 +433,14 @@ Modules switch with `{config.PropertyPrefix}Module_<Name>` properties; the docs 
                 if (text.Contains($"{config.Prefix}.{m.Name}/") || Regex.IsMatch(text, $@"{Regex.Escape(config.PropertyPrefix)}Module_{m.Name}(?![A-Za-z0-9_])"))
                     problems.Add($"{GeneratedFolder.Name}/{rel}: the module {m.Name} is left out, but this file still names it");
             }
+        var teams = TeamTree.Of(config).Teams.SelectMany(t => t.Folder.Split('/', StringSplitOptions.RemoveEmptyEntries).Append(t.Name)).ToList();
         foreach (var vendor in Selection.Vendors.Where(v => !selection.Has(v)))
             foreach (var file in files)
             {
                 var rel = Config.Normal(Path.GetRelativePath(stage, file));
                 if (rel == "THIRD-PARTY-NOTICES.txt") continue;
                 // What the configuration says itself (a URL, a description) may name the vendor.
-                var said = config.Lines.SelectMany(l => new[] { l.Value, System.Security.SecurityElement.Escape(l.Value) }).Distinct().Where(v => v.Contains(vendor, StringComparison.OrdinalIgnoreCase)).ToList();
+                var said = config.Lines.SelectMany(l => new[] { l.Value, System.Security.SecurityElement.Escape(l.Value) }).Concat(teams).Distinct().Where(v => v.Contains(vendor, StringComparison.OrdinalIgnoreCase)).ToList();
                 var lines = File.ReadAllLines(file).Select(l => said.Aggregate(l, (x, v) => x.Replace(v, "", StringComparison.Ordinal))).ToArray();
                 for (var i = 0; i < lines.Length; i++)
                     if (lines[i].Contains(vendor, StringComparison.OrdinalIgnoreCase))

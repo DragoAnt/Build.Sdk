@@ -60,8 +60,8 @@ Releases before modules had eighteen parts:
 
 | Phase | Order |
 | --- | --- |
-| props | the team's `company/teams/<team>.props` → `company/init.props` ([the kit's](https://github.com/DragoAnt/MSBuildKit/blob/main/company/init.props), behind `DASDK_OwnerDefaults`) → `DASDK_BeforeInitProps` → GitHub → GitLab → Core (version engine last) → CiMetadata → Locals → Packaging → Testing → EF → `DASDK_AfterInitProps` |
-| targets | the team's `company/teams/<team>.targets` → `company/init.targets` → the company's `company/implicit-packages/<family>.targets` → `DASDK_BeforeInitTargets` → Core → Locals → Roslyn → Packaging → Testing → Analyzers → Parity → the SDK's package families → `Directory.Packages.Metadata.targets` of the repository → `DASDK_AfterInitTargets` → ImplicitPackages |
+| props | the team's `<team>.props` in `company/teams/` → the `init.props` of each folder above it, the nearest first → `company/init.props` ([the kit's](https://github.com/DragoAnt/MSBuildKit/blob/main/company/init.props), behind `DASDK_OwnerDefaults`) → `DASDK_BeforeInitProps` → GitHub → GitLab → Core (version engine last) → CiMetadata → Locals → Packaging → Testing → EF → `DASDK_AfterInitProps` |
+| targets | the rules of the levels (Analyzers) → the team's `<team>.targets` → the `init.targets` of each folder above it → `company/init.targets` → the company's `company/implicit-packages/<family>.targets` → `DASDK_BeforeInitTargets` → Core → Locals → Roslyn → Packaging → Testing → Analyzers → Parity → the SDK's package families → `Directory.Packages.Metadata.targets` of the repository → `DASDK_AfterInitTargets` → ImplicitPackages |
 
 The CI modules load before Core: they map the CI's variables onto the properties Core's version engine reads. The Roslyn module's props are never imported into every project; the authoring csproj imports `Roslyn.props` itself ([Roslyn](../how-tos/roslyn.md)).
 

@@ -1,6 +1,6 @@
 ---
 name: dragoant-build-sdk-company
-description: Make and maintain a company's own copy of DragoAnt.Build.Sdk with the da-sdk tool (DragoAnt.Build.Sdk.Tool). Use when a repository has an sdk.yml, an sdk.lock and a company/ folder, when somebody wants a build SDK under the company's own package id and property names, company, chapter or team defaults and analyzer rules, or asks about da-sdk generate, test, pack, update or migrate. Also use to decide whether a copy is needed at all. For a repository that only uses the published SDK, use dragoant-build-sdk.
+description: Make and maintain a company's own copy of DragoAnt.Build.Sdk with the da-sdk tool (DragoAnt.Build.Sdk.Tool). Use when a repository has an sdk.yml, an sdk.lock and a company/ folder, when somebody wants a build SDK under the company's own package id and property names, company, group or team defaults and analyzer rules, or asks about da-sdk generate, test, pack, update, changes or migrate. Also use to decide whether a copy is needed at all. For a repository that only uses the published SDK, use dragoant-build-sdk.
 ---
 
 # A company's own copy of DragoAnt.Build.Sdk
@@ -15,7 +15,7 @@ The links below lead to the documentation in the SDK's repository. If you have o
 | --- | --- |
 | has one repository, or a few that share little | the published SDK as it is ([direct use](../../docs/how-tos/direct-use.md)) |
 | wants its owner, icon, defaults and modules in every repository | a [company SDK](../../docs/how-tos/company-sdk.md): a package of a few lines that sets them and imports the published one |
-| may load only packages of its own, or needs its own names and codes, teams and chapters | a copy, this page |
+| may load only packages of its own, or needs its own names and codes, or teams with values of their own | a copy, this page |
 
 A copy gets no fix until you update, test and publish it, and its names differ from the public ones, so every repository has to be renamed. If nobody will own that work, do not make one. [The two compared](../../docs/concepts/company-modes.md).
 
@@ -65,8 +65,9 @@ The SDK finds them by their names, all in lower case:
 | `init.props` | the company's values, before everything else. `ManufacturerName` is required |
 | `init.targets` | checks and properties that need the csproj; imports your other `.targets` files |
 | `teams/<team>.props`, `.targets` | the values of one team. Its repositories set `<CTSDK_Team>payments</CTSDK_Team>` above the import |
-| `chapters/<chapter>.props` | a level above teams: the team's file imports it as its **last** line, and it sets `CTSDK_Chapter` |
-| `init.analyzers.props`, `chapters/<chapter>.analyzers.props`, `teams/<team>.analyzers.props` | analyzers and rules of each level; loaded by name, no import. Before 11.1.0 the names were `analyzers.<name>.props`: rename them |
+| `teams/<folder>/init.props`, `.targets` | the values that the teams in the folder and below share; folders to any depth, and a team is moved with `git mv` |
+| `init.analyzers.props`, `teams/<folder>/init.analyzers.props`, `teams/<folder>/<team>.analyzers.props` | analyzers and rules of each level |
+| `init.globalconfig`, the same in `teams/` | options of rules; `global_level` is 10 for the company and 10 more for each level |
 | `implicit-packages/<family>.targets` | package ids that share one version property |
 
 How a line is written decides who wins:
@@ -86,7 +87,7 @@ How a line is written decides who wins:
 ```
 
 ```xml
-<!-- company/teams/payments.analyzers.props: needs the module Analyzers -->
+<!-- company/teams/shop/payments.analyzers.props: needs the module Analyzers -->
 <Project>
   <PropertyGroup>
     <CTSDK_Analyzers>$(CTSDK_Analyzers);Meziantou</CTSDK_Analyzers>
@@ -95,17 +96,36 @@ How a line is written decides who wins:
 </Project>
 ```
 
-For rules the **last** level that names one wins: company, chapter, team, repository, csproj. So the rules live in the SDK, and repositories need none in their `.editorconfig`. Start a rule as a warning in one team, and move it up when others have it too.
+For rules the **last** level that names one wins: company, the folders above the team, team, repository, csproj. So the rules live in the SDK, and repositories need none in their `.editorconfig`. Start a rule as a warning in one team, and move it up when others have it too.
 
 More: [company and team files](../../docs/how-tos/customizing.md#company-and-team-files), [analyzers and rules](../../docs/how-tos/analyzers.md#rules), [a check of your own](../../docs/how-tos/generate-sdk.md#a-check-of-your-own), [package families](../../docs/reference/implicit-packages.md#a-family-of-your-own).
 
 ## After every change
 
 1. `dotnet tool run da-sdk generate sdk.yml`, and read `git diff`.
-2. `dotnet tool run da-sdk test sdk.yml`. It packs the copy, restores it into scratch repositories, and checks every team, chapter, code and company value; each line says `ok:` or what is wrong. Your own test projects go into `tests/`, and it runs them too.
+2. `dotnet tool run da-sdk test sdk.yml`. It packs the copy, restores it into scratch repositories, and checks every team, code and company value; each line says `ok:` or what is wrong. Your own test projects go into `tests/`, and it runs them too.
 3. Raise the `VersionPrefix` in `Directory.Version.props`, which `pack` uses when you name no version.
+4. Write what changes, below.
 
 Exit codes of `generate`: `1` an error in the configuration or a company file, with the file and line; `2` a name that cannot be renamed; `3` changes in `Sdk/` that a run would lose.
+
+## Write what a version changes
+
+`CHANGES.md` beside `sdk.yml` is for the people who raise the version in their repository. The package carries it.
+
+1. `dotnet tool run da-sdk changes sdk.yml` lists the files changed since the last release under `Everyone`, `Teams in <folder>` and `Team <team>`.
+2. `--write` adds the version and its sections, each with its files in a comment, and the lines that name the teams.
+3. Read the diff of each group (`git diff <tag> -- <file>`), and for `Sdk/` the changelog of the new content. Put the entry in the place of the comment.
+4. Delete a section whose change no repository notices, and run `--write` again for the lines with the teams, then `da-sdk test`.
+
+A good entry:
+
+- is one line for one change: first what a repository sees, in bold, then what to do;
+- begins with **Breaking:** when a build stops or somebody has to edit a file, and names the property to set or the check code;
+- says the difference to the last release, not the steps on the way: no tickets, reviews or refactorings;
+- stands in one section only, the smallest group that gets the change.
+
+[The form, and what the command compares](../../docs/how-tos/generate-sdk.md#the-changes-of-a-version).
 
 ## CI
 

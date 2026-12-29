@@ -6,14 +6,23 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [11.1.0] - 2026-12-29
 
-- **The rule files of the levels start with the name of the level**, so each stands beside the level's other files: `company/init.analyzers.props`, `chapters/<chapter>.analyzers.props`, `teams/<team>.analyzers.props` ([Rules by level](./docs/how-tos/analyzers.md#rules)). The names of 11.0, `analyzers.<name>.props`, are deprecated: the SDK reads one where the new name is missing. A copy that uses the new names needs the tool 1.1.0. A chapter or a team can no longer have a name that ends in `.analyzers`.
+### Breaking change of a company's own copy
+
+- **The levels between company and team are folders of `company/teams/`, to any depth.** `init.*` in a folder counts for every team in it and below, and any other name is a team ([Folders of teams](./docs/how-tos/customizing.md#folders-of-teams)). `company/chapters/`, `DASDK_Chapter`, the imports between these files and the names `analyzers.<name>.props` are gone; a rule file is `init.analyzers.props` or `<team>.analyzers.props`. The steps:
+    1. `dotnet tool update --local DragoAnt.Build.Sdk.Tool`, then `da-sdk update sdk.yml 11.1.0`. It stops, and prints the `git mv` lines and the lines to delete.
+    2. Do what it prints, and run it again.
+- The rule files (`.globalconfig`) and the banned symbols of a folder are read by their names, as those of a team.
+- It needs the tool 1.1.0. A repository that uses `DragoAnt.Build.Sdk` as it is, or a copy without `chapters/` and `analyzers.*`, changes nothing.
+
+### Other changes
+
 - Two [agent skills](./README.md#agent-skills) in `skills/`: `dragoant-build-sdk` for a repository that uses the SDK, `dragoant-build-sdk-company` for a company's own copy.
 - The EF scripts use a `dotnet-tools.json` at the repository root, where `dotnet new tool-manifest` of the .NET SDK 10 and 11 writes it. Before, they looked in `.config/` alone and tried to create a manifest on every run.
 
 ## [tool 1.1.0] - 2026-12-29
 
-- `generate` and `test` know the rule files by their new names, `<name>.analyzers.props`. `generate` names each file with a deprecated name, and stops when a level has both, or when the content `sdk.yml` pins is older than 11.1.0 and would not read the new name.
-- A file of the company's own that ends in `.analyzers.props`, or starts with `analyzers.`, is no longer taken for the rule file of a level when it is outside `teams/` and `chapters/`.
+- `generate` reads the folders of `company/teams/` and writes the files each team loads into the copy as plain imports. It refuses a team that is there twice, a folder without a team, and a `global_level` that does not rise from level to level. For a copy with the layout of 11.0 it prints the steps to the new one.
+- `da-sdk changes` lists what changed in a copy since its last release by who gets it, everyone, the teams in a folder or one team, and checks `CHANGES.md` in the copy's repository; `--write` starts the entry. `da-sdk test` reads the file, and the copy's package carries it ([The changes of a version](./docs/how-tos/generate-sdk.md#the-changes-of-a-version)).
 
 ## [11.0.1] - 2026-12-28
 

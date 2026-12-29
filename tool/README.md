@@ -6,6 +6,7 @@
 - `da-sdk update <sdk.yml> [<version>]` pins the newest stable version, or the one named, and generates.
 - `da-sdk test <sdk.yml>` checks the copy as its CI does: the generated files, the package, a repository that restores it, the shape and docs of every check, and the copy's own test projects.
 - `da-sdk pack <sdk.yml> [<version>]` packs the copy.
+- `da-sdk changes <sdk.yml> [--from <tag>] [--write]` lists what changed since the last release by who gets it, everyone, the teams in a folder or one team, and checks or starts the entry in `CHANGES.md`.
 - `da-sdk migrate <repository> [--migration <file>]` moves a git repository to the SDK: folders, names, check codes and switches, as the `migration.yml` lists them. Without one: from the kit's releases before 11.0.0.
 
 The tool has a version of its own. A newer tool works with every older `DragoAnt.Build.Sdk`; one that needs a newer tool carries the tag `da-sdk-tool-<version>`, and an older tool says so and writes nothing.

@@ -5,11 +5,12 @@ The repository of your own copy of the SDK ([Generating it](../how-tos/generate-
 ```text
 sdk.yml                     the configuration of the generator: the content's version, names, modules, features
 sdk.lock                    written by generate: the tool and the content that wrote Sdk/, and each file's hash
+CHANGES.md                  what each version changes and for which teams; da-sdk changes checks it, and the package carries it
 migration.yml               what a repository changes when it moves to your SDK
 company/                    everything of the company, packed whole: MSBuild files, scripts, package.icon.png, folder-readme.md
   init.props, init.targets  its values, and what needs the csproj
   implicit-packages/        a file per package family
-  teams/, chapters/         a file per team, and per level above the teams; a <name>.analyzers.props beside each has its code rules
+  teams/                    a file per team, in folders to any depth; the init.* of a folder counts for every team in it
 Sdk/                        written by da-sdk generate, committed, never edited by hand
   Sdk.props, Sdk.targets    the SDK's entry points: the load order, one flat list each
   Contoso.Build.Core/ ...   one folder per module the copy keeps

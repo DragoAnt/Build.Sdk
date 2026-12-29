@@ -181,7 +181,6 @@ Topic page: [Analyzers](../how-tos/analyzers.md#analyzer-packages).
 | `DASDK_Analyzers` | read | none | The analyzers by name, a list that grows: `$(DASDK_Analyzers);Meziantou`. `Threading`, `BannedApi`, `Meziantou`, `Roslynator`, `StyleCop`, `NSubstitute` (test projects), `IDisposable` and a company's own |
 | `DASDK_RulesError`, `DASDK_RulesWarn`, `DASDK_RulesSkip` | read | none | [Rule ids](../how-tos/analyzers.md#rules) that stop the build, warn, or are off. The last level that names a rule wins |
 | `DASDK_Rules` | set | none | What counts of the three lists, `CA1305=error;MA0002=none`, for a look: `-getProperty:DASDK_Rules` |
-| `DASDK_Chapter` | read | none | The chapter of a team, said by the chapter's own file; `shop.checkout` is a part of `shop` |
 | `DASDK_AnalyzerRules` | set | `chosen` | What a named analyzer reports: `chosen`, the rules a rule file sets, or `all`, the package's own, as warnings |
 | `DASDK_Analyzer` | item | the seven | A name for the list: `Package`, `Version`, `VersionProperty`, `For`, `With`, `Rules` ([one of your own](../how-tos/analyzers.md#an-analyzer-package-of-your-own)) |
 | `DASDK_PackageVersion_MicrosoftVisualStudioThreadingAnalyzers`, `DASDK_PackageVersion_MicrosoftCodeAnalysisBannedApiAnalyzers`, `DASDK_PackageVersion_MeziantouAnalyzer`, `DASDK_PackageVersion_RoslynatorAnalyzers`, `DASDK_PackageVersion_StyleCopAnalyzers`, `DASDK_PackageVersion_IDisposableAnalyzers` | set | the version the SDK is tested with | The version of a named analyzer; `off` drops it. |

@@ -51,7 +51,7 @@ public sealed class CompanyValueTests : IDisposable
 
     [Theory]
     [InlineData("teams/web.props", "company/teams/web.props:4: sets ManufacturerName, which company/init.props fixes")]
-    [InlineData("chapters/shop.props", "company/chapters/shop.props:4: sets ManufacturerName")]
+    [InlineData("teams/shop/init.props", "company/teams/shop/init.props:4: sets ManufacturerName")]
     [InlineData("init.targets", "company/init.targets:4: sets ManufacturerName")]
     [InlineData("implicit-packages/a.targets", "company/implicit-packages/a.targets:4: sets ManufacturerName")]
     public void Generate_refuses_a_company_file_that_sets_a_fixed_name(string file, string reason)
