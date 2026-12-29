@@ -57,6 +57,26 @@ public sealed class TestCommandTests : IDisposable
         Assert.Contains("FAIL: tests/Own/Own.csproj passes\n      It is no program and no test project, so nothing ran.", r.Output.Replace("\r\n", "\n"));
     }
 
+    /// <summary>Microsoft.NET.Test.Sdk makes a VSTest project a program too, one that runs no test.</summary>
+    [Fact]
+    public void A_VSTest_project_runs_its_tests()
+    {
+        var c = Generated("vstest", ("init.targets", Good));
+        var tests = Path.Combine(Path.GetDirectoryName(c)!, "tests");
+        foreach (var (name, equal) in new[] { ("Fails", "1, 2"), ("Passes", "1, 1"), ("Empty", "") })
+        {
+            Directory.CreateDirectory(Path.Combine(tests, name));
+            File.WriteAllText(Path.Combine(tests, name, name + ".csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n  </PropertyGroup>\n  <ItemGroup>\n    <PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"18.11.0\" />\n    <PackageReference Include=\"xunit\" Version=\"2.9.3\" />\n    <PackageReference Include=\"xunit.runner.visualstudio\" Version=\"3.1.5\" />\n  </ItemGroup>\n</Project>\n");
+            File.WriteAllText(Path.Combine(tests, name, "A.cs"), equal.Length == 0 ? "public class A;\n" : $"public class A {{ [Xunit.Fact] public void The_one_test() => Xunit.Assert.Equal({equal}); }}\n");
+        }
+        var r = TestKit.DaSdk("test", c);
+        Assert.Contains("FAIL: tests/Fails/Fails.csproj passes", r.Output);
+        Assert.Contains("A.The_one_test", r.Output);
+        Assert.Contains("ok:   tests/Passes/Passes.csproj passes", r.Output);
+        Assert.Contains("FAIL: tests/Empty/Empty.csproj passes", r.Output);
+        Assert.Contains("2 check(s) failed", r.Output);
+    }
+
     static string Props(string properties, string items = "") => $"<Project>\n  <PropertyGroup>{properties}</PropertyGroup>\n  <ItemGroup>{items}</ItemGroup>\n</Project>\n";
 
     /// <summary>What a company adds is checked with no test of its own: a good company passes, and each line here that does not arrive is named.</summary>
