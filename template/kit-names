@@ -11,5 +11,9 @@ kit_code_prefix=DASDK
 retired_property_prefix=MSKit_
 retired_code_prefix=MSKIT
 
-# The kit's repository: the links of the package readme, and a name no copy may carry.
-kit_repository=https://github.com/DragoAnt/Build.Sdk
+# The kit's repository: the links of the package readme.
+kit_web=https://github.com/DragoAnt/Build.Sdk
+
+# Its name until 11.2: da-sdk takes the last part as a word no copy may carry. Build.Sdk cannot be that word,
+# because nearly every copy has it in its package id.
+kit_repository=https://github.com/DragoAnt/MSBuildKit
