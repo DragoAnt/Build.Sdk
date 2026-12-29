@@ -12,7 +12,7 @@ The optional `Parity` module (`DASDK_Module_Parity=true`, above the SDK import) 
 
 A **source** is a set of packages, `Packages`: ids, or the start of ids with a `*` at the end, separated by `;`. What it asks for is what those of its packages that are in the restored graph depend on. Sources are ordered, and the first one that asks for a package decides:
 
-- **[`DASDKPAR001`](./codes.md#dasdkpar001)**: the repository's version is older or newer than the one asked for. "Newer" needs the whole solution, so a build of one project reports "older" only.
+- **[`DASDKPAR001`](./codes.md#dasdkpar001)**: the repository's version is older or newer than the one asked for. A newer one can be right, a security fix for example, so the message first shows the line that keeps it; it never sends a stable version back to a prerelease. "Newer" needs the whole solution, so a build of one project reports "older" only.
 - **[`DASDKPAR002`](./codes.md#dasdkpar002)**: a later source asks for a higher version than the first. Restore takes the higher one, so the fix is in that source.
 
 Compared are `PackageVersion` and `VersionOverride`. Not compared: the versions the SDK declares, a package no source asks for, the packages of your own sources (you raise those yourself), and floating versions. A finding is printed once per build. The check runs before the compiler, never in a design-time build or before a restore, and only with central package management.
