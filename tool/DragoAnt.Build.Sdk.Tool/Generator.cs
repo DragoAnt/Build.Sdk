@@ -271,11 +271,11 @@ internal static class Generator
         {
             var path = Path.Combine(stage, $"{config.Prefix}.{module}", "res", file);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path, $"<Project>\n\n  <!-- {comment} -->\n{text}\n</Project>\n");
+            File.WriteAllText(path, $"<Project>\n\n{(comment.Length > 0 ? $"  <!-- {comment} -->\n" : "")}{text}\n</Project>\n");
         }
         static string Import(string file) => $"  <Import Project=\"{up}{file}\" />\n";
         static string Items(string name, IEnumerable<string> files, string condition = "") => !files.Any() ? "" : $"  <ItemGroup{condition}>\n{string.Concat(files.Select(f => $"    <{name} Include=\"{up}{f}\" />\n"))}  </ItemGroup>\n";
-        Write("Core", "teams.props", "The teams, for the checks that name them.", $"  <PropertyGroup>\n    <_{pp}Teams>{(tree.Teams.Count == 0 ? "none" : string.Join(", ", tree.Teams.Select(t => t.Name)))}</_{pp}Teams>\n  </PropertyGroup>\n");
+        Write("Core", "teams.props", "", $"  <PropertyGroup>\n    <_{pp}Teams>{(tree.Teams.Count == 0 ? "none" : string.Join(", ", tree.Teams.Select(t => t.Name)))}</_{pp}Teams>\n  </PropertyGroup>\n");
         foreach (var team in tree.Teams)
         {
             const string first = "The team, then the folders above it: the first that sets a value wins.";

@@ -179,7 +179,7 @@ public sealed class GenerateTests : IDisposable
         string Custom(string hook) => "$(MSBuildThisFileDirectory)../company/" + hook;
         string Modules(string ext, Func<ModuleInfo, bool> imports) =>
             string.Join("|", selection.Kept.Where(imports).Select(m => $"$(MSBuildThisFileDirectory)Contoso.Build.{m.Name}/{m.Name}.{ext}"));
-        var props = string.Join("|", new[] { "$(_CTSDK_TeamFile).props", Custom("init.props"), "$(CTSDK_BeforeInitProps)", Modules("props", m => m.ImportsProps), "$(CTSDK_AfterInitProps)" }.Where(s => s.Length > 0));
+        var props = string.Join("|", new[] { "$(MSBuildThisFileDirectory)Contoso.Build.Core/res/teams.props", "$(_CTSDK_TeamFile).props", Custom("init.props"), "$(CTSDK_BeforeInitProps)", Modules("props", m => m.ImportsProps), "$(CTSDK_AfterInitProps)" }.Where(s => s.Length > 0));
         var targets = string.Join("|", new[] { "$(_CTSDK_TeamFile).targets", Custom("init.targets"), Custom("implicit-packages/platform.targets"), "$(CTSDK_BeforeInitTargets)", Modules("targets", m => m.ImportsTargets),
             Family("microsoft"), Family("testing"), "$(CTSDK_SlnFileDirectory)Directory.Packages.Metadata.targets", "$(CTSDK_AfterInitTargets)", "$(MSBuildThisFileDirectory)Contoso.Build.ImplicitPackages/ImplicitPackages.targets" }.Where(s => s.Length > 0));
         Assert.Equal(props, string.Join("|", TestKit.Imports(Path.Combine(TestKit.Gen(c), "Sdk.props"))));

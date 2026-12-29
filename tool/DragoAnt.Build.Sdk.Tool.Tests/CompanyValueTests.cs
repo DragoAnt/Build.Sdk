@@ -56,7 +56,7 @@ public sealed class CompanyValueTests : IDisposable
     [InlineData("implicit-packages/a.targets", "company/implicit-packages/a.targets:4: sets ManufacturerName")]
     public void Generate_refuses_a_company_file_that_sets_a_fixed_name(string file, string reason)
     {
-        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("init.props", Values), (file, "<Project>\n  <PropertyGroup>\n    <A>1</A>\n    <ManufacturerName Condition=\"'$(ManufacturerName)'==''\">Web</ManufacturerName>\n  </PropertyGroup>\n</Project>\n"));
+        var c = TestKit.Company(TestKit.Config(scratch, "c", TestKit.Minimal), ("init.props", Values), ("teams/shop/pay.props", "<Project />\n"), (file, "<Project>\n  <PropertyGroup>\n    <A>1</A>\n    <ManufacturerName Condition=\"'$(ManufacturerName)'==''\">Web</ManufacturerName>\n  </PropertyGroup>\n</Project>\n"));
         var r = TestKit.DaSdk("generate", c);
         Assert.Equal(1, r.Code);
         Assert.Contains(reason, r.Error);
