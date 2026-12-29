@@ -60,7 +60,7 @@ internal static class TestSdk
 
             var consumer = new Consumer(kit, config, scratch, package, id, packageVersion);
             var tests = Directory.Exists(Path.Combine(config.Directory, "tests"))
-                ? Tree.Entries(Path.Combine(config.Directory, "tests")).Where(e => Regex.IsMatch(e.Extension, @"^\.\w*proj$") && !Tree.IsLink(e)).Select(e => e.FullName).Where(f => !Regex.IsMatch(Config.Normal(f), "/(bin|obj)/")).Order(StringComparer.Ordinal).ToList() : [];
+                ? Tree.Entries(Path.Combine(config.Directory, "tests")).Where(e => Regex.IsMatch(e.Extension, @"^\.(cs|fs|vb)proj$") && !Tree.IsLink(e)).Select(e => e.FullName).Where(f => !Regex.IsMatch(Config.Normal(f), "/(bin|obj)/")).Order(StringComparer.Ordinal).ToList() : [];
             // Independent of each other: each works in a folder of its own.
             Func<IEnumerable<Outcome>>[] checks =
             [
@@ -101,6 +101,10 @@ internal static class TestSdk
         return problems;
     }
 
+    /// <summary>A property of what msbuild -getProperty prints: JSON, at times below a line of MSBuild's own.</summary>
+    static string Property(string output, string name) => output.IndexOf('{') is >= 0 and var start && output.LastIndexOf('}') is var end && end > start
+        ? JsonNode.Parse(output[start..(end + 1)])?["Properties"]?[name]?.ToString() ?? "" : "";
+
     static Outcome CompanyTests(Config config, string project, string package, string version)
     {
         var name = Config.Normal(Path.GetRelativePath(config.Directory, project));
@@ -108,12 +112,13 @@ internal static class TestSdk
         // Built whole, so a test never passes on the program of the run before.
         var r = Exec("dotnet", config.Directory, env, "build", project, "--no-incremental", "-nologo");
         // Known after the restore: a Microsoft.Testing.Platform project is a program that runs its tests, and Microsoft.NET.Test.Sdk makes a VSTest project a program that runs none.
-        string Properties(string framework) => Exec("dotnet", config.Directory, null, ["msbuild", project, "-nologo", "-getProperty:OutputType", "-getProperty:IsTestProject", "-getProperty:IsTestingPlatformApplication", "-getProperty:TargetFrameworks", .. framework.Length > 0 ? [$"-p:TargetFramework={framework}"] : Array.Empty<string>()]).Output;
-        foreach (var framework in Regex.Match(Properties(""), "\"TargetFrameworks\": \"([^\"]*)\"").Groups[1].Value.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).DefaultIfEmpty(""))
+        string Properties(string framework) => Exec("dotnet", config.Directory, null, ["msbuild", project, "-nologo", "-getProperty:OutputType", "-getProperty:IsTestProject", "-getProperty:IsTestingPlatformApplication", "-getProperty:TargetFramework", "-getProperty:TargetFrameworks", .. framework.Length > 0 ? [$"-p:TargetFramework={framework}"] : Array.Empty<string>()]).Output;
+        var all = Properties("");
+        foreach (var framework in (Property(all, "TargetFramework").Length > 0 ? "" : Property(all, "TargetFrameworks")).Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).DefaultIfEmpty(""))
         {
             if (r.Code != 0) break;
             var kind = Properties(framework);
-            bool Is(string property, string value) => Regex.IsMatch(kind, $"\"{property}\": \"{value}\"", RegexOptions.IgnoreCase);
+            bool Is(string property, string value) => Regex.IsMatch(Property(kind, property), $"^{value}$", RegexOptions.IgnoreCase);
             string[] only = framework.Length > 0 ? ["--framework", framework] : [];
             if (!Is("IsTestingPlatformApplication", "true") && Is("IsTestProject", "true")) r = Exec("dotnet", config.Directory, env, ["test", project, "--no-build", .. only, "--", "RunConfiguration.TreatNoTestsAsError=true"]);
             else if (Is("OutputType", "(Win)?Exe")) r = Exec("dotnet", config.Directory, env, ["run", "--project", project, "--no-build", .. only]);

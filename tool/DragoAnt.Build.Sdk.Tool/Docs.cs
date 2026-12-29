@@ -201,7 +201,7 @@ internal sealed class DocsWriter(Kit kit, Config config, string sdk)
     static string Values(string text)
     {
         text = text.Replace("%24", "$").Replace("$(MSBuildProjectFile)", "the csproj").Replace("$(MSBuildProjectName)", "<project>");
-        text = Regex.Replace(text, @"[@%]\([A-Za-z_][^)]*?(?:->'[^']*'(?:, '[^']*')?)?\)", "<id>");
+        text = Regex.Replace(text, @"[@%]\([A-Za-z_][^)]*?(?:->'[^']*'(?:->\w+\(\))?(?:, '[^']*')?)?\)", "<id>");
         text = Regex.Replace(text, @"\$\(_[A-Za-z0-9_]+\)", "<value>");
         return Regex.Replace(text, @"(?<!\$\(NoWarn\);)(?<![`<>])\$\((?!NoWarn\)|WarningsAsErrors\)|CI\)|MSBuildThisFileDirectory\))[A-Za-z_][A-Za-z0-9_.]*(?:\([^)]*\))?\)", "<value>");
     }

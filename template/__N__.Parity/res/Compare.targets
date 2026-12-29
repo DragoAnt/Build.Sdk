@@ -192,7 +192,7 @@
       <!-- Going back can lose a security fix, and a prerelease is no version to go to from a stable one: there the line that keeps the version comes first. -->
       <_ToPrerelease Condition="$(ParityAsked.Contains('-')) AND !$(ParityDeclared.Contains('-'))">true</_ToPrerelease>
     </PropertyGroup>
-    <PropertyGroup Condition="'$(ParityDifference)'=='newer' OR '$(_ToPrerelease)'=='true'">
+    <PropertyGroup Condition="'$(ParityDifference)'=='newer'">
       <_Or>take a version of $(ParityBy) that asks for $(_AskedId) $(ParityDeclared)</_Or>
       <_Or Condition="'$(_ToPrerelease)'!='true'">$(_Before)&lt;Package$(_Kind) Include="$(ParityId)" $(_Attribute)="$(ParitySet)" /&gt;; or $(_Or)</_Or>
       <_Before></_Before>

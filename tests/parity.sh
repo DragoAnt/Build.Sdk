@@ -16,7 +16,7 @@ pa_package() {
       printf '</group>\n'
     done; printf '</dependencies></metadata></package>\n'; } > "$pp_dir/pkg.nuspec"
 }
-pa_asks='Par.Beta 0.20.0-beta.1;Par.Older 3.4.0;Par.Newer 2.0.0;Par.Same 1.0.0;Par.Quiet 2.0.0;Par.Ahead 1.0.0;Par.Needs 2.0.0;Par.Pre 1.0.0-rc.9;Par.Core 3.4.0;Par.RangeIn 2.0.0;Par.RangeExact 12.5.0;Par.RangeOld 2.0.0;Par.Bounded [1.0.0, 2.0.0);Par.PreOlder 1.0.0'
+pa_asks='Par.Beta 0.20.0-beta.1;Par.StepOn 2.0.0-rc.1;Par.Older 3.4.0;Par.Newer 2.0.0;Par.Same 1.0.0;Par.Quiet 2.0.0;Par.Ahead 1.0.0;Par.Needs 2.0.0;Par.Pre 1.0.0-rc.9;Par.Core 3.4.0;Par.RangeIn 2.0.0;Par.RangeExact 12.5.0;Par.RangeOld 2.0.0;Par.Bounded [1.0.0, 2.0.0);Par.PreOlder 1.0.0'
 pa_package Par.Platform.Host 8.10.1 "net10.0|$pa_asks;Par.Group 2.0.0;Par.Toolkit 20.0.0" "net8.0|$pa_asks;Par.Group 3.0.0"
 pa_package Par.Toolkit 21.0.0 'net8.0|Par.Ahead 2.0.0;Par.ToolkitOnly 2.0.0;Par.Older 3.0.0'
 pa_package Par.Toolkit 20.0.0
@@ -24,7 +24,7 @@ pa_package Par.ToolkitOther 1.0.0 'net8.0|Par.Free 2.0.0'
 pa_package Par.Third 1.0.0 'net8.0|Par.Needs 3.0.0'
 for pa_p in 'Beta 0.20.0-beta.1' 'Beta 0.33.0' 'Older 3.4.0' 'Newer 2.0.0' 'Newer 2.1.0' 'Same 1.0.0' 'Quiet 2.0.0' 'Ahead 1.0.0' 'Ahead 2.0.0' 'Needs 2.0.0' 'Needs 3.0.0' 'Pre 1.0.0-rc.9' \
     'Core 3.2.0' 'Core 3.4.0' 'Group 1.0.0' 'Group 2.0.0' 'ToolkitOnly 2.0.0' 'Older 3.0.0' 'Older 3.2.0' 'Free 2.0.0' \
-    'RangeIn 2.0.0' 'RangeExact 12.5.0' 'RangeOld 2.0.0' 'Bounded 1.0.0' 'PreOlder 1.0.0'; do pa_package "Par.${pa_p% *}" "${pa_p#* }"; done
+    'RangeIn 2.0.0' 'RangeExact 12.5.0' 'RangeOld 2.0.0' 'Bounded 1.0.0' 'PreOlder 1.0.0' 'StepOn 2.0.0-rc.1'; do pa_package "Par.${pa_p% *}" "${pa_p#* }"; done
 pa_package Par.Carrier 3.2.0 'net8.0|Par.Core 3.2.0'
 cat > "$pa_out/zip.proj" <<'E'
 <Project>
@@ -65,7 +65,7 @@ pa_by='Par.Platform.Host 8.10.1 asks for.'
 pa_place='Directory.Packages.props declares'
 pa_older="PAR001 $pa_place Par.Older 3.2.0, older than the 3.4.0 $pa_by"
 pa_pins='Par.Beta 0.33.0;Par.Older 3.2.0;Par.Newer 2.1.0;par.same 1.0;Par.Quiet 1.0.0 DASDKPAR001;Par.Ahead 1.0.0;Par.Needs 1.0.0;Par.Pre 1.0.0-rc.10;Par.Group 2.0.0;Par.ToolkitOnly 1.0.0;Par.Free 1.0.0;Par.Unknown 1.0.0;Par.Platform.Host 8.10.1;Par.Toolkit 21.0.0;Par.ToolkitOther 1.0.0;Par.Third 1.0.0'
-pa_pins="$pa_pins;Par.RangeIn [1.0.0,3.0.0);Par.RangeExact [12.5.0];Par.RangeOld [1.0.0,2.0.0);Par.Bounded 1.5.0;Par.PreOlder 1.0.0-rc.11"
+pa_pins="$pa_pins;Par.RangeIn [1.0.0,3.0.0);Par.RangeExact [12.5.0];Par.RangeOld [1.0.0,2.0.0);Par.Bounded 1.5.0;Par.PreOlder 1.0.0-rc.11;Par.StepOn 1.0.0"
 pa_refs=$(pa_ref Par.Platform.Host Par.Toolkit Par.ToolkitOther Par.Third)
 pa_all="PAR001 $pa_place Par.Beta 0.33.0, newer than the 0.20.0-beta.1 $pa_by
 PAR001 $pa_place Par.Needs 1.0.0, older than the 2.0.0 $pa_by
@@ -74,6 +74,7 @@ $pa_older
 PAR001 $pa_place Par.Pre 1.0.0-rc.10, newer than the 1.0.0-rc.9 $pa_by
 PAR001 $pa_place Par.PreOlder 1.0.0-rc.11, older than the 1.0.0 $pa_by
 PAR001 $pa_place Par.RangeOld [1.0.0,2.0.0), older than the 2.0.0 $pa_by
+PAR001 $pa_place Par.StepOn 1.0.0, older than the 2.0.0-rc.1 $pa_by
 PAR001 $pa_place Par.ToolkitOnly 1.0.0, older than the 2.0.0 Par.Toolkit 21.0.0 asks for.
 PAR002 Par.Toolkit 21.0.0 asks for Par.Ahead 2.0.0, but Par.Platform.Host 8.10.1 for 1.0.0: toolkit is out of parity with platform, and restore takes the higher version ($pa_place 1.0.0)."
 
@@ -85,6 +86,8 @@ grep -q 'Directory\.Packages\.props *: warning DASDKPAR001: .* Fix: (Par\.Third 
 pa_keeps() { printf 'Fix: <PackageVersion Include="%s" Version="%s" NoWarn="DASDKPAR001" /> in Directory.Packages.props. Or: %stake a version of Par.Platform.Host 8.10.1 that asks for %s %s. Silence:' "$1" "$2" "$3" "$1" "$2"; }
 grep -qF "$(pa_keeps Par.Newer 2.1.0 '<PackageVersion Include="Par.Newer" Version="2.0.0" />; or ')" "$pa_dir.log" && grep -qF "$(pa_keeps Par.Beta 0.33.0 '')" "$pa_dir.log" \
   && pass "parity: for a newer version the line that keeps it comes first, and a prerelease is no way back from a stable one" || bad "parity: the fix of Par.Newer or Par.Beta (see $pa_dir.log)"
+grep -q 'Fix: <PackageVersion Include="Par\.StepOn" Version="2\.0\.0-rc\.1" /> in' "$pa_dir.log" \
+  && pass "parity: from an older stable version the way goes on to the prerelease that is asked for" || bad "parity: the fix of Par.StepOn (see $pa_dir.log)"
 pa_expect "one project alone finds the older ones, and calls none newer" "$(printf '%s\n' "$pa_all" | grep -v ', newer than')" "$(pa_check Host/Host.csproj)"
 pa_expect "nothing in a design-time build" "" "$(pa_check Host/Host.csproj -t:DASDK_CheckPackageParity -p:DesignTimeBuild=true)"
 pa_expect "nothing with the module off" "" "$(pa_check All.slnx -t:Compile -p:DASDK_Module_Parity=false)"
@@ -97,6 +100,7 @@ PAR001 $pa_place Par.Needs 1.0.0, older than the 2.0.0 $pa_by
 PAR001 $pa_place Par.Older 3.2.0, newer than the 3.0.0 Par.Toolkit 21.0.0 asks for.
 PAR001 $pa_place Par.PreOlder 1.0.0-rc.11, older than the 1.0.0 $pa_by
 PAR001 $pa_place Par.RangeOld [1.0.0,2.0.0), older than the 2.0.0 $pa_by
+PAR001 $pa_place Par.StepOn 1.0.0, older than the 2.0.0-rc.1 $pa_by
 PAR001 $pa_place Par.ToolkitOnly 1.0.0, older than the 2.0.0 Par.Toolkit 21.0.0 asks for." "$(pa_check All.slnx)"
 
 pa_repo nowarn "$pa_pins" "$pa_refs" "$pa_sources" '<NoWarn>$(NoWarn);DASDKPAR001</NoWarn>'

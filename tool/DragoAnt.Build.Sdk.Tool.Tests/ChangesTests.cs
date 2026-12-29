@@ -293,6 +293,12 @@ public sealed class ChangesTests : IDisposable
         Assert.Empty(Problems("1.1.0"));
         Write(c, "CHANGES.md", gone.Replace("plain", "plane"));
         Assert.Equal("CHANGES.md:1: 1.1.0: 'Team plane' is no team, and none that pkg/1.0.0 had", Assert.Single(Problems("1.1.0")));
+        // A CI job's clone has no older tag.
+        var folder = Path.GetDirectoryName(c)!;
+        TestKit.Git(folder, "tag", "kept", "pkg/1.0.0");
+        TestKit.Git(folder, "tag", "-d", "pkg/0.9.0", "pkg/0.10.0", "pkg/1.0.0");
+        Assert.Empty(Problems("1.1.0"));
+        TestKit.Git(folder, "tag", "pkg/1.0.0", "kept");
         File.Move(At(c, "plain.props"), At(c, "company/teams/plain.props"));
 
         Write(c, "CHANGES.md", good.Replace("`pay`, `plain`, `web`", "`plain`").Replace("Teams: `pay`, `web`\n\n- **Breaking:** new.\n", "<!-- Write here what changes, in place of this comment. Changed since a:\nb\n-->\n").Replace("Team plain\n\n- New.", "Team gone\n\n- New.").Replace("### Team gone\n\n- The first.", "### Web\n\n## 1.0.5\n"));

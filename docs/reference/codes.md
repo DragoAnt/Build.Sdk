@@ -285,7 +285,7 @@ Background: [implicit package versions](./implicit-packages.md).
 
 **Message:** No version for &lt;id&gt;: the SDK takes each from the property in brackets, which is &lt;value&gt; (NuGet alone stops with NU1010).
 
-**Fix:** Set each in Directory.Packages.props to the release you use: &lt;id&gt;&gt;1.2.3&lt;/&lt;id&gt;&gt;'-&gt;Distinct(), ' ')&lt;value&gt;.
+**Fix:** Set each in Directory.Packages.props to the release you use: &lt;id&gt;&lt;value&gt;.
 
 **Or:** Pin a package alone there: `<PackageVersion Include="..." Version="1.2.3" />`
 

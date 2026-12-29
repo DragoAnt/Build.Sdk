@@ -88,18 +88,19 @@ public sealed class TestCommandTests : IDisposable
             File.WriteAllText(Path.Combine(dir, file), $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    {properties}\n  </PropertyGroup>\n  <ItemGroup>{items}</ItemGroup>\n</Project>\n");
             File.WriteAllText(Path.Combine(dir, source), code);
         }
-        const string Net10 = "<TargetFramework>net10.0</TargetFramework>", Two = "<TargetFrameworks>net8.0;net10.0</TargetFrameworks>", Xunit = "<PackageReference Include=\"xunit.v3.mtp-off\" Version=\"4.0.4\" />";
+        const string Net10 = "<TargetFramework>net10.0</TargetFramework>", Two = "<TargetFrameworks>\n      net8.0;\n      net10.0\n    </TargetFrameworks>", Xunit = "<PackageReference Include=\"xunit.v3.mtp-off\" Version=\"4.0.4\" />";
         Project("Nothing.csproj", Net10, Xunit, "A.cs", "public class A;\n");
         Project("Something.csproj", Net10, Xunit, "A.cs", "public class A { [Xunit.Fact] public void One() { } }\n");
         Project("Sharp.fsproj", Net10, "<Compile Include=\"P.fs\" />", "P.fs", "[<EntryPoint>]\nlet main _ = 7\n");
         Project("Twice.csproj", Two, "", "P.cs", "return 0;\n");
+        Project("Both.csproj", Two + Net10, "", "P.cs", "return 0;\n");
         Project("Half.csproj", Two, "", "P.cs", "#if NET8_0\nreturn 7;\n#else\nreturn 0;\n#endif\n");
         // Two that would meet if they ran at once.
         var here = Path.Combine(Path.GetDirectoryName(c)!, "here.txt").Replace('\\', '/');
         foreach (var name in new[] { "Alone1", "Alone2" })
             Project(name + ".csproj", Net10, "", "P.cs", $"if (System.IO.File.Exists(\"{here}\")) return 3;\nSystem.IO.File.WriteAllText(\"{here}\", \"\");\nSystem.Threading.Thread.Sleep(8000);\nSystem.IO.File.Delete(\"{here}\");\nreturn 0;\n");
         var said = TestKit.DaSdk("test", c).Output;
-        Assert.Equal(["ok:   tests/Alone1/Alone1.csproj passes", "ok:   tests/Alone2/Alone2.csproj passes", "FAIL: tests/Half/Half.csproj passes", "FAIL: tests/Nothing/Nothing.csproj passes", "FAIL: tests/Sharp/Sharp.fsproj passes",
+        Assert.Equal(["ok:   tests/Alone1/Alone1.csproj passes", "ok:   tests/Alone2/Alone2.csproj passes", "ok:   tests/Both/Both.csproj passes", "FAIL: tests/Half/Half.csproj passes", "FAIL: tests/Nothing/Nothing.csproj passes", "FAIL: tests/Sharp/Sharp.fsproj passes",
             "ok:   tests/Something/Something.csproj passes", "ok:   tests/Twice/Twice.csproj passes"], said.Replace("\r\n", "\n").Split('\n').Where(l => l.Contains(": ") && l.Contains(" tests/", StringComparison.Ordinal)));
         Assert.Contains("It ran no test", said);
     }

@@ -231,10 +231,9 @@ internal static class Changes
                 if (section.Name != Everyone && (i == 0 && section.Name.StartsWith(TeamsIn, StringComparison.Ordinal) ? !Below(tree, section.Name).Any() : !Regex.IsMatch(section.Name, $"^({TeamsIn}|{TeamIs})."))) yield return $"{at}: '{section.Name}' is no team or folder of teams; a section is '{Everyone}', '{TeamsIn}<folder>' or '{TeamIs}<team>'";
                 else if (i == 0 && section.Name.StartsWith(TeamIs, StringComparison.Ordinal) && !Below(tree, section.Name).Any())
                 {
-                    // One that is gone since the last release.
+                    // One that is gone since the last release; without its tag, as in a CI job's shallow clone, nobody can tell.
                     var last = Releases(config).LastOrDefault(m => Older(m.Groups["v"].Value, entry.Version))?.Value;
-                    if (last == null) yield return $"{at}: '{section.Name}' is no team, and no tag of a release before says that it was one: git fetch --tags";
-                    else if (!Below(new TeamTree(Then(config, last)), section.Name).Any()) yield return $"{at}: '{section.Name}' is no team, and none that {last} had";
+                    if (last != null && !Below(new TeamTree(Then(config, last)), section.Name).Any()) yield return $"{at}: '{section.Name}' is no team, and none that {last} had";
                 }
                 var text = string.Join("\n", section.Lines.Skip(Own(section.Lines, TeamsLine) + 1));
                 if (text.Contains(Placeholder, StringComparison.Ordinal)) yield return $"{at}: '{section.Name}' still has the list of files; write what changes in its place";
