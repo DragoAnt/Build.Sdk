@@ -10,8 +10,9 @@ ca_expect() {
   if [ "$ca_got" = "$ca_want" ]; then pass "compile again: $ca_what: $ca_got"; else bad "compile again: $ca_what: expected $ca_want, got $ca_got (see $ca_log)"; fi
 }
 ca_expect skipped "the same settings"
-ca_expect compiled "TreatWarningsAsErrors" -p:TreatWarningsAsErrors=true
-ca_expect skipped "TreatWarningsAsErrors as before" -p:TreatWarningsAsErrors=true
+# The company folder of the kit switches it on, so the change is to switch it off.
+ca_expect compiled "TreatWarningsAsErrors" -p:TreatWarningsAsErrors=false
+ca_expect skipped "TreatWarningsAsErrors as before" -p:TreatWarningsAsErrors=false
 ca_expect compiled "WarningsAsErrors" "-p:WarningsAsErrors=CS0168%3BCS0219"
 ca_expect compiled "Nullable" -p:Nullable=disable
 ca_expect compiled "AnalysisMode" -p:AnalysisMode=None
