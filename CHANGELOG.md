@@ -16,6 +16,13 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - **An empty `<TargetFramework />` beside `TargetFrameworks` builds.** It only clears the value of a file above, which is right in plain .NET, but `DASDKSHARED010` stopped the build. Two values still stop it.
+- **An empty line of a csproj switches a default off** where that is what it does in plain .NET: `<PackageReadmeFile />`, `PackageIcon` (`DASDKPACK003` is quiet then too), `PackageIconUrl`, `PackageProjectUrl`, `PackageReleaseNotes`, `PackageTags`, `PublishRepositoryUrl`, `IncludeSymbols`, `EnablePackageValidation`, `PackageValidationBaselineVersion`, `AnalysisMode` and `TestingPlatformDotnetTestSupport` got the SDK's value back before. In `Directory.Build.props` an empty line still means the default.
+- **A `TargetFramework` line that is not this project's counts no more.** One of `Directory.Build.props` under a condition, for other projects, gave a wrong `DASDKSHARED006` or `DASDKSHARED008`; one inside a `Target` of the csproj cleared the shared `TargetFrameworks`, and the project had none. An empty line before the real one, a line break or a `/` in the tag and another letter case hid a line, so the shared `TargetFrameworks` stayed.
+- **An empty `<Version></Version>` or `<VersionPrefix />` in a csproj leaves the version to the strategy.** The first gave the bare `VersionPrefix`, with `DASDKVER001`, the second a version without a number, `-ci.7`. A `Version` inside a `Target` gives no `DASDKVER001` any more, and a `DASDK_VersionStrategy` with spaces or line breaks around it works.
+- **`<IsTestsProject>false</IsTestsProject>` in a csproj named like a test project** leaves it a library; it became an `Exe` without a `Main`.
+- **A test project packed by a property**, `<IsPackable>$(PackTests)</IsPackable>`, is packed, with `DASDKOVR002`.
+- **`ContinuousIntegrationBuild` or `DeterministicSourcePaths` in a csproj under a condition that is false** no longer keeps the SDK's CI default in a project that is not packed.
+- `DASDK_ReleasesUrl` in `Directory.Build.props`: write `off` to leave the link out; the reference said empty, which works only in a csproj.
 - **A changed setting compiles again.** MSBuild compared the sources and references only, so after a change of `TreatWarningsAsErrors`, `WarningsAsErrors`, `NoWarn`, `Nullable`, `AnalysisMode` or a setting like them the next build skipped the compiler and stayed green over code that a clean build refuses.
 - **A package whose `PackageProjectUrl` is a docs site has its release notes link again.** It was derived from the project URL alone; now the repository URL gives it.
 

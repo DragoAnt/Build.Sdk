@@ -57,19 +57,20 @@
     <!-- The kit runs from the package cache, so the search starts at the repository root. -->
     <___P__DbpFilePath>$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(__P__SlnFileDirectory)'))</___P__DbpFilePath>
     <___P__DbpText Condition="'$(___P__DbpFilePath)' != '' AND Exists('$(___P__DbpFilePath)')">$([System.IO.File]::ReadAllText('$(___P__DbpFilePath)'))</___P__DbpText>
-    <___P__DbpText Condition="'$(___P__DbpText)' != ''">$([System.Text.RegularExpressions.Regex]::Replace($(___P__DbpText), '&lt;!--[\s\S]*?--&gt;', ''))</___P__DbpText>
+    <___P__DbpText Condition="'$(___P__DbpText)' != ''">$([System.Text.RegularExpressions.Regex]::Replace($(___P__DbpText), '$(___P__NoLine)', ''))</___P__DbpText>
+    <___P__DbpAlways>$([System.Text.RegularExpressions.Regex]::Replace($(___P__DbpText), '$(___P__NotAlways)', ''))</___P__DbpAlways>
 
-    <___P__DbpHasTargetFramework Condition="'$(___P__DbpText)' != '' AND ($(___P__DbpText.Contains('&lt;TargetFramework&gt;')) OR $(___P__DbpText.Contains('&lt;TargetFramework ')))">True</___P__DbpHasTargetFramework>
-    <___P__DbpHasTargetFrameworks Condition="'$(___P__DbpText)' != '' AND ($(___P__DbpText.Contains('&lt;TargetFrameworks&gt;')) OR $(___P__DbpText.Contains('&lt;TargetFrameworks ')))">True</___P__DbpHasTargetFrameworks>
-
-    <__P__TargetFramework_Shared Condition="'$(___P__DbpHasTargetFramework)' == 'True'">$([System.Text.RegularExpressions.Regex]::Match($(___P__DbpText), '&lt;TargetFramework[^&gt;/]*&gt;([^&lt;]*)&lt;/TargetFramework&gt;').Groups[1].Value)</__P__TargetFramework_Shared>
-    <__P__TargetFrameworks_Shared Condition="'$(___P__DbpHasTargetFrameworks)' == 'True'">$([System.Text.RegularExpressions.Regex]::Match($(___P__DbpText), '&lt;TargetFrameworks[^&gt;/]*&gt;([^&lt;]*)&lt;/TargetFrameworks&gt;').Groups[1].Value)</__P__TargetFrameworks_Shared>
+    <!-- The first line with a value and no condition; one under a condition is this project's when the property has its value. -->
+    <__P__TargetFramework_Shared>$([System.Text.RegularExpressions.Regex]::Match($(___P__DbpAlways), '(?i)&lt;TargetFramework\s*&gt;\s*([^&lt;]*[^&lt;\s])\s*&lt;/TargetFramework\s*&gt;').Groups[1].Value)</__P__TargetFramework_Shared>
+    <__P__TargetFramework_Shared Condition="'$(TargetFramework)'!='' AND $(___P__DbpText.Contains('&gt;$(TargetFramework)&lt;/TargetFramework&gt;'))">$(TargetFramework.Trim())</__P__TargetFramework_Shared>
+    <__P__TargetFrameworks_Shared>$([System.Text.RegularExpressions.Regex]::Match($(___P__DbpAlways), '(?i)&lt;TargetFrameworks\s*&gt;\s*([^&lt;]*[^&lt;\s])\s*&lt;/TargetFrameworks\s*&gt;').Groups[1].Value)</__P__TargetFrameworks_Shared>
+    <__P__TargetFrameworks_Shared Condition="'$(TargetFrameworks)'!='' AND $(___P__DbpText.Contains('&gt;$(TargetFrameworks)&lt;/TargetFrameworks&gt;'))">$(TargetFrameworks.Trim())</__P__TargetFrameworks_Shared>
   </PropertyGroup>
 
-  <!-- A text precheck keeps the regexes off projects that declare nothing they look for. -->
+  <!-- The first line with a value: whether a condition of the csproj holds is not known yet. -->
   <PropertyGroup>
-    <__P__TargetFramework_Proj Condition="$(___P__CsprojCode.Contains('&lt;TargetFramework&gt;')) OR $(___P__CsprojCode.Contains('&lt;TargetFramework '))">$([System.Text.RegularExpressions.Regex]::Match($(___P__CsprojCode), '&lt;TargetFramework[^&gt;/]*&gt;([^&lt;]*)&lt;/TargetFramework&gt;').Groups[1].Value)</__P__TargetFramework_Proj>
-    <__P__TargetFrameworks_Proj Condition="$(___P__CsprojCode.Contains('&lt;TargetFrameworks&gt;')) OR $(___P__CsprojCode.Contains('&lt;TargetFrameworks '))">$([System.Text.RegularExpressions.Regex]::Match($(___P__CsprojCode), '&lt;TargetFrameworks[^&gt;/]*&gt;([^&lt;]*)&lt;/TargetFrameworks&gt;').Groups[1].Value)</__P__TargetFrameworks_Proj>
+    <__P__TargetFramework_Proj>$([System.Text.RegularExpressions.Regex]::Match($(___P__CsprojLines), '(?i)&lt;TargetFramework$(___P__XmlAttributes)\s*&gt;\s*([^&lt;]*[^&lt;\s])\s*&lt;/TargetFramework\s*&gt;').Groups[1].Value)</__P__TargetFramework_Proj>
+    <__P__TargetFrameworks_Proj>$([System.Text.RegularExpressions.Regex]::Match($(___P__CsprojLines), '(?i)&lt;TargetFrameworks$(___P__XmlAttributes)\s*&gt;\s*([^&lt;]*[^&lt;\s])\s*&lt;/TargetFrameworks\s*&gt;').Groups[1].Value)</__P__TargetFrameworks_Proj>
   </PropertyGroup>
 
   <!-- The csproj declares only one shape: clear the shared value of the other shape. -->
@@ -174,6 +175,7 @@
     <__P__CIPipelineId Condition="'$(__P__CIPipelineId)'==''">0</__P__CIPipelineId>
   </PropertyGroup>
   <PropertyGroup>
+    <__P__VersionStrategy>$(__P__VersionStrategy.Trim())</__P__VersionStrategy>
     <___P__SetVersionStrategy>$(__P__VersionStrategy)</___P__SetVersionStrategy>
   </PropertyGroup>
   <PropertyGroup Condition="'$(__P__VersionStrategy)'!='Manual'">
@@ -197,24 +199,28 @@
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(__P__VersionStrategy)'=='ReleaseTag'">
-    <VersionPrefix Condition="'$(VersionPrefix)'==''">0.0.0</VersionPrefix>
+    <___P__StrategyVersionPrefix>0.0.0</___P__StrategyVersionPrefix>
+    <VersionPrefix Condition="'$(VersionPrefix)'==''">$(___P__StrategyVersionPrefix)</VersionPrefix>
     <__P__ReleaseVersionTemplate Condition="'$(__P__ReleaseVersionTemplate)'==''">{releaseTag}</__P__ReleaseVersionTemplate>
     <__P__PullRequestVersionTemplate Condition="'$(__P__PullRequestVersionTemplate)'==''">{prefix}-pr.{prNumber}.{buildNumber}</__P__PullRequestVersionTemplate>
     <__P__VersionTemplate Condition="'$(__P__VersionTemplate)'==''">{prefix}-ci.{buildNumber}</__P__VersionTemplate>
     <__P__StableVersionTemplate Condition="'$(__P__StableVersionTemplate)'==''">{prefix}-ci.{buildNumber}</__P__StableVersionTemplate>
   </PropertyGroup>
   <PropertyGroup Condition="'$(__P__VersionStrategy)'=='SemVer'">
-    <VersionPrefix Condition="'$(VersionPrefix)'==''">1.0.0</VersionPrefix>
+    <___P__StrategyVersionPrefix>1.0.0</___P__StrategyVersionPrefix>
+    <VersionPrefix Condition="'$(VersionPrefix)'==''">$(___P__StrategyVersionPrefix)</VersionPrefix>
     <__P__VersionTemplate Condition="'$(__P__VersionTemplate)'==''">{prefix}-{buildDateUtcDash}-{branchTicket}{branchAspectSuffix}</__P__VersionTemplate>
     <__P__StableVersionTemplate Condition="'$(__P__StableVersionTemplate)'==''">{prefix}</__P__StableVersionTemplate>
   </PropertyGroup>
   <PropertyGroup Condition="'$(__P__VersionStrategy)'=='SemVer4'">
-    <VersionPrefix Condition="'$(VersionPrefix)'==''">1.0.0</VersionPrefix>
+    <___P__StrategyVersionPrefix>1.0.0</___P__StrategyVersionPrefix>
+    <VersionPrefix Condition="'$(VersionPrefix)'==''">$(___P__StrategyVersionPrefix)</VersionPrefix>
     <__P__VersionTemplate Condition="'$(__P__VersionTemplate)'==''">{prefix}.{buildNumber}-{buildDateUtcDash}-{branchTicket}{branchAspectSuffix}</__P__VersionTemplate>
     <__P__StableVersionTemplate Condition="'$(__P__StableVersionTemplate)'==''">{prefix}.{buildNumber}</__P__StableVersionTemplate>
   </PropertyGroup>
   <PropertyGroup Condition="'$(__P__VersionStrategy)'=='DateBased'">
-    <VersionPrefix Condition="'$(___P__SetVersionPrefix)'==''">$(___P__Ph_buildDateUtcDot)</VersionPrefix>
+    <___P__StrategyVersionPrefix>$(___P__Ph_buildDateUtcDot)</___P__StrategyVersionPrefix>
+    <VersionPrefix Condition="'$(___P__SetVersionPrefix)'==''">$(___P__StrategyVersionPrefix)</VersionPrefix>
     <__P__BuildNumber Condition="'$(___P__SetBuildNumber)'==''">$([MSBuild]::Modulo($(__P__CIPipelineId), 65535))</__P__BuildNumber>
     <__P__BuildNumber Condition="'$(___P__SetBuildNumber)'=='' AND $(__P__BuildNumber) == 0">1</__P__BuildNumber>
     <!-- {prefix} is the date, or a VersionPrefix somebody set (the repository's: __C__OVR004). -->
@@ -228,7 +234,8 @@
   <PropertyGroup Condition="'$(__P__VersionStrategy)'=='DevEnv'">
     <!-- A VersionPrefix set above the import or in the csproj versions the build in place of 9999.0.0 (__C__OVR001). -->
     <VersionPrefix>$(___P__RepositoryVersionPrefix)</VersionPrefix>
-    <VersionPrefix Condition="'$(VersionPrefix)'==''">9999.0.0</VersionPrefix>
+    <___P__StrategyVersionPrefix>9999.0.0</___P__StrategyVersionPrefix>
+    <VersionPrefix Condition="'$(VersionPrefix)'==''">$(___P__StrategyVersionPrefix)</VersionPrefix>
     <__P__ReleaseVersionTemplate></__P__ReleaseVersionTemplate>
     <__P__PullRequestVersionTemplate></__P__PullRequestVersionTemplate>
     <__P__VersionTemplate>{prefix}</__P__VersionTemplate>

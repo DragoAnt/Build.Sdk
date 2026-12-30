@@ -16,9 +16,11 @@
 
   <PropertyGroup Condition="$(___P__CsprojCode.Contains('IsTests'))">
     <!--#if (!TestsCsprojRefused) -->
-    <IsTestsProject Condition="'$(IsTestsProject)'=='' AND $([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '&lt;IsTestsProject\s*&gt;\s*true\s*&lt;/IsTestsProject\s*&gt;', RegexOptions.IgnoreCase))">True</IsTestsProject>
+    <IsTestsProject Condition="'$(IsTestsProject)'=='' AND $([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojLines), '&lt;IsTestsProject\s*&gt;\s*true\s*&lt;/IsTestsProject\s*&gt;', RegexOptions.IgnoreCase))">True</IsTestsProject>
     <!--#endif -->
-    <IsTestsLibProject Condition="'$(IsTestsLibProject)'=='' AND $([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '&lt;IsTestsLibProject\s*&gt;\s*true\s*&lt;/IsTestsLibProject\s*&gt;', RegexOptions.IgnoreCase))">True</IsTestsLibProject>
+    <!-- A csproj that says it is none gets no wiring by its name. -->
+    <IsTestsProject Condition="'$(IsTestsProject)'=='' AND ($(___P__CsprojEmpties.Contains(';IsTestsProject;')) OR $([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojAlways), '&lt;IsTestsProject\s*&gt;\s*false\s*&lt;/IsTestsProject\s*&gt;', RegexOptions.IgnoreCase)))">False</IsTestsProject>
+    <IsTestsLibProject Condition="'$(IsTestsLibProject)'=='' AND $([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojLines), '&lt;IsTestsLibProject\s*&gt;\s*true\s*&lt;/IsTestsLibProject\s*&gt;', RegexOptions.IgnoreCase))">True</IsTestsLibProject>
   </PropertyGroup>
 
   <PropertyGroup>

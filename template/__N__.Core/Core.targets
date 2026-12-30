@@ -55,17 +55,23 @@
        One equal to the first version is $(Version) as the csproj read it, unless the csproj spells it out. -->
   <PropertyGroup>
     <___P__ExplicitPackageVersion Condition="'$(NuGetPackTaskAssemblyFile)'=='' OR '$(PackageVersion)'!='$(Version)'">$(PackageVersion)</___P__ExplicitPackageVersion>
-    <___P__ExplicitPackageVersion Condition="'$(PackageVersion)'=='$(___P__FirstVersion)' AND !$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '&lt;PackageVersion(\s+Condition\s*=[^&gt;]*)?&gt;\s*$(PackageVersion.Replace('.', '[.]').Replace('+', '[+]'))\s*&lt;/PackageVersion&gt;'))"></___P__ExplicitPackageVersion>
+    <___P__ExplicitPackageVersion Condition="'$(PackageVersion)'=='$(___P__FirstVersion)' AND !$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojLines), '&lt;PackageVersion$(___P__XmlAttributes)\s*&gt;\s*$(PackageVersion.Replace('.', '[.]').Replace('+', '[+]'))\s*&lt;/PackageVersion&gt;'))"></___P__ExplicitPackageVersion>
   </PropertyGroup>
 
-  <!-- The csproj sets Version, which stays: the text has it in a PropertyGroup (a package's Version is in an
-       ItemGroup). Under a Condition, its own, its group's or a When's, it counts when the value is that text, or neither the
-       props phase's nor the .NET SDK's default from VersionPrefix. -->
+  <!-- The csproj sets Version, which stays; an empty one is none, and the .NET SDK has put VersionPrefix there by now. Under a Condition, its own,
+       its group's or a When's, it counts when the value is that text, or neither the props phase's nor the .NET SDK's default
+       from VersionPrefix. -->
   <PropertyGroup>
-    <___P__OutsideChoose>$([System.Text.RegularExpressions.Regex]::Replace($(___P__CsprojCode), '&lt;Choose[\s\S]*?&lt;/Choose&gt;', ''))</___P__OutsideChoose>
-    <___P__VersionElement>((?!&lt;/PropertyGroup&gt;)[\s\S])*?&lt;Version</___P__VersionElement>
-    <___P__CsprojSetsVersion Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__OutsideChoose), '&lt;PropertyGroup\s*&gt;$(___P__VersionElement)\s*&gt;'))">True</___P__CsprojSetsVersion>
-    <___P__CsprojSetsVersion Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '&lt;PropertyGroup[^&gt;]*&gt;$(___P__VersionElement)[\s&gt;]')) AND ($(___P__CsprojCode.Contains('&gt;$(Version)&lt;/Version&gt;')) OR ('$(Version)'!='$(___P__PropsVersion)' AND '$(Version)'!='$(VersionPrefix)'))">True</___P__CsprojSetsVersion>
+    <___P__CsprojSetsVersion Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojAlways), '&lt;Version\s*&gt;\s*[^&lt;\s]'))">True</___P__CsprojSetsVersion>
+    <___P__CsprojSetsVersion Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojLines), '&lt;Version[\s&gt;]')) AND ($(___P__CsprojCode.Contains('&gt;$(Version)&lt;/Version&gt;')) OR ('$(Version)'!='$(___P__PropsVersion)' AND '$(Version)'!='$(VersionPrefix)'))">True</___P__CsprojSetsVersion>
+  </PropertyGroup>
+
+  <!-- An empty VersionPrefix of the csproj clears the one above it: the strategy's own counts. -->
+  <PropertyGroup Condition="'$(VersionPrefix)'=='' AND '$(___P__StrategyVersionPrefix)'!='' AND '$(__P__VersionStrategy)'!='Manual'">
+    <VersionPrefix>$(___P__StrategyVersionPrefix)</VersionPrefix>
+    <___P__PropsVersionPrefix>$(VersionPrefix)</___P__PropsVersionPrefix>
+    <___P__RepositoryVersionPrefix></___P__RepositoryVersionPrefix>
+    <__P__DeclaredVersionPrefix></__P__DeclaredVersionPrefix>
   </PropertyGroup>
 
   <!-- Again, with the VersionPrefix and the templates the csproj set. -->
@@ -156,7 +162,7 @@
        what the repository sets of them itself wins. No analysis level means no rules, and only .NET has one by default. -->
   <PropertyGroup Condition="'$(__P__MicrosoftRules)'=='recommended' OR '$(__P__MicrosoftRules)'=='all'">
     <___P__MicrosoftRulesOn>true</___P__MicrosoftRulesOn>
-    <AnalysisMode Condition="'$(AnalysisMode)'==''">$(__P__MicrosoftRules)</AnalysisMode>
+    <AnalysisMode Condition="'$(AnalysisMode)'=='' AND !$(___P__CsprojEmpties.Contains(';AnalysisMode;'))">$(__P__MicrosoftRules)</AnalysisMode>
     <AnalysisLevel Condition="'$(AnalysisLevel)'=='' AND '$(TargetFrameworkIdentifier)'!='.NETCoreApp'">latest</AnalysisLevel>
   </PropertyGroup>
   <ItemGroup Condition="'$(___P__MicrosoftRulesOn)'=='true' AND ('$(IsTestsProject)'=='True' OR '$(IsTestsLibProject)'=='True')">
