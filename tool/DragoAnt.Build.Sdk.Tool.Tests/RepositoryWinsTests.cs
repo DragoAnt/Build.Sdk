@@ -80,7 +80,7 @@ public sealed class RepositoryWinsTests : IDisposable
     public void A_ban_is_skipped_by_its_code_on_the_reference_or_the_project()
     {
         var c = Copy("c");
-        const string Rules = "<NWB_RestrictPackageReference Include=\"Bad\" Type=\"Error\" Message=\"Use Good.\" /><NWB_RestrictPackageReference Include=\"Old\" Type=\"Warning\" Message=\"Use New.\" />";
+        const string Rules = "<NWB_RestrictPackageReference Include=\"Bad\" Type=\"error\" Message=\"Use Good.\" /><NWB_RestrictPackageReference Include=\"Old\" Type=\"Warning\" Message=\"Use New.\" />";
         string Of(string name, string properties, string items) => Codes(Repo(c, name, "App.csproj", Net10, "", properties, Rules + items), "App.csproj", "_NWB_CheckProject");
         const string Bad = "<PackageReference Include=\"Bad\" Version=\"1.0.0\" />", Old = "<PackageReference Include=\"Old\" Version=\"1.0.0\" />";
 

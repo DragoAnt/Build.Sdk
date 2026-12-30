@@ -90,10 +90,12 @@ public sealed class EmptyValueTests : IDisposable
             return name;
         }
         Project("Empty.csproj", string.Concat(names.Select((n, i) => i % 2 == 0 ? $"<{n} />\n    " : $"<{n}>\n    </{n}>\n    ")));
+        // MSBuild reads the name of a property in any letter case.
+        Project("Lower.csproj", string.Concat(names.Select(n => $"<{n.ToLowerInvariant()} />")));
         Project("False.csproj", string.Concat(names.Select(n => $"<{n} Condition=\"'x'=='y'\" />")));
         Project("Group.csproj", OutsideGroup("<PropertyGroup Condition=\"'x'=='y'\">" + string.Concat(names.Select(n => $"<{n} />")) + "</PropertyGroup>"));
         var rows = new List<(string, string, string)>();
-        foreach (var (project, empty) in new[] { ("Unset.csproj", false), ("Empty.csproj", true), ("False.csproj", false), ("Group.csproj", false) })
+        foreach (var (project, empty) in new[] { ("Unset.csproj", false), ("Empty.csproj", true), ("Lower.csproj", true), ("False.csproj", false), ("Group.csproj", false) })
         {
             // The switch of the test platform is of a test project, the rest of a packed one.
             var got = Properties(dir, project, ["-t:NWB_ResolvePackageUrls"], names);
@@ -115,10 +117,16 @@ public sealed class EmptyValueTests : IDisposable
             ("empty Version", Prefix, "<Version />", "False", "5.4.3-ci.0 5.4.3-ci.0 "),
             ("empty Version, two tags", Prefix, "<Version></Version>", "False", "5.4.3-ci.0 5.4.3-ci.0 "),
             ("empty Version under SemVer", SemVer, "<Version>\n</Version>", "True", "9999.0.0 9999.0.0 "),
+            ("Version in lower case", Prefix, "<version>3.2.1</version>", "False", "3.2.1 3.2.1 warning NWBVER001"),
+            ("PackageVersion in lower case", "<VersionPrefix>0.0.0</VersionPrefix>", "<VersionPrefix>2.0.0</VersionPrefix><packageversion>0.0.0-ci.0</packageversion>", "False", "2.0.0-ci.0 0.0.0-ci.0 "),
             ("Version of a target", Prefix, InTarget("<Version>3.2.1</Version>"), "False", "5.4.3-ci.0 5.4.3-ci.0 "),
             ("empty VersionPrefix", Prefix, "<VersionPrefix />", "False", "0.0.0-ci.0 0.0.0-ci.0 "),
             ("empty VersionPrefix under SemVer", SemVer + Prefix, "<VersionPrefix></VersionPrefix>", "False", "1.0.0 1.0.0 "),
             ("empty VersionPrefix on a developer machine", Prefix, "<VersionPrefix />", "True", "9999.0.0 9999.0.0 "),
+            ("both empty", Prefix, "<Version /><VersionPrefix />", "False", "0.0.0-ci.0 0.0.0-ci.0 "),
+            ("both empty, Directory.Version.props", "", "<VersionPrefix></VersionPrefix><Version></Version>", "False", "0.0.0-ci.0 0.0.0-ci.0 "),
+            ("both empty on a developer machine", Prefix, "<Version /><VersionPrefix />", "True", "9999.0.0 9999.0.0 "),
+            ("both empty, then a value", Prefix, "<Version /><VersionPrefix /><VersionPrefix>1.0.0</VersionPrefix>", "False", "1.0.0-ci.0 1.0.0-ci.0 "),
             ("empty PackageVersion", Prefix, "<PackageVersion />", "False", "5.4.3-ci.0 5.4.3-ci.0 "),
             ("line breaks around the strategy", "<NWB_VersionStrategy>\n  SemVer\n</NWB_VersionStrategy>", "", "False", "1.0.0 1.0.0 "),
         ];
@@ -126,6 +134,7 @@ public sealed class EmptyValueTests : IDisposable
         foreach (var (name, shared, set, dev, want) in cases)
         {
             var dir = RepositoryWinsTests.Repo(c, "repo" + rows.Count, "App.csproj", Net10 + shared, "", set);
+            if (name.Contains("Directory.Version.props")) File.WriteAllText(Path.Combine(dir, "Directory.Version.props"), "<Project><PropertyGroup><VersionPrefix>1.4.0</VersionPrefix></PropertyGroup></Project>");
             string[] args = [$"-p:NWB_IsDevEnv={dev}", "-p:NWB_IsStableBranch=true"];
             rows.Add((name, want, string.Join(" ", Properties(dir, "App.csproj", args, "Version", "PackageVersion")) + " " + RepositoryWinsTests.Codes(dir, "App.csproj", "_NWB_CheckProject", args)));
         }
@@ -141,6 +150,7 @@ public sealed class EmptyValueTests : IDisposable
             ("true", "<IsTestsProject>True</IsTestsProject>", "Exe|true|False|"),
             ("false", "<IsTestsProject>false</IsTestsProject>", "Library||false|"),
             ("empty", "<IsTestsProject />", "Library||false|"),
+            ("empty in lower case", "<istestsproject />", "Library||false|"),
             ("packed", "<IsPackable>$(PackIt)</IsPackable>", "Exe|true|true|warning NWBOVR002"),
             ("not packed", "<IsPackable>$(PackNot)</IsPackable>", "Exe|true|False|"),
         ];
@@ -185,6 +195,7 @@ public sealed class EmptyValueTests : IDisposable
         rows.Add(("documentation", "false||", Of("App.csproj", "", InTarget("<IsPackable>true</IsPackable>"), [], "", "GenerateDocumentationFile")));
         rows.Add(("helper library", "||", Of("App.csproj", "", InTarget("<IsTestsLibProject>True</IsTestsLibProject>"), [], "", "IsTestsLibProject")));
         rows.Add(("output of a helper library", "Library||", Of("App.Tests.csproj", "", "<IsTestsLibProject>True</IsTestsLibProject>" + InTarget("<OutputType>Exe</OutputType>"), [], "", "OutputType")));
+        rows.Add(("its own output, in lower case", "Exe||", Of("App.Tests.csproj", "", "<IsTestsLibProject>True</IsTestsLibProject><outputtype>Exe</outputtype>", [], "", "OutputType")));
         rows.Add(("> in the condition of PackageVersion", "0.0.0-ci.0||", Of("App.csproj", "<VersionPrefix>0.0.0</VersionPrefix>", "<VersionPrefix>2.0.0</VersionPrefix><PackageVersion Condition=\"2 > 1\">0.0.0-ci.0</PackageVersion>", ["-p:NWB_IsDevEnv=False"], "", "PackageVersion")));
         const string Packed = "<IsPackable>True</IsPackable><PackageIconPath>none.png</PackageIconPath><NWB_ScaffoldPackageFiles>True</NWB_ScaffoldPackageFiles>";
         rows.Add(("a missing icon", "error NWBPACK003|stub", Of("App.csproj", Packed, "", ["-p:NWB_IsDevEnv=True"], "_NWB_CheckPackage")));

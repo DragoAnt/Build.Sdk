@@ -4,7 +4,7 @@
        library is never a runnable test project. -->
   <PropertyGroup>
     <IsTestsProject Condition="'$(IsTestsLibProject)'=='True'">False</IsTestsProject>
-    <OutputType Condition="'$(IsTestsLibProject)'=='True' AND '$(OutputType)'=='Exe' AND !$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojLines), '&lt;OutputType[\s&gt;]'))">Library</OutputType>
+    <OutputType Condition="'$(IsTestsLibProject)'=='True' AND '$(OutputType)'=='Exe' AND !$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojLines), '(?i)&lt;OutputType[\s&gt;]'))">Library</OutputType>
     <___P__IsTestsOrLib Condition="'$(IsTestsProject)'=='True' Or '$(IsTestsLibProject)'=='True'">True</___P__IsTestsOrLib>
     <___P__UsesXUnitV3 Condition="'$(___P__IsTestsOrLib)'=='True' AND '$(__P__TestingFramework)'=='xunit.v3'">True</___P__UsesXUnitV3>
     <!--#if (Feature_Testing_Stack) -->
@@ -26,7 +26,7 @@
   <PropertyGroup Condition="'$(EnableMicrosoftTestingPlatform)'=='True' AND '$(IsTestsProject)'=='True'">
     <GenerateTestingPlatformEntryPoint Condition="'$(GenerateTestingPlatformEntryPoint)'==''">True</GenerateTestingPlatformEntryPoint>
     <!-- SDK 8/9 `dotnet test` reaches Microsoft.Testing.Platform only through this bridge. -->
-    <TestingPlatformDotnetTestSupport Condition="'$(TestingPlatformDotnetTestSupport)'=='' AND !$(___P__CsprojEmpties.Contains(';TestingPlatformDotnetTestSupport;')) AND ('$(IsNET8)'=='True' OR '$(IsNET9)'=='True')">True</TestingPlatformDotnetTestSupport>
+    <TestingPlatformDotnetTestSupport Condition="'$(TestingPlatformDotnetTestSupport)'=='' AND !$(___P__CsprojEmpties.Contains(';testingplatformdotnettestsupport;')) AND ('$(IsNET8)'=='True' OR '$(IsNET9)'=='True')">True</TestingPlatformDotnetTestSupport>
   </PropertyGroup>
 
   <!--#if (Feature_Testing_InternalsVisibleTo) -->

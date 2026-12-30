@@ -55,18 +55,22 @@
        One equal to the first version is $(Version) as the csproj read it, unless the csproj spells it out. -->
   <PropertyGroup>
     <___P__ExplicitPackageVersion Condition="'$(NuGetPackTaskAssemblyFile)'=='' OR '$(PackageVersion)'!='$(Version)'">$(PackageVersion)</___P__ExplicitPackageVersion>
-    <___P__ExplicitPackageVersion Condition="'$(PackageVersion)'=='$(___P__FirstVersion)' AND !$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojLines), '&lt;PackageVersion$(___P__XmlAttributes)\s*&gt;\s*$(PackageVersion.Replace('.', '[.]').Replace('+', '[+]'))\s*&lt;/PackageVersion&gt;'))"></___P__ExplicitPackageVersion>
+    <___P__ExplicitPackageVersion Condition="'$(PackageVersion)'=='$(___P__FirstVersion)' AND !$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojLines), '(?i)&lt;PackageVersion$(___P__XmlAttributes)\s*&gt;\s*$(PackageVersion.Replace('.', '[.]').Replace('+', '[+]'))\s*&lt;/PackageVersion&gt;'))"></___P__ExplicitPackageVersion>
   </PropertyGroup>
 
   <!-- The csproj sets Version, which stays; an empty one is none, and the .NET SDK has put VersionPrefix there by now. Under a Condition, its own,
        its group's or a When's, it counts when the value is that text, or neither the props phase's nor the .NET SDK's default
        from VersionPrefix. -->
   <PropertyGroup>
-    <___P__CsprojSetsVersion Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojAlways), '&lt;Version\s*&gt;\s*[^&lt;\s]'))">True</___P__CsprojSetsVersion>
-    <___P__CsprojSetsVersion Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojLines), '&lt;Version[\s&gt;]')) AND ($(___P__CsprojCode.Contains('&gt;$(Version)&lt;/Version&gt;')) OR ('$(Version)'!='$(___P__PropsVersion)' AND '$(Version)'!='$(VersionPrefix)'))">True</___P__CsprojSetsVersion>
+    <___P__CsprojSetsVersion Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojAlways), '(?i)&lt;Version\s*&gt;\s*[^&lt;\s]'))">True</___P__CsprojSetsVersion>
+    <___P__CsprojSetsVersion Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojLines), '(?i)&lt;Version[\s&gt;]')) AND ($(___P__CsprojCode.ToLowerInvariant().Contains('&gt;$(Version.ToLowerInvariant())&lt;/version&gt;')) OR ('$(Version)'!='$(___P__PropsVersion)' AND '$(Version)'!='$(VersionPrefix)'))">True</___P__CsprojSetsVersion>
   </PropertyGroup>
 
-  <!-- An empty VersionPrefix of the csproj clears the one above it: the strategy's own counts. -->
+  <!-- An empty VersionPrefix of the csproj clears the one above it: the strategy's own counts. With Version empty too the .NET SDK
+       has put its 1.0.0 there, which is nobody's unless the csproj writes it as well. -->
+  <PropertyGroup Condition="'$(VersionPrefix)'=='1.0.0' AND $(___P__CsprojEmpties.Contains(';version;')) AND $(___P__CsprojEmpties.Contains(';versionprefix;'))">
+    <VersionPrefix Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojLines), '(?i)&lt;VersionPrefix$(___P__XmlAttributes)\s*&gt;\s*[^&lt;\s]'))"></VersionPrefix>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(VersionPrefix)'=='' AND '$(___P__StrategyVersionPrefix)'!='' AND '$(__P__VersionStrategy)'!='Manual'">
     <VersionPrefix>$(___P__StrategyVersionPrefix)</VersionPrefix>
     <___P__PropsVersionPrefix>$(VersionPrefix)</___P__PropsVersionPrefix>
@@ -162,7 +166,7 @@
        what the repository sets of them itself wins. No analysis level means no rules, and only .NET has one by default. -->
   <PropertyGroup Condition="'$(__P__MicrosoftRules)'=='recommended' OR '$(__P__MicrosoftRules)'=='all'">
     <___P__MicrosoftRulesOn>true</___P__MicrosoftRulesOn>
-    <AnalysisMode Condition="'$(AnalysisMode)'=='' AND !$(___P__CsprojEmpties.Contains(';AnalysisMode;'))">$(__P__MicrosoftRules)</AnalysisMode>
+    <AnalysisMode Condition="'$(AnalysisMode)'=='' AND !$(___P__CsprojEmpties.Contains(';analysismode;'))">$(__P__MicrosoftRules)</AnalysisMode>
     <AnalysisLevel Condition="'$(AnalysisLevel)'=='' AND '$(TargetFrameworkIdentifier)'!='.NETCoreApp'">latest</AnalysisLevel>
   </PropertyGroup>
   <ItemGroup Condition="'$(___P__MicrosoftRulesOn)'=='true' AND ('$(IsTestsProject)'=='True' OR '$(IsTestsLibProject)'=='True')">
@@ -267,8 +271,8 @@
       <__P__PackageReferenceNotAllowed Include="@(PackageReference)"
                                         Condition="'@(__P__RestrictPackageReference)'!='' And '@(PackageReference)'!='' and '%(Identity)'!=''"
                                         Type="@(__P__RestrictPackageReference->'%(Type)')" Message="@(__P__RestrictPackageReference->'%(Message)')" />
-      <___P__Error Include="__C__RES001" Condition="$([System.String]::Copy(';%(__P__PackageReferenceNotAllowed.Type);').Contains(';Error;')) AND !$(___P__SkipErrorsList.Contains(';__C__RES001;')) AND !$([System.String]::Copy(';%(__P__PackageReferenceNotAllowed.__P__SkipErrors);').Replace(',', ';').Contains(';__C__RES001;'))" Text="__CHECK__" />
-      <___P__Warning Include="__C__RES002" Condition="'%(__P__PackageReferenceNotAllowed.Identity)'!='' AND !$([System.String]::Copy(';%(__P__PackageReferenceNotAllowed.Type);').Contains(';Error;')) AND !$([System.String]::Copy(';%(__P__PackageReferenceNotAllowed.NoWarn);').Replace(',', ';').Contains(';__C__RES002;'))" Text="__CHECK__" />
+      <___P__Error Include="__C__RES001" Condition="$([System.String]::Copy(';%(__P__PackageReferenceNotAllowed.Type);').ToLowerInvariant().Contains(';error;')) AND !$(___P__SkipErrorsList.Contains(';__C__RES001;')) AND !$([System.String]::Copy(';%(__P__PackageReferenceNotAllowed.__P__SkipErrors);').Replace(',', ';').Contains(';__C__RES001;'))" Text="__CHECK__" />
+      <___P__Warning Include="__C__RES002" Condition="'%(__P__PackageReferenceNotAllowed.Identity)'!='' AND !$([System.String]::Copy(';%(__P__PackageReferenceNotAllowed.Type);').ToLowerInvariant().Contains(';error;')) AND !$([System.String]::Copy(';%(__P__PackageReferenceNotAllowed.NoWarn);').Replace(',', ';').Contains(';__C__RES002;'))" Text="__CHECK__" />
     </ItemGroup>
     <ItemGroup Condition="'$(__P__RestrictProjectReferences)'=='True'">
       <__P__ProjectReferenceNotAllowed Include="@(ProjectReference)" Condition="'%(ProjectReference.Allowed)'!='True' AND '@(ProjectReference)'!='' AND '%(Identity)'!=''" />
@@ -283,7 +287,7 @@
     <!--#if (Feature_Core_TfmRoutine) -->
     <!-- The csproj's TargetFramework(s) against the shared ones, both as Core.props read them. A Roslyn kind owns its target
          framework (__C__ROSLYN002). An empty line beside the other one clears the value of a file above, so it is no second value. -->
-    <XmlPeek Condition="$(___P__CsprojCode.Contains('&lt;TargetFrameworks'))" XmlContent="$(___P__CsprojCode)" Query="Project[PropertyGroup[not(@Condition)]/TargetFramework[not(@Condition) and normalize-space()]]/PropertyGroup[not(@Condition)]/TargetFrameworks[not(@Condition) and normalize-space()]">
+    <XmlPeek Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '(?i)&lt;TargetFrameworks'))" XmlContent="$(___P__CsprojCode)" Query="Project[PropertyGroup[not(@Condition)]/TargetFramework[not(@Condition) and normalize-space()]]/PropertyGroup[not(@Condition)]/TargetFrameworks[not(@Condition) and normalize-space()]">
       <Output TaskParameter="Result" ItemName="___P__BothFrameworkLines" />
     </XmlPeek>
     <ItemGroup>
