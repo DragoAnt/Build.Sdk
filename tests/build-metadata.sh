@@ -1,5 +1,6 @@
 # Build metadata (CiMetadata.BuildMetadata): one JSON file per project and framework, the same after a build, a second build and
-# a restore alone, with every awkward character of a value escaped, and no trace of it anywhere else.
+# a restore alone, with every awkward character of a value escaped, and no trace of it anywhere else; and one with the warnings and
+# errors of NuGet and the compiler, also after a failed compile.
 # Sourced by tests/suite.sh after tests/sdk.sh: uses its pass, bad, $out, $clean_env, $sdk_major, sdk_native, sdk_consumer and zip_list.
 
 bm_out="$out/build-metadata"; bm="$bm_out/repo"; rm -rf "$bm_out"
@@ -39,7 +40,7 @@ printf 'namespace Lib;\n\n/// <summary>One.</summary>\npublic static class One;\
 printf '<Solution>\n  <Project Path="Site.csproj" />\n  <Project Path="src/Lib/Lib.csproj" />\n</Solution>\n' > "$bm/Repo.slnx"
 sdk_consumer "$bm"; cp "$bm/nuget.config" "$bm/global.json" "$bm_out/outside/"
 bm_run() { bm_log="$bm_out/$1.log"; shift; (cd "$bm" && $clean_env "$@") > "$bm_log" 2>&1; }
-bm_files() { (cd "$1" 2> /dev/null && find . -type f | LC_ALL=C sort | while IFS= read -r bm_f; do echo "$bm_f $(cksum < "$bm_f")"; done); }
+bm_files() { (cd "$1" 2> /dev/null && find . -type f -name '*.json' ! -path './messages/*' | LC_ALL=C sort | while IFS= read -r bm_f; do echo "$bm_f $(cksum < "$bm_f")"; done); }
 bm_same() { if [ -n "$3" ] && [ "$2" = "$3" ]; then pass "build metadata: $1"; else bad "build metadata: $1: expected '$3', got '$2'"; fi; }
 bm_dir="$bm/artifacts/build-metadata"
 
@@ -52,7 +53,7 @@ bm_on="DASDK_BuildMetadata=true CI_PIPELINE_ID=9 CI_PIPELINE_IID=7 CI_COMMIT_SHA
 # shellcheck disable=SC2086
 bm_run on env $bm_on dotnet build Repo.slnx -c Release -nologo --no-restore || { bad "build metadata: a build with it (see $bm_log)"; grep -m 3 error "$bm_log" || true; }
 bm_same "one file per project and framework, at the project's path" "$(bm_files "$bm_dir" | sed 's/ .*//' | tr '\n' ' ')" \
-  "$(printf '%s\n' "./Site.$bm_tfm.json" ./src/Lib/Lib.net8.0.json "./src/Lib/Lib.$bm_tfm.json" | LC_ALL=C sort | tr '\n' ' ')"
+  "$(printf '%s\n' "./projects/Site.$bm_tfm.json" ./projects/src/Lib/Lib.net8.0.json "./projects/src/Lib/Lib.$bm_tfm.json" | LC_ALL=C sort | tr '\n' ' ')"
 bm_dotnet=$(cd "$bm" && $clean_env dotnet --version | tr -d '\r')
 cat > "$bm_out/expected.json" <<EOF
 {
@@ -73,6 +74,14 @@ cat > "$bm_out/expected.json" <<EOF
   "projectReferences": [
     "Outside.csproj"
   ],
+  "noWarn": [],
+  "warningsNotAsErrors": [],
+  "implicitPackages": {
+  },
+  "versionSources": {
+    "Serilog": "project",
+    "Serilog.Sinks.Console": "project"
+  },
   "directPackages": {
     "Serilog": "4.2.0",
     "Serilog.Sinks.Console": "6.0.0"
@@ -81,15 +90,17 @@ cat > "$bm_out/expected.json" <<EOF
   }
 }
 EOF
-tr -d '\r' < "$bm_dir/src/Lib/Lib.net8.0.json" > "$bm_out/actual.json" 2> /dev/null || true
+tr -d '\r' < "$bm_dir/projects/src/Lib/Lib.net8.0.json" > "$bm_out/actual.json" 2> /dev/null || true
 cmp -s "$bm_out/expected.json" "$bm_out/actual.json" && pass "build metadata: the whole file: escapes, an own field, a replaced one, no login, no path of the machine, the packages of this framework" \
   || { bad "build metadata: the file differs"; diff "$bm_out/expected.json" "$bm_out/actual.json" || true; }
-bm_site=$(tr -d '\r\n' < "$bm_dir/Site.$bm_tfm.json" 2> /dev/null || true)
+bm_site=$(tr -d '\r\n' < "$bm_dir/projects/Site.$bm_tfm.json" 2> /dev/null || true)
 case "$bm_site" in
-  *'"kind": "web",'*'"projectReferences": [    "src/Lib/Lib.csproj"  ],  "directPackages": {  },  "transitivePackages": {    "Serilog": "4.0.0",    "Serilog.Sinks.Console": "6.0.0"  }}') pass "build metadata: a web project, and what a referenced project brings is transitive" ;;
+  *'"kind": "web",'*'"projectReferences": [    "src/Lib/Lib.csproj"  ],  "noWarn": [],  "warningsNotAsErrors": [],  "implicitPackages": {  },  "versionSources": {  },  "directPackages": {  },  "transitivePackages": {    "Serilog": "4.0.0",    "Serilog.Sinks.Console": "6.0.0"  }}') pass "build metadata: a web project, and what a referenced project brings is transitive" ;;
   *) bad "build metadata: Site.$bm_tfm.json is $bm_site" ;;
 esac
 bm_first=$(bm_files "$bm_dir")
+bm_same "git ignores the default folder" "$(tr -d '\r\n' < "$bm_dir/.gitignore" 2> /dev/null)" '*'
+bm_same "a build without a warning says so" "$(tr -d ' \r\n' < "$bm_dir/messages/src/Lib/Lib.net8.0.json" 2> /dev/null)" '{"schemaVersion":1,"messages":[]}'
 
 touch "$bm_out/mark"; sleep 1
 # shellcheck disable=SC2086
@@ -120,3 +131,103 @@ bm_run design env DASDK_BuildMetadata=true dotnet msbuild src/Lib/Lib.csproj -no
 printf 'x' > "$bm/artifacts-file"
 bm_run readonly env DASDK_BuildMetadata=true DASDK_BuildMetadataDirectory=artifacts-file dotnet build src/Lib/Lib.csproj -f net8.0 -c Release -nologo --no-restore && grep -q 'warning MSB' "$bm_log" \
   && pass "build metadata: a folder that cannot be written is a warning" || bad "build metadata: a folder that cannot be written (see $bm_log)"
+
+# Warnings and errors, and where versions come from: a repository with central versions, its own muted codes and a folder with a space.
+bn="$bm_out/warn"; mkdir -p "$bn/src/My Lib" "$bn/src/Plain"
+cat > "$bn/Directory.Build.props" <<'EOF'
+<Project>
+  <PropertyGroup>
+    <DASDK_Module_Analyzers>false</DASDK_Module_Analyzers>
+    <NoWarn>$(NoWarn);CS0169,0414</NoWarn>
+    <DASDK_MicrosoftPackagesVersion>8.0.0</DASDK_MicrosoftPackagesVersion>
+    <DASDK_MicrosoftRuntimePackagesVersion_Net8>8.0.2</DASDK_MicrosoftRuntimePackagesVersion_Net8>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="DragoAnt.Build.Sdk" />
+</Project>
+EOF
+printf '<Project>\n  <Import Project="Sdk.targets" Sdk="DragoAnt.Build.Sdk" />\n</Project>\n' > "$bn/Directory.Build.targets"
+cat > "$bn/Directory.Packages.props" <<'EOF'
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Serilog" Version="4.2.0" />
+    <PackageVersion Include="Serilog.Sinks.Console" Version="5.0.0" />
+    <PackageVersion Include="Serilog.Sinks.File" Version="5.0.1-dev-00001" />
+  </ItemGroup>
+</Project>
+EOF
+cat > "$bn/src/My Lib/Lib.csproj" <<EOF
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;$bm_tfm</TargetFrameworks>
+    <NoWarn>\$(NoWarn);CS0649</NoWarn>
+    <WarningsNotAsErrors>\$(WarningsNotAsErrors);CS0168</WarningsNotAsErrors>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="Serilog.Sinks.Console" VersionOverride="6.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Options" />
+    <PackageReference Include="Serilog.Sinks.Debug" VersionOverride="2.0.1-none" Condition="'\$(TargetFramework)'=='net8.0'" />
+  </ItemGroup>
+</Project>
+EOF
+cat > "$bn/src/My Lib/A.cs" <<'EOF'
+namespace Lib;
+
+internal static class A
+{
+    internal static int M()
+    {
+#warning "q" c:\new; 50%25 $(x) @(y) é 日本
+        int unused;
+#if BROKEN
+        return nope;
+#else
+        return 1;
+#endif
+    }
+}
+EOF
+cp -R "$bn/src/My Lib/A.cs" "$bn/src/Plain/A.cs"
+printf '<Project Sdk="Microsoft.NET.Sdk">\n  <PropertyGroup>\n    <TargetFramework>%s</TargetFramework>\n    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>\n    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>\n    <ErrorLog>obj/own.sarif,version=2.1</ErrorLog>\n  </PropertyGroup>\n  <ItemGroup>\n    <PackageReference Include="Microsoft.Extensions.Options" />\n    <PackageReference Include="Microsoft.Extensions.Primitives" Version="8.0.0" />\n  </ItemGroup>\n</Project>\n' "$bm_tfm" > "$bn/src/Plain/Plain.csproj"
+printf '<Solution>\n  <Project Path="src/My Lib/Lib.csproj" />\n  <Project Path="src/Plain/Plain.csproj" />\n</Solution>\n' > "$bn/Repo.slnx"
+sdk_consumer "$bn"
+bn_run() { bm_log="$bm_out/$1.log"; shift; (cd "$bn" && $clean_env "$@") > "$bm_log" 2>&1; }
+bn_dir="$bn/artifacts/build-metadata"
+bn_text() { sed -n "s/^ *{ \(.*\) },\{0,1\}\r\{0,1\}\$/\1/p" "$1" 2> /dev/null; }
+
+# Compiled before without the switch: with it the compiler has to run once, or there is nothing to read.
+bn_run warn-off dotnet build Repo.slnx -c Release -nologo || { bad "build metadata: the warnings' build (see $bm_log)"; grep -m 3 error "$bm_log" || true; }
+[ ! -e "$bn/artifacts" ] && [ -z "$(find "$bn" -name 'build-metadata.sarif')" ] && pass "build metadata: off, no compiler log either" || bad "build metadata: a compiler log without the switch"
+bn_run warn-on dotnet build Repo.slnx -c Release -nologo --no-restore -p:DASDK_BuildMetadata=true || { bad "build metadata: the warnings' build with it (see $bm_log)"; grep -m 3 error "$bm_log" || true; }
+bn_lib="$bn_dir/messages/src/My Lib/Lib.net8.0.json"
+bn_where='"project": "src/My Lib/Lib.csproj", "targetFramework": "net8.0"'
+bm_same "the compiler's warnings with file and line, the awkward text as it is, once each" "$(bn_text "$bn_lib" | grep '"build"' | LC_ALL=C sort)" \
+  "$(printf '%s\n' "\"phase\": \"build\", \"level\": \"warning\", \"code\": \"CS0168\", $bn_where, \"file\": \"src/My Lib/A.cs\", \"line\": 8, \"text\": \"The variable 'unused' is declared but never used\"" \
+    "\"phase\": \"build\", \"level\": \"warning\", \"code\": \"CS1030\", $bn_where, \"file\": \"src/My Lib/A.cs\", \"line\": 7, \"text\": \"#warning: '\\\"q\\\" c:\\\\new; 50%25 \$(x) @(y) é 日本'\"")"
+bm_same "NuGet's warning at the framework it is for" "$(bn_text "$bn_lib" | grep -c '"phase": "restore", "level": "warning", "code": "NU1603", .*Serilog.Sinks.Debug')$(grep -c NU1603 "$bn_dir/messages/src/My Lib/Lib.$bm_tfm.json")" 10
+grep -q '"code": "CS0168", .*"file": "src/Plain/A.cs", "line": 8' "$bn_dir/messages/src/Plain/Plain.$bm_tfm.json" 2> /dev/null && [ -f "$bn/src/Plain/obj/own.sarif" ] && [ -z "$(find "$bn/src/Plain" -name 'build-metadata.sarif')" ] \
+  && pass "build metadata: a project's own ErrorLog stays and is read" || bad "build metadata: a project's own ErrorLog"
+if command -v jq > /dev/null 2>&1; then
+  find "$bn_dir" -name '*.json' > "$bm_out/json.list"; bn_bad=0
+  while IFS= read -r bn_f; do jq -e . < "$bn_f" > /dev/null 2>&1 || { bn_bad=1; echo "      not JSON: $bn_f"; }; done < "$bm_out/json.list"
+  [ "$bn_bad" = 0 ] && [ "$(wc -l < "$bm_out/json.list")" -eq 6 ] && pass "build metadata: every file is JSON" || bad "build metadata: a file that is no JSON, or not 6 files"
+fi
+bn_facts() { sed -n '/"noWarn"/,/"directPackages"/p' "$1" 2> /dev/null | tr -d '\r\n' | sed 's/  */ /g'; }
+bm_same "the repository's muted codes, its families and where each version comes from" "$(bn_facts "$bn_dir/projects/src/My Lib/Lib.net8.0.json")" \
+  ' "noWarn": ["CS0169", "CS0414", "CS0649"], "warningsNotAsErrors": ["CS0168"], "implicitPackages": { "DASDK_MicrosoftPackagesVersion": "8.0.0", "DASDK_MicrosoftRuntimePackagesVersion": "8.0.2" }, "versionSources": { "Microsoft.Extensions.Options": "DASDK_MicrosoftRuntimePackagesVersion", "Serilog": "Directory.Packages.props", "Serilog.Sinks.Console": "project", "Serilog.Sinks.Debug": "project" }, "directPackages": {'
+case "$(bn_facts "$bn_dir/projects/src/Plain/Plain.$bm_tfm.json")" in
+  *'"versionSources": { "Microsoft.Extensions.Options": "DASDK_MicrosoftRuntimePackagesVersion", "Microsoft.Extensions.Primitives": "project" }'*) pass "build metadata: without central versions a pin beside its family is seen too" ;;
+  *) bad "build metadata: Plain: $(bn_facts "$bn_dir/projects/src/Plain/Plain.$bm_tfm.json")" ;;
+esac
+
+rm -rf "$bn_dir"
+bn_run warn-broken dotnet build Repo.slnx -c Release -nologo --no-restore -p:DASDK_BuildMetadata=true -p:DefineConstants=BROKEN && bad "build metadata: the broken build passed" || true
+bm_same "a failed compile leaves its error, the warnings and NuGet's" "$(bn_text "$bn_lib" | sed 's/.*"level": "\([a-z]*\)", "code": "\([A-Z0-9]*\)".*/\1 \2/' | LC_ALL=C sort | tr '\n' ' ')" 'error CS0103 warning CS0168 warning CS1030 warning NU1603 '
+rm -rf "$bn_dir"
+bn_run warn-false env DASDK_BuildMetadata=true dotnet build Repo.slnx -c Release -nologo --no-restore -p:DASDK_BuildMetadata=false || bad "build metadata: false on the command line (see $bm_log)"
+[ ! -e "$bn_dir" ] && pass "build metadata: false on the command line wins over the environment" || bad "build metadata: false on the command line did not win"
