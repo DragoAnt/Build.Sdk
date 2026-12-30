@@ -54,7 +54,7 @@ Example:
 
 Exit code: 0 done; 1 wrong arguments, a wrong configuration or a failed check;
 2 it cannot be done; 3 and 4 as named above.
-Docs: https://github.com/DragoAnt/Build.Sdk/blob/main/docs/how-tos/generate-sdk.md
+Docs: https://dragoant.github.io/Build.Sdk/how-tos/generate-sdk/
 """;
 
     public static int Main(string[] args) => Run(args, Console.Out, Console.Error);

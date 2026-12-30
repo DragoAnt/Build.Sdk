@@ -17,6 +17,10 @@ public sealed class DocsTests : IDisposable
     }
 
     [Fact]
+    public void The_help_fits_80_columns() =>
+        Assert.DoesNotContain(TestKit.DaSdk("--help").Output.Split('\n'), l => l.TrimEnd('\r').Length > 80);
+
+    [Fact]
     public void A_renamed_property_has_its_name_in_every_message_and_page()
     {
         var c = TestKit.Config(scratch, "c", [.. TestKit.Minimal, "rename DeferredVersion NWB_VersionLater", "rename Team NWB_Squad"]);
