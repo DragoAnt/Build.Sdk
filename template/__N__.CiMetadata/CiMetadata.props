@@ -4,6 +4,8 @@
        variables. A pack that runs without .git (a container build) still names its source, and a pack
        with .git names the same values Source Link would. Each one yields to a value you set. -->
   <PropertyGroup>
+    <!-- No login in a package or an assembly. -->
+    <__P__CIRepositoryUrl>$([System.Text.RegularExpressions.Regex]::Replace($(__P__CIRepositoryUrl), '(?i)^(https?://)[^/]*@', '$1'))</__P__CIRepositoryUrl>
     <RepositoryUrl Condition="'$(RepositoryUrl)'=='' AND '$(__P__CIRepositoryUrl)'!=''">$(__P__CIRepositoryUrl)</RepositoryUrl>
   </PropertyGroup>
 

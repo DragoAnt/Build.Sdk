@@ -281,7 +281,7 @@ What a package needs before it is published; read when a project is packed. Back
 
 **A package without an owner, an address or a team**
 
-`DASDKPACK001` (error) — a project is packed on a CI, or anywhere but on a developer machine, without an owner (`ManufacturerName`, or `Authors` other than the project's name), without a repository or project URL (after Source Link ran; a [deferred build](./versioning.md#deferred-versions) may not know it), or, where the company sets `DASDK_TeamRequired` to `true`, without a team.
+`DASDKPACK001` (error) — a project is packed on a CI, or anywhere but on a developer machine, without an owner (`ManufacturerName`, or `Authors` other than the project's name), without a repository or project URL (after Source Link ran; a [deferred build](./versioning.md#deferred-versions) may not know it, and with `PublishRepositoryUrl=false` the project does not want it), or, where the company sets `DASDK_TeamRequired` to `true`, without a team.
 
 **Message:** &lt;project&gt; is packed without &lt;id&gt;.
 

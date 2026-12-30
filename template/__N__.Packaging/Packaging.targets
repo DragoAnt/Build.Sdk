@@ -21,6 +21,11 @@
     <Description Condition="'$(Description)'==''">$(MSBuildProjectName)</Description>
     <!-- Source Link (built into the .NET 8+ SDK) records the commit and repository URL. -->
     <PublishRepositoryUrl Condition="'$(PublishRepositoryUrl)'=='' AND !$(___P__CsprojEmpties.Contains(';publishrepositoryurl;'))">true</PublishRepositoryUrl>
+    <!-- Without it the package does not name the repository, neither by the CI's address and branch nor by the git remote's, below. -->
+    <RepositoryUrl Condition="'$(PublishRepositoryUrl)'!='true' AND '$(RepositoryUrl)'=='$(__P__CIRepositoryUrl)'"></RepositoryUrl>
+    <RepositoryBranch Condition="'$(PublishRepositoryUrl)'!='true' AND '$(RepositoryBranch)'=='$(__P__Branch)'"></RepositoryBranch>
+    <!-- No login in a package. -->
+    <RepositoryUrl>$([System.Text.RegularExpressions.Regex]::Replace($(RepositoryUrl), '(?i)^(https?://)[^/]*@', '$1'))</RepositoryUrl>
     <PackageRequireLicenseAcceptance Condition="'$(PackageRequireLicenseAcceptance)'==''">false</PackageRequireLicenseAcceptance>
     <RepositoryType Condition="'$(RepositoryType)'==''">git</RepositoryType>
     <PackageProjectUrl Condition="'$(PackageProjectUrl)'=='' AND '$(RepositoryUrl)'!='' AND !$(___P__CsprojEmpties.Contains(';packageprojecturl;'))">$(RepositoryUrl)</PackageProjectUrl>
@@ -120,7 +125,7 @@
     <PropertyGroup>
       <PackageTags>@(___P__PackageTag->Distinct())</PackageTags>
       <___P__RepoUrl>$(RepositoryUrl)</___P__RepoUrl>
-      <___P__RepoUrl Condition="'$(___P__RepoUrl)'==''">$(PrivateRepositoryUrl)</___P__RepoUrl>
+      <___P__RepoUrl Condition="'$(___P__RepoUrl)'=='' AND '$(PublishRepositoryUrl)'=='true'">$(PrivateRepositoryUrl)</___P__RepoUrl>
       <___P__RepoUrl Condition="$(___P__RepoUrl.EndsWith('.git'))">$(___P__RepoUrl.Substring(0, $([MSBuild]::Subtract($(___P__RepoUrl.Length), 4))))</___P__RepoUrl>
       <PackageProjectUrl Condition="'$(PackageProjectUrl)'=='' AND !$(___P__CsprojEmpties.Contains(';packageprojecturl;'))">$(___P__RepoUrl)</PackageProjectUrl>
 
@@ -157,7 +162,7 @@
     <!-- A nuspec of the project's own can name all of it but the team. -->
     <ItemGroup Condition="'$(__P__IsDevEnv)'!='True'">
       <___P__Missing Include="an owner (ManufacturerName or Authors)" Line="%3CManufacturerName>Contoso%3C/ManufacturerName>" Condition="'$(NuspecFile)'=='' AND '$(ManufacturerName)'=='' AND ('$(Authors)'=='' OR '$(Authors)'=='$(MSBuildProjectName)' OR '$(Authors)'=='$(AssemblyName)')" />
-      <___P__Missing Include="a repository or project URL (RepositoryUrl or PackageProjectUrl)" Line="%3CRepositoryUrl>https://example.com/repo%3C/RepositoryUrl>" Condition="'$(NuspecFile)'=='' AND '$(___P__RepoUrl)$(PackageProjectUrl)'=='' AND '$(__P__DeferredVersion)'!='true'" />
+      <___P__Missing Include="a repository or project URL (RepositoryUrl or PackageProjectUrl)" Line="%3CRepositoryUrl>https://example.com/repo%3C/RepositoryUrl>" Condition="'$(NuspecFile)'=='' AND '$(___P__RepoUrl)$(PackageProjectUrl)'=='' AND '$(PublishRepositoryUrl)'=='true' AND '$(__P__DeferredVersion)'!='true'" />
       <___P__Missing Include="$(___P__MissingTeam)" Line="%3C__P__Team>name%3C/__P__Team>" />
       <!--#if (Feature_Packaging_LicenseCheck) -->
       <___P__Recommended Include="a license (PackageLicenseExpression or PackageLicenseFile)" Condition="'$(NuspecFile)'=='' AND '$(PackageLicenseExpression)$(PackageLicenseFile)'==''" />

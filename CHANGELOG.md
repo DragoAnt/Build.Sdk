@@ -25,6 +25,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - `DASDK_ReleasesUrl` in `Directory.Build.props`: write `off` to leave the link out; the reference said empty, which works only in a csproj.
 - **A changed setting compiles again.** MSBuild compared the sources and references only, so after a change of `TreatWarningsAsErrors`, `WarningsAsErrors`, `NoWarn`, `Nullable`, `AnalysisMode` or a setting like them the next build skipped the compiler and stayed green over code that a clean build refuses.
 - **A package whose `PackageProjectUrl` is a docs site has its release notes link again.** It was derived from the project URL alone; now the repository URL gives it.
+- **`PublishRepositoryUrl=false` keeps the repository out of the package.** The project URL and the release notes named the Git remote or the CI's address all the same, and on a CI the `repository` element had the address and the branch. `DASDKPACK001` no longer asks such a project for a URL.
+- **No login goes into a package**: `https://user:token@host/repo` in `RepositoryUrl` or in the CI's address becomes `https://host/repo`.
 - **A property name in another letter case counts** wherever the SDK reads a csproj: `<version>1.2.0</version>` was not seen as the project's version.
 
 ## [11.2.0] - 2026-12-29

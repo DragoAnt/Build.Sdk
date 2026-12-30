@@ -64,4 +64,4 @@ The `CiMetadata` module (on by default, `DASDK_Module_CiMetadata`) writes what a
 | `RepositoryBranch` | `DASDK_Branch` on CI, but not on a tag build (the feature `CiMetadata.Branch`) |
 | `RepositoryCommit` | `DASDK_CommitSha` on CI (the feature `CiMetadata.Commit`) |
 
-NuGet writes them into the nuspec's `repository` element when `PublishRepositoryUrl` is on ([Packaging](./packaging.md)).
+NuGet writes them into the nuspec's `repository` element; with `PublishRepositoryUrl=false` the commit alone ([Packaging](./packaging.md)).
