@@ -15,6 +15,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- **An empty `<TargetFramework />` beside `TargetFrameworks` builds.** It only clears the value of a file above, which is right in plain .NET, but `DASDKSHARED010` stopped the build. Two values still stop it.
 - **A changed setting compiles again.** MSBuild compared the sources and references only, so after a change of `TreatWarningsAsErrors`, `WarningsAsErrors`, `NoWarn`, `Nullable`, `AnalysisMode` or a setting like them the next build skipped the compiler and stayed green over code that a clean build refuses.
 - **A package whose `PackageProjectUrl` is a docs site has its release notes link again.** It was derived from the project URL alone; now the repository URL gives it.
 

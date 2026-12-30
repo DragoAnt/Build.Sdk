@@ -455,7 +455,7 @@ Background: [target frameworks declared once](./build.md#target-frameworks-decla
 
 **Both `TargetFramework` and `TargetFrameworks` are declared**
 
-`DASDKSHARED010` (error) — the csproj declares both `TargetFramework` and `TargetFrameworks` (an empty `<TargetFramework></TargetFramework>` counts), and the .NET SDK then ignores `TargetFramework`.
+`DASDKSHARED010` (error) — the csproj declares both `TargetFramework` and `TargetFrameworks` with a value, and the .NET SDK then ignores `TargetFramework`; an empty line beside the other one only clears it.
 
 **Message:** the csproj sets both TargetFramework and TargetFrameworks, and the .NET SDK then ignores TargetFramework.
 

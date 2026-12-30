@@ -276,8 +276,8 @@
 
     <!--#if (Feature_Core_TfmRoutine) -->
     <!-- The csproj's TargetFramework(s) against the shared ones, both as Core.props read them. A Roslyn kind owns its target
-         framework (__C__ROSLYN002). -->
-    <XmlPeek Condition="$(___P__CsprojCode.Contains('&lt;TargetFrameworks'))" XmlContent="$(___P__CsprojCode)" Query="Project[PropertyGroup[not(@Condition)]/TargetFramework[not(@Condition)]]/PropertyGroup[not(@Condition)]/TargetFrameworks[not(@Condition)]">
+         framework (__C__ROSLYN002). An empty line beside the other one clears the value of a file above, so it is no second value. -->
+    <XmlPeek Condition="$(___P__CsprojCode.Contains('&lt;TargetFrameworks'))" XmlContent="$(___P__CsprojCode)" Query="Project[PropertyGroup[not(@Condition)]/TargetFramework[not(@Condition) and normalize-space()]]/PropertyGroup[not(@Condition)]/TargetFrameworks[not(@Condition) and normalize-space()]">
       <Output TaskParameter="Result" ItemName="___P__BothFrameworkLines" />
     </XmlPeek>
     <ItemGroup>

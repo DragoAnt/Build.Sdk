@@ -55,7 +55,7 @@ Declare `TargetFramework` or `TargetFrameworks` once, in `Directory.Build.props`
 | --- | --- |
 | [`DASDKSHARED006`](./codes.md#dasdkshared006), [`DASDKSHARED007`](./codes.md#dasdkshared007) | warning: the csproj repeats the shared `TargetFramework` / `TargetFrameworks` value |
 | [`DASDKSHARED008`](./codes.md#dasdkshared008), [`DASDKSHARED009`](./codes.md#dasdkshared009) | warning: the csproj sets a different value of the same shape; `<NoWarn>$(NoWarn);DASDKSHARED008;DASDKSHARED009</NoWarn>` accepts it |
-| [`DASDKSHARED010`](./codes.md#dasdkshared010) | error: the csproj declares both shapes |
+| [`DASDKSHARED010`](./codes.md#dasdkshared010) | error: the csproj gives both shapes a value; an empty line of one only clears it |
 
 ## Target framework constants
 
