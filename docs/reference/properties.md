@@ -107,13 +107,13 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | `DASDK_PackageReadmeSourcePath` | set | `package.readme.md`, else `README.md` next to the csproj | The README packed as `readme.md` |
 | `DASDK_PackageValidationBaselineVersion` | set | empty | The release package validation compares against |
 | `DASDK_DefaultReleaseNotes` | set | empty (on) | `False` turns the `PackageReleaseNotes` default off |
-| `DASDK_ReleasesUrl` | set | `auto` | The releases page the release notes link to: `auto` takes it from the repository host, a URL is used as written, empty leaves the link out |
+| `DASDK_ReleasesUrl` | set | `auto` | The releases page the release notes link to: `auto` takes it from the repository host, a URL is used as written, `off` leaves the link out |
 
 ## Testing
 
 | Name | Kind | Default | Meaning |
 | --- | --- | --- | --- |
-| `IsTestsProject`, `IsTestsLibProject` | set | from the name | A test project, a test helper library ([Testing](./testing.md#which-projects-are-test-projects)); declare either as `True` in a csproj `PropertyGroup`, without a condition |
+| `IsTestsProject`, `IsTestsLibProject` | set | from the name | A test project, a test helper library ([Testing](./testing.md#which-projects-are-test-projects)); declare either as `True` in a csproj `PropertyGroup`, without a condition; `False` for `IsTestsProject` takes a project out that the name takes in |
 | `DASDK_TestsProjectNameRegex` | set | `\.(Tests(\.Integration\|\.Unit)?\|IntegrationTests\|UnitTests)$` | Test-project names |
 | `DASDK_TestsLibProjectNameRegex` | set | `\.(TestsSuite\|TestsFixtures\|Fixtures)$` | Helper-library names |
 | `DASDK_DisableTestsProjectAutoDetect`, `DASDK_DisableTestsLibProjectAutoDetect` | set | empty | `true` turns detection off |

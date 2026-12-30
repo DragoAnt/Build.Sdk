@@ -49,7 +49,7 @@ The kit imports these files from `DASDK_SlnFileDirectory` when they exist: `Dire
 
 ## Target frameworks declared once
 
-Declare `TargetFramework` or `TargetFrameworks` once, in `Directory.Build.props` above the kit import, and leave it out of the projects. A project that needs the other shape declares only that one; the kit clears the shared value of the shape the project does not use, so a library can multi-target while one tool project targets a single framework (the feature `Core.TfmRoutine`, with the checks below). The props phase reads the two files as text for this, because the SDK fixes cross-targeting before the targets phase.
+Declare `TargetFramework` or `TargetFrameworks` once, in `Directory.Build.props` above the kit import, and leave it out of the projects. A project that needs the other shape declares only that one; the kit clears the shared value of the shape the project does not use, so a library can multi-target while one tool project targets a single framework (the feature `Core.TfmRoutine`, with the checks below). The props phase reads the two files as text for this, because the SDK fixes cross-targeting before the targets phase. A line of `Directory.Build.props` under a condition counts for the projects it applies to; a line of the csproj counts whatever its condition says, so there give both shapes one.
 
 | Code | When |
 | --- | --- |

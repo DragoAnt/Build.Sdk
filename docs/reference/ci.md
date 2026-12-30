@@ -34,7 +34,7 @@ The `GitLab` module (on by default) maps the [GitLab CI predefined variables](ht
 | `DASDK_CIRepositoryUrl` | `CI_PROJECT_URL` |
 | `DASDK_GitLabHost` | `CI_SERVER_HOST`, else the host of `CI_PROJECT_URL`. A host other than `gitlab.com` is registered for Source Link as a `SourceLinkGitLabHost` item (with `ContentUrl` = `CI_SERVER_URL`; the feature `GitLab.SourceLinkHost`); off CI, set `DASDK_GitLabHost` yourself for a self-hosted instance |
 
-A tag build on a GitLab host gets `PackageReleaseNotes` = `<project URL>/-/releases/<tag>`, other builds `<project URL>/-/releases`, unless `DASDK_ReleasesUrl` is set (empty leaves the link out). A minimal `.gitlab-ci.yml` for a repository that installs the kit as an SDK:
+A tag build on a GitLab host gets `PackageReleaseNotes` = `<project URL>/-/releases/<tag>`, other builds `<project URL>/-/releases`, unless `DASDK_ReleasesUrl` is set (`off` leaves the link out). A minimal `.gitlab-ci.yml` for a repository that installs the kit as an SDK:
 
 ```yaml
 build:
