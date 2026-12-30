@@ -47,10 +47,11 @@
     <PropertyGroup>
       <___P__MetadataProject>$([MSBuild]::MakeRelative($(__P__SlnFileDirectory), $(MSBuildProjectFullPath)).Replace('\', '/'))</___P__MetadataProject>
       <___P__MetadataProject Condition="$(___P__MetadataProject.StartsWith('..')) OR $([System.IO.Path]::IsPathRooted($(___P__MetadataProject)))">$(MSBuildProjectFile)</___P__MetadataProject>
-      <___P__MetadataRoot>(?i)(?&lt;=^|;)$([System.Text.RegularExpressions.Regex]::Escape($([MSBuild]::NormalizeDirectory($(__P__SlnFileDirectory)))))</___P__MetadataRoot>
-      <___P__MetadataReferences>@(___P__MetadataReference->'%(FullPath)')</___P__MetadataReferences>
-      <___P__MetadataReferences>$([System.Text.RegularExpressions.Regex]::Replace($(___P__MetadataReferences), $(___P__MetadataRoot), '').Replace('\', '/'))</___P__MetadataReferences>
-      <___P__MetadataReferences>$([System.Text.RegularExpressions.Regex]::Replace($(___P__MetadataReferences), '(?&lt;=^|;)([A-Za-z]:)?/[^;]*/', ''))</___P__MetadataReferences>
+      <!-- Texts, not a pattern: MSBuild on Linux and macOS makes slashes of the backslashes a property with a path holds. -->
+      <___P__MetadataRoot>;$([MSBuild]::NormalizeDirectory($(__P__SlnFileDirectory)))</___P__MetadataRoot>
+      <___P__MetadataReferences>;@(___P__MetadataReference->'%(FullPath)')</___P__MetadataReferences>
+      <___P__MetadataReferences>$(___P__MetadataReferences.Replace($(___P__MetadataRoot), ';', StringComparison.OrdinalIgnoreCase).Replace('\', '/'))</___P__MetadataReferences>
+      <___P__MetadataReferences>$([System.Text.RegularExpressions.Regex]::Replace($(___P__MetadataReferences), '(?&lt;=;)([A-Za-z]:)?/[^;]*/', '').Trim(';'))</___P__MetadataReferences>
       <___P__MetadataReferences Condition="'$(___P__MetadataReferences)'!=''">&#xE001;    &#xE000;$(___P__MetadataReferences.Replace(';', '&#xE000;,&#xE001;    &#xE000;'))&#xE000;</___P__MetadataReferences>
 
       <___P__MetadataKind>library</___P__MetadataKind>
