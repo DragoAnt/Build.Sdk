@@ -61,16 +61,16 @@
     <___P__DbpAlways>$([System.Text.RegularExpressions.Regex]::Replace($(___P__DbpText), '$(___P__NotAlways)', ''))</___P__DbpAlways>
 
     <!-- The first line with a value and no condition; one under a condition is this project's when the property has its value. -->
-    <__P__TargetFramework_Shared>$([System.Text.RegularExpressions.Regex]::Match($(___P__DbpAlways), '(?i)&lt;TargetFramework\s*&gt;\s*([^&lt;]*[^&lt;\s])\s*&lt;/TargetFramework\s*&gt;').Groups[1].Value)</__P__TargetFramework_Shared>
+    <__P__TargetFramework_Shared Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__DbpText), '(?i)&lt;TargetFramework[\s&gt;]'))">$([System.Text.RegularExpressions.Regex]::Match($(___P__DbpAlways), '(?i)&lt;TargetFramework\s*&gt;\s*([^&lt;]*[^&lt;\s])\s*&lt;/TargetFramework\s*&gt;').Groups[1].Value)</__P__TargetFramework_Shared>
     <__P__TargetFramework_Shared Condition="'$(TargetFramework)'!='' AND $(___P__DbpText.Contains('&gt;$(TargetFramework)&lt;/TargetFramework&gt;'))">$(TargetFramework.Trim())</__P__TargetFramework_Shared>
-    <__P__TargetFrameworks_Shared>$([System.Text.RegularExpressions.Regex]::Match($(___P__DbpAlways), '(?i)&lt;TargetFrameworks\s*&gt;\s*([^&lt;]*[^&lt;\s])\s*&lt;/TargetFrameworks\s*&gt;').Groups[1].Value)</__P__TargetFrameworks_Shared>
+    <__P__TargetFrameworks_Shared Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__DbpText), '(?i)&lt;TargetFrameworks[\s&gt;]'))">$([System.Text.RegularExpressions.Regex]::Match($(___P__DbpAlways), '(?i)&lt;TargetFrameworks\s*&gt;\s*([^&lt;]*[^&lt;\s])\s*&lt;/TargetFrameworks\s*&gt;').Groups[1].Value)</__P__TargetFrameworks_Shared>
     <__P__TargetFrameworks_Shared Condition="'$(TargetFrameworks)'!='' AND $(___P__DbpText.Contains('&gt;$(TargetFrameworks)&lt;/TargetFrameworks&gt;'))">$(TargetFrameworks.Trim())</__P__TargetFrameworks_Shared>
   </PropertyGroup>
 
   <!-- The first line with a value: whether a condition of the csproj holds is not known yet. -->
   <PropertyGroup>
-    <__P__TargetFramework_Proj>$([System.Text.RegularExpressions.Regex]::Match($(___P__CsprojLines), '(?i)&lt;TargetFramework$(___P__XmlAttributes)\s*&gt;\s*([^&lt;]*[^&lt;\s])\s*&lt;/TargetFramework\s*&gt;').Groups[1].Value)</__P__TargetFramework_Proj>
-    <__P__TargetFrameworks_Proj>$([System.Text.RegularExpressions.Regex]::Match($(___P__CsprojLines), '(?i)&lt;TargetFrameworks$(___P__XmlAttributes)\s*&gt;\s*([^&lt;]*[^&lt;\s])\s*&lt;/TargetFrameworks\s*&gt;').Groups[1].Value)</__P__TargetFrameworks_Proj>
+    <__P__TargetFramework_Proj Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojLines), '(?i)&lt;TargetFramework[\s&gt;]'))">$([System.Text.RegularExpressions.Regex]::Match($(___P__CsprojLines), '(?i)&lt;TargetFramework$(___P__XmlAttributes)\s*&gt;\s*([^&lt;]*[^&lt;\s])\s*&lt;/TargetFramework\s*&gt;').Groups[1].Value)</__P__TargetFramework_Proj>
+    <__P__TargetFrameworks_Proj Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojLines), '(?i)&lt;TargetFrameworks[\s&gt;]'))">$([System.Text.RegularExpressions.Regex]::Match($(___P__CsprojLines), '(?i)&lt;TargetFrameworks$(___P__XmlAttributes)\s*&gt;\s*([^&lt;]*[^&lt;\s])\s*&lt;/TargetFrameworks\s*&gt;').Groups[1].Value)</__P__TargetFrameworks_Proj>
   </PropertyGroup>
 
   <!-- The csproj declares only one shape: clear the shared value of the other shape. -->
