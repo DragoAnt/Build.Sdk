@@ -100,6 +100,16 @@
     <EditorConfigFiles Remove="$(MSBuildThisFileDirectory)../../company/**/*.tests.globalconfig" />
   </ItemGroup>
 
+  <!-- MSBuild compiles again when a source, a reference, DefineConstants or LangVersion changed, and not when one of these did: with
+       TreatWarningsAsErrors switched on, an incremental build stays green over code that a clean build refuses. -->
+  <Target Name="___P__CompileAgain" BeforeTargets="_GenerateCompileDependencyCache">
+    <ItemGroup>
+      <CoreCompileCache Include="TreatWarningsAsErrors=$(TreatWarningsAsErrors);WarningsAsErrors=$(WarningsAsErrors);WarningsNotAsErrors=$(WarningsNotAsErrors);NoWarn=$(NoWarn);WarningLevel=$(WarningLevel)" />
+      <CoreCompileCache Include="Nullable=$(Nullable);Features=$(Features);CodeAnalysisTreatWarningsAsErrors=$(CodeAnalysisTreatWarningsAsErrors)" />
+      <CoreCompileCache Include="AnalysisMode=$(AnalysisMode);AnalysisLevel=$(AnalysisLevel);EnforceCodeStyleInBuild=$(EnforceCodeStyleInBuild);RunAnalyzers=$(RunAnalyzers);RunAnalyzersDuringBuild=$(RunAnalyzersDuringBuild)" />
+    </ItemGroup>
+  </Target>
+
   <!-- What the rule files the compiler gets say of a rule, |<id>=<severity>:<level in strokes>| each, for the files that count above
        an analyzer's own, and what is an error on purpose: the rules WarningsAsErrors names, and those whose highest file has
        error. A list for WarningsNotAsErrors leaves them out: for a rule that is a warning by default the compiler takes that
