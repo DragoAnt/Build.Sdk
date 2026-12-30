@@ -150,7 +150,9 @@ A file changes only when a fact does, so the same commit gives the same files, u
 }
 ```
 
-The messages come from the compiler's own log (`ErrorLog`), which the SDK asks for in `obj/`; a project's own `ErrorLog` stays and is read when it has the format `version=2.1`. MSBuild lets no build read what its targets report, so `MSB...`, `NETSDK...` and the checks of this SDK are missing here, and a restore that fails reaches no project and writes nothing. A CI that wants these too adds a log to its two commands and keeps it: `dotnet build "-flp:LogFile=artifacts/build-metadata/build.log;Verbosity=quiet"`. That log has every message of the build.
+The messages come from the compiler's own log (`ErrorLog`), which the SDK asks for in `obj/`; a project's own `ErrorLog` stays and is read when it has the format `version=2.1`. MSBuild lets no build read what its targets report, so `MSB...`, `NETSDK...` and the checks of this SDK are missing here, and a restore that fails reaches no project and writes nothing. A CI that wants these too adds a log to its two commands and keeps it: `dotnet build "-flp:LogFile=artifacts/build-metadata/build.log;Verbosity=quiet"`. That log has every message of the build and costs nothing.
+
+**The compiler's log costs time**: with it the compiler also runs the analyzer rules that are switched off. Measured on a project with nine analyzer files the compile took 55 % more processor time. `DASDK_BuildMetadataMessages=false` leaves the messages out, for a CI that keeps the build's log as above.
 
 ### After a restore alone
 

@@ -228,6 +228,10 @@ esac
 rm -rf "$bn_dir"
 bn_run warn-broken dotnet build Repo.slnx -c Release -nologo --no-restore -p:DASDK_BuildMetadata=true -p:DefineConstants=BROKEN && bad "build metadata: the broken build passed" || true
 bm_same "a failed compile leaves its error, the warnings and NuGet's" "$(bn_text "$bn_lib" | sed 's/.*"level": "\([a-z]*\)", "code": "\([A-Z0-9]*\)".*/\1 \2/' | LC_ALL=C sort | tr '\n' ' ')" 'error CS0103 warning CS0168 warning CS1030 warning NU1603 '
+rm -rf "$bn_dir"; find "$bn" -name '*.sarif' -exec rm {} +
+bn_run warn-facts dotnet build Repo.slnx -c Release -nologo --no-restore -p:DASDK_BuildMetadata=true -p:DASDK_BuildMetadataMessages=false || bad "build metadata: without messages (see $bm_log)"
+[ -f "$bn_dir/projects/src/My Lib/Lib.net8.0.json" ] && [ ! -e "$bn_dir/messages" ] && [ -z "$(find "$bn" -name 'build-metadata.sarif')" ] \
+  && pass "build metadata: without messages no compiler log, the project files stay" || bad "build metadata: without messages: a log, a message file or no project file"
 rm -rf "$bn_dir"
 bn_run warn-false env DASDK_BuildMetadata=true dotnet build Repo.slnx -c Release -nologo --no-restore -p:DASDK_BuildMetadata=false || bad "build metadata: false on the command line (see $bm_log)"
 [ ! -e "$bn_dir" ] && pass "build metadata: false on the command line wins over the environment" || bad "build metadata: false on the command line did not win"

@@ -26,9 +26,10 @@
           Condition="'$(__P__BuildMetadata)'=='true' AND '$(TargetFramework)'!='' AND '$(DesignTimeBuild)'!='true'" />
 
   <!-- The compiler writes its messages, the analyzers' among them, into its own log, also when it fails. A log somebody else asked
-       for stays and is read. A compile that is up to date writes none, so one that is missing makes the project compile. -->
+       for stays and is read. A compile that is up to date writes none, so one that is missing makes the project compile. With a log the
+       compiler also runs the rules that are switched off, which takes about half as long again: __P__BuildMetadataMessages=false. -->
   <Target Name="___P__CompilerLog" BeforeTargets="CoreCompile"
-          Condition="'$(__P__BuildMetadata)'=='true' AND '$(DesignTimeBuild)'!='true' AND ('$(MSBuildProjectExtension)'=='.csproj' OR '$(MSBuildProjectExtension)'=='.vbproj')">
+          Condition="'$(__P__BuildMetadata)'=='true' AND '$(__P__BuildMetadataMessages)'!='false' AND '$(DesignTimeBuild)'!='true' AND ('$(MSBuildProjectExtension)'=='.csproj' OR '$(MSBuildProjectExtension)'=='.vbproj')">
     <PropertyGroup>
       <___P__MetadataOwnLog Condition="'$(ErrorLog)'==''">$(IntermediateOutputPath)build-metadata.sarif</___P__MetadataOwnLog>
       <ErrorLog Condition="'$(ErrorLog)'==''">$(___P__MetadataOwnLog),version=2.1</ErrorLog>
@@ -43,7 +44,7 @@
   <!-- Warnings and errors of the compiler and of NuGet; what a target reports is in no file a build can read. After an error MSBuild
        runs _CleanRecordFileWrites (OnError of CoreBuild) and no target behind Build. -->
   <Target Name="___P__WriteBuildMessages" AfterTargets="Build" BeforeTargets="_CleanRecordFileWrites" DependsOnTargets="___P__IgnoreMetadata"
-          Condition="'$(__P__BuildMetadata)'=='true' AND '$(TargetFramework)'!='' AND '$(DesignTimeBuild)'!='true'">
+          Condition="'$(__P__BuildMetadata)'=='true' AND '$(__P__BuildMetadataMessages)'!='false' AND '$(TargetFramework)'!='' AND '$(DesignTimeBuild)'!='true'">
     <PropertyGroup>
       <___P__MessagesProject>$([MSBuild]::MakeRelative($(__P__SlnFileDirectory), $(MSBuildProjectFullPath)).Replace('\', '/'))</___P__MessagesProject>
       <___P__MessagesProject Condition="$(___P__MessagesProject.StartsWith('..')) OR $([System.IO.Path]::IsPathRooted($(___P__MessagesProject)))">$(MSBuildProjectFile)</___P__MessagesProject>
