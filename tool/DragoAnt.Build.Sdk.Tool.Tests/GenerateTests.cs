@@ -156,6 +156,7 @@ public sealed class GenerateTests : IDisposable
     [InlineData("Core.InitHooks")]
     [InlineData("GitLab.DeferredBuild")]
     [InlineData("CiMetadata.Branch")]
+    [InlineData("CiMetadata.BuildMetadata")]
     [InlineData("Packaging.Readme")]
     [InlineData("Testing.Assertions")]
     [InlineData("Roslyn.GeneratedFiles")]
