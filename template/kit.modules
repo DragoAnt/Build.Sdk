@@ -8,7 +8,7 @@
 GitHub default docs/reference/ci.md props
 GitLab default docs/reference/ci.md props
 Core required docs/reference/build.md props+targets
-CiMetadata default docs/reference/ci.md props
+CiMetadata default docs/reference/ci.md props+targets
 Locals default docs/reference/local-files.md props+targets
 Roslyn optional docs/how-tos/roslyn.md targets
 Packaging default docs/reference/packaging.md props+targets
@@ -35,6 +35,7 @@ feature GitLab.SourceLinkHost docs/reference/ci.md
 feature GitLab.DeferredBuild docs/reference/ci.md
 feature CiMetadata.Branch docs/reference/ci.md
 feature CiMetadata.Commit docs/reference/ci.md
+feature CiMetadata.BuildMetadata docs/reference/ci.md
 feature Locals.Secrets docs/reference/local-files.md
 feature Locals.Compile docs/reference/local-files.md
 feature Packaging.Readme docs/reference/packaging.md

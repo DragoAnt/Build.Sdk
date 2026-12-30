@@ -1,0 +1,111 @@
+<Project>
+
+  <!--#if (Feature_CiMetadata_BuildMetadata) -->
+  <!-- Build metadata: what the build knows of a project, one JSON file per project and target framework, for a CI to keep as an
+       artifact. __P__BuildMetadata=true writes it after a build; the target WriteBuildMetadata writes it after a restore alone. -->
+  <PropertyGroup>
+    <__P__BuildMetadataDirectory Condition="'$(__P__BuildMetadataDirectory)'==''">artifacts/build-metadata</__P__BuildMetadataDirectory>
+    <___P__MetadataDirectory>$([MSBuild]::NormalizeDirectory($(__P__SlnFileDirectory), $(__P__BuildMetadataDirectory)))</___P__MetadataDirectory>
+  </PropertyGroup>
+  <!-- A project at the repository root would take the files for its own content and publish them. -->
+  <PropertyGroup Condition="'$(__P__BuildMetadata)'=='true'">
+    <DefaultItemExcludes>$(DefaultItemExcludes);$(___P__MetadataDirectory)**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <Target Name="WriteBuildMetadata">
+    <ItemGroup Condition="'$(IsCrossTargetingBuild)'=='true'">
+      <___P__MetadataFramework Include="$(TargetFrameworks)" />
+    </ItemGroup>
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="___P__WriteBuildMetadata" Properties="TargetFramework=%(___P__MetadataFramework.Identity)" Condition="'@(___P__MetadataFramework)'!=''" />
+    <CallTarget Targets="___P__WriteBuildMetadata" Condition="'$(IsCrossTargetingBuild)'!='true'" />
+  </Target>
+
+  <Target Name="___P__BuildMetadataAfterBuild" AfterTargets="Build" DependsOnTargets="___P__WriteBuildMetadata"
+          Condition="'$(__P__BuildMetadata)'=='true' AND '$(TargetFramework)'!='' AND '$(DesignTimeBuild)'!='true'" />
+
+  <Target Name="___P__WriteBuildMetadata">
+    <!-- The packages the restore resolved, from the .NET SDK's own reader of the assets file, sorted by it. A definition is
+         there once for all frameworks, a dependency names the framework it is for. -->
+    <ResolvePackageDependencies ProjectPath="$(MSBuildProjectFullPath)" ProjectAssetsFile="$(ProjectAssetsFile)" ProjectLanguage="$(Language)" TargetFramework="$(TargetFramework)"
+                                ContinueOnError="true" Condition="Exists('$(ProjectAssetsFile)')">
+      <Output TaskParameter="PackageDefinitions" ItemName="___P__MetadataPackage" />
+      <Output TaskParameter="PackageDependencies" ItemName="___P__MetadataDependency" />
+    </ResolvePackageDependencies>
+    <ItemGroup>
+      <___P__MetadataHere Include="@(___P__MetadataDependency->WithMetadataValue('ParentTarget', '$(TargetFramework)'))" />
+      <___P__MetadataHere Include="@(___P__MetadataDependency->WithMetadataValue('ParentTarget', '$(TargetFramework)/$(RuntimeIdentifier)'))" />
+      <___P__MetadataNotDirect Include="@(___P__MetadataPackage)" Exclude="@(___P__MetadataHere->WithMetadataValue('ParentPackage', ''))" />
+      <___P__MetadataElsewhere Include="@(___P__MetadataPackage)" Exclude="@(___P__MetadataHere)" />
+      <___P__MetadataPackage Remove="@(___P__MetadataPackage->WithMetadataValue('Type', 'project'));@(___P__MetadataElsewhere)" />
+      <___P__MetadataDirect Include="@(___P__MetadataPackage)" Exclude="@(___P__MetadataNotDirect)" />
+      <___P__MetadataPackage Remove="@(___P__MetadataDirect)" />
+      <!-- The .NET SDK adds what a referenced project references. -->
+      <___P__MetadataReference Include="@(ProjectReference)" Exclude="@(_TransitiveProjectReferences)" />
+    </ItemGroup>
+
+    <!-- No path of the machine: a project outside the repository is its file name alone. -->
+    <PropertyGroup>
+      <___P__MetadataProject>$([MSBuild]::MakeRelative($(__P__SlnFileDirectory), $(MSBuildProjectFullPath)).Replace('\', '/'))</___P__MetadataProject>
+      <___P__MetadataProject Condition="$(___P__MetadataProject.StartsWith('..')) OR $([System.IO.Path]::IsPathRooted($(___P__MetadataProject)))">$(MSBuildProjectFile)</___P__MetadataProject>
+      <___P__MetadataRoot>(?i)(?&lt;=^|;)$([System.Text.RegularExpressions.Regex]::Escape($([MSBuild]::NormalizeDirectory($(__P__SlnFileDirectory)))))</___P__MetadataRoot>
+      <___P__MetadataReferences>@(___P__MetadataReference->'%(FullPath)')</___P__MetadataReferences>
+      <___P__MetadataReferences>$([System.Text.RegularExpressions.Regex]::Replace($(___P__MetadataReferences), $(___P__MetadataRoot), '').Replace('\', '/'))</___P__MetadataReferences>
+      <___P__MetadataReferences>$([System.Text.RegularExpressions.Regex]::Replace($(___P__MetadataReferences), '(?&lt;=^|;)([A-Za-z]:)?/[^;]*/', ''))</___P__MetadataReferences>
+      <___P__MetadataReferences Condition="'$(___P__MetadataReferences)'!=''">&#xE001;    &#xE000;$(___P__MetadataReferences.Replace(';', '&#xE000;,&#xE001;    &#xE000;'))&#xE000;</___P__MetadataReferences>
+
+      <___P__MetadataKind>library</___P__MetadataKind>
+      <___P__MetadataKind Condition="'$(OutputType)'=='Exe' OR '$(OutputType)'=='WinExe'">program</___P__MetadataKind>
+      <___P__MetadataKind Condition="'$(UsingMicrosoftNETSdkWeb)'=='true'">web</___P__MetadataKind>
+      <___P__MetadataKind Condition="'$(PackAsTool)'=='true'">tool</___P__MetadataKind>
+      <___P__MetadataKind Condition="'$(IsRoslynComponent)'=='true'">analyzer</___P__MetadataKind>
+      <___P__MetadataKind Condition="'$(IsTestsProject)'=='true' OR '$(IsTestProject)'=='true'">tests</___P__MetadataKind>
+      <___P__MetadataKind Condition="'$(IsTestsLibProject)'=='true'">tests-library</___P__MetadataKind>
+      <!-- The folder of the package names its version. -->
+      <___P__MetadataSdkVersion>$([System.Text.RegularExpressions.Regex]::Match($(MSBuildThisFileDirectory), '[/\\](\d+\.\d+[^/\\]*)[/\\]Sdk[/\\][^/\\]+[/\\]$').Groups[1].Value)</___P__MetadataSdkVersion>
+      <___P__MetadataCommit>$(__P__CommitSha)</___P__MetadataCommit>
+      <___P__MetadataCommit Condition="'$(___P__MetadataCommit)'==''">$(SourceRevisionId)</___P__MetadataCommit>
+      <___P__MetadataBranch Condition="'$(__P__Branch)'!='unknown-branch' AND !$([System.Text.RegularExpressions.Regex]::IsMatch($(__P__Branch), '^[0-9a-f]{40,}$'))">$(__P__Branch)</___P__MetadataBranch>
+    </PropertyGroup>
+
+    <!-- A field of the same name in __P__BuildMetadataField wins; one without a value is left out. -->
+    <ItemGroup>
+      <___P__MetadataOwnField Include="project" Value="$(___P__MetadataProject)" />
+      <___P__MetadataOwnField Include="kind" Value="$(___P__MetadataKind)" />
+      <___P__MetadataOwnField Include="targetFramework" Value="$(TargetFramework)" />
+      <___P__MetadataOwnField Include="team" Value="$(__P__Team)" />
+      <___P__MetadataOwnField Include="packageId" Value="$(PackageId)" Condition="'$(IsPackable)'=='true'" />
+      <___P__MetadataOwnField Include="packageTags" Value="$(PackageTags)" Condition="'$(IsPackable)'=='true'" />
+      <___P__MetadataOwnField Include="version" Value="$(Version)" />
+      <___P__MetadataOwnField Include="versionStrategy" Value="$(__P__VersionStrategy)" />
+      <___P__MetadataOwnField Include="dotnetSdk" Value="$(NETCoreSdkVersion)" />
+      <___P__MetadataOwnField Include="buildSdk" Value="__N__.Sdk/$(___P__MetadataSdkVersion)" Condition="'$(___P__MetadataSdkVersion)'!=''" />
+      <___P__MetadataOwnField Include="repository" Value="$([System.Text.RegularExpressions.Regex]::Replace($(RepositoryUrl), '//[^/@]*@', '//'))" />
+      <___P__MetadataOwnField Include="branch" Value="$(___P__MetadataBranch)" />
+      <___P__MetadataOwnField Include="commit" Value="$(___P__MetadataCommit)" />
+      <___P__MetadataField Include="@(___P__MetadataOwnField)" Exclude="@(__P__BuildMetadataField)" />
+      <___P__MetadataField Include="@(__P__BuildMetadataField)" />
+      <___P__MetadataField Remove="@(___P__MetadataField->WithMetadataValue('Value', ''))" />
+    </ItemGroup>
+
+    <!-- U+E000 and U+E001 stand for the quotes and line ends of the document until the values in it are escaped. -->
+    <PropertyGroup>
+      <___P__Metadata>{&#xE001;  &#xE000;schemaVersion&#xE000;: 1,&#xE001;  @(___P__MetadataField->'&#xE000;%(Identity)&#xE000;: &#xE000;%(Value)&#xE000;', ',&#xE001;  ')</___P__Metadata>
+      <___P__Metadata>$(___P__Metadata),&#xE001;  &#xE000;projectReferences&#xE000;: [$(___P__MetadataReferences)&#xE001;  ]</___P__Metadata>
+      <___P__Metadata>$(___P__Metadata),&#xE001;  &#xE000;directPackages&#xE000;: {@(___P__MetadataDirect->'&#xE001;    &#xE000;%(Name)&#xE000;: &#xE000;%(Version)&#xE000;', ',')&#xE001;  }</___P__Metadata>
+      <___P__Metadata>$(___P__Metadata),&#xE001;  &#xE000;transitivePackages&#xE000;: {@(___P__MetadataPackage->'&#xE001;    &#xE000;%(Name)&#xE000;: &#xE000;%(Version)&#xE000;', ',')&#xE001;  }&#xE001;}</___P__Metadata>
+      <___P__Metadata>$(___P__Metadata.Replace('\', '\\').Replace('"', '\"'))</___P__Metadata>
+      <___P__Metadata>$([System.Text.RegularExpressions.Regex]::Replace($(___P__Metadata), '\r?\n|\r', '\n'))</___P__Metadata>
+      <___P__Metadata>$([System.Text.RegularExpressions.Regex]::Replace($(___P__Metadata), '\t', '\t'))</___P__Metadata>
+      <___P__Metadata>$([System.Text.RegularExpressions.Regex]::Replace($(___P__Metadata), '[\x00-\x1F]', '\ufffd'))</___P__Metadata>
+      <___P__Metadata>$(___P__Metadata.Replace('&#xE000;', '"').Replace('&#xE001;', '&#10;'))</___P__Metadata>
+      <!-- The task reads a list: a percent sign, a semicolon, an at sign and, on Linux and macOS, a backslash of the text would
+           not reach the file as they are. MSBuild escapes what a function returns, but not what Unescape does. -->
+      <___P__Metadata>$(___P__Metadata.Replace('%25', '%252525').Replace('%3B', '%25253B').Replace('@', '%252540').Replace('\', '%25255C'))</___P__Metadata>
+      <___P__Metadata>$([MSBuild]::Unescape($(___P__Metadata)))</___P__Metadata>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(___P__MetadataDirectory)$([System.IO.Path]::ChangeExtension($(___P__MetadataProject), $(TargetFramework))).json" Lines="$(___P__Metadata)"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" ContinueOnError="true" />
+  </Target>
+  <!--#endif -->
+
+</Project>

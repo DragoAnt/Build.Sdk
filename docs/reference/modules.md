@@ -7,7 +7,7 @@ The kit is a handful of modules, one folder each under the SDK package's `Sdk/` 
 | `Core` | required | Developer machine or CI, solution and git roots, branch, `TargetFramework` / `TargetFrameworks` switching, target framework constants, language and product defaults, the version engine, global usings, reference and consistency checks | [Build](./build.md), [Versioning](./versioning.md) |
 | `GitHub` | default | Reads the GitHub Actions variables: CI detection, run number, branch, tag, pull request, repository URL | [CI](./ci.md) |
 | `GitLab` | default | Reads the GitLab CI variables: CI detection, pipeline number, branch, tag, merge request, repository URL, a self-hosted Source Link host | [CI](./ci.md) |
-| `CiMetadata` | default | The package's repository URL, branch and commit from the CI's variables | [CI](./ci.md) |
+| `CiMetadata` | default | The package's repository URL, branch and commit from the CI's variables; what a build knows of each project as files | [CI](./ci.md) |
 | `Locals` | default | Secrets and source files that stay on the developer's machine | [Local files](./local-files.md) |
 | `Packaging` | default | nuget.org metadata defaults: readme, icon, symbols, release notes, package validation, NuGet audit | [Packaging](./packaging.md) |
 | `Testing` | default | Test-project detection, Microsoft.Testing.Platform, xUnit v3, assertions, mocking, `InternalsVisibleTo` | [Testing](./testing.md) |

@@ -65,3 +65,69 @@ The `CiMetadata` module (on by default, `DASDK_Module_CiMetadata`) writes what a
 | `RepositoryCommit` | `DASDK_CommitSha` on CI (the feature `CiMetadata.Commit`) |
 
 NuGet writes them into the nuspec's `repository` element when `PublishRepositoryUrl` is on ([Packaging](./packaging.md)).
+
+### Build metadata
+
+A build knows what no search in the files finds: the version it computed, the packages the restore resolved, what a property is after every import. With `DASDK_BuildMetadata=true` each build leaves these facts in one JSON file per project and target framework, for a CI to keep as an artifact and for a script to merge over many repositories (the feature `CiMetadata.BuildMetadata`). It is off by default. As it reads the environment too, a pipeline can switch it on without a change in the repository:
+
+```yaml
+build:
+  image: mcr.microsoft.com/dotnet/sdk:11.0
+  variables:
+    DASDK_BuildMetadata: "true"
+  script:
+    - dotnet build MyRepo.slnx -c Release
+  artifacts:
+    paths:
+      - artifacts/build-metadata/
+```
+
+`src/Orders/Orders.csproj` for `net10.0` becomes `artifacts/build-metadata/src/Orders/Orders.net10.0.json`; `DASDK_BuildMetadataDirectory` names another folder, from the repository root or absolute.
+
+```json
+{
+  "schemaVersion": 1,
+  "project": "src/Orders/Orders.csproj",
+  "kind": "web",
+  "targetFramework": "net10.0",
+  "team": "payments",
+  "version": "2.4.0-ci.118",
+  "versionStrategy": "ReleaseTag",
+  "dotnetSdk": "11.0.101",
+  "buildSdk": "DragoAnt.Build.Sdk/11.2.0",
+  "repository": "https://git.example.com/shop/orders",
+  "branch": "main",
+  "commit": "0123456789abcdef0123456789abcdef01234567",
+  "projectReferences": [
+    "src/Orders.Data/Orders.Data.csproj"
+  ],
+  "directPackages": {
+    "Serilog.Sinks.Console": "6.0.0"
+  },
+  "transitivePackages": {
+    "Serilog": "4.0.0"
+  }
+}
+```
+
+- **`kind`** is `tests`, `tests-library`, `analyzer`, `tool`, `web`, `program` or `library`, the first that fits. A project that packs also has `packageId` and `packageTags`.
+- **The packages** are those of this framework at the version the restore resolved; the ones a referenced project brings are transitive.
+- **A field without a value is left out**, `commit` on a developer machine without Source Link for example. A consumer of the files ignores a field it does not know; `schemaVersion` changes when one gets another meaning or goes.
+- **No path of the machine and no login** is in a file: paths start at the repository root, a project outside it is its file name alone, and a user name or token in the repository URL is cut off.
+- **A field of your own** is an item, in `Directory.Build.targets`, a csproj or a [company's](../how-tos/company-sdk.md) `init.targets`; one with the name of a field above replaces it. Every value is text:
+
+```xml
+<ItemGroup>
+  <DASDK_BuildMetadataField Include="grpcService" Value="$(GrpcServiceName)" />
+</ItemGroup>
+```
+
+A file changes only when a fact does, so the same commit gives the same files, up to a version that holds a time or a run number. Nothing else of the build changes: no package, publish folder or compile gets a file. A file that cannot be written is a warning. A design-time build of an editor writes nothing, and neither does `dotnet pack --no-build`. Files of a deleted project stay until you delete the folder.
+
+Without a compile, after a restore alone, a target writes the same files; it needs no `DASDK_BuildMetadata`:
+
+```sh
+dotnet msbuild MyRepo.slnx -restore -t:WriteBuildMetadata
+```
+
+**In a container build** the files stay in the image, and a cached image keeps the branch and commit it was first built for: take these two from the job that saves the files.
