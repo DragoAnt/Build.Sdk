@@ -87,6 +87,7 @@ part content company-copy
 part content company-modes
 part content ef-init
 part repository tfm-constants
+part repository compile-again
 part repository package-icon
 part repository apphost
 part repository sdk-line-checks

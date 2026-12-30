@@ -17,6 +17,8 @@ What the `Core` module sets for every project, and the checks that keep a reposi
 
 `IsPackable` is `false` and `TreatWarningsAsErrors` is not set; what each layer changes: [Customizing](../how-tos/customizing.md#the-owner-layer).
 
+**A changed setting compiles again.** MSBuild alone skips the compiler when only `TreatWarningsAsErrors`, `WarningsAsErrors`, `NoWarn`, `Nullable`, `AnalysisMode` or a setting like them changed, and the build stays green over code that a clean build refuses. `Core` makes them count.
+
 Microsoft's code-quality rules are off; `DASDK_MicrosoftRules` (the feature `Core.MicrosoftRules`) switches them on: [Analyzers](../how-tos/analyzers.md).
 
 ## Developer machine or CI
