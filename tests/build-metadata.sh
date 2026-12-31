@@ -278,7 +278,7 @@ bo_dir="$bo/artifacts/build-metadata"; bo_messages="$bo_dir/messages/src/App.$bo
 bm_same "a file name with accents, a hash and a percent sign, and a text without a login or a folder of the machine" "$(bn_text "$bo_messages" | sed -n 's/.*"CS1030", .*"file"/"file"/p')" \
   "\"file\": \"src/é a#b%25 [1]+ç.cs\", \"line\": 5, \"text\": \"#warning: 'at \\\"x.dll\\\", a.txt, b.txt, d.txt, c.dll; https://git.example.com/g/p and /api/orders/{id}'\""
 bm_same "NuGet's warning at a framework with a platform, and there alone" "$(grep -c '"NU1603"' "$bo_messages")$(grep -c '"NU1603"' "$bo_dir/messages/src/App.$bm_tfm.json")" 10
-sed -n '/"directPackages"/,/}/p' "$bo_dir/projects/src/App.$bo_win.json" | grep -q '"Serilog.Sinks.Debug"' && ! grep -q '"Serilog' "$bo_dir/projects/src/App.$bm_tfm.json" \
+sed -n '/"directPackages"/,/}/p' "$bo_dir/projects/src/App.$bo_win.json" | grep '"Serilog.Sinks.Debug"' > /dev/null && ! grep -q '"Serilog' "$bo_dir/projects/src/App.$bm_tfm.json" \
   && pass "build metadata: the packages of a framework with a platform" || bad "build metadata: the packages of $bo_win"
 bm_same "no login of a project, a field or a feed" "$(grep -c '"NU1900", .*https://127.0.0.1:9/' "$bo_messages") $(grep -rlE 'T0KEN|jane' "$bo_dir") $(sed -n 's/^  "\(repository\|feed\)": "\(.*\)",.*/\2/p' "$bo_dir/projects/src/App.$bo_win.json" | tr '\n' ' ')" \
   "1  https://git.example.com/g/p see https://feed.example.com/v3 "
