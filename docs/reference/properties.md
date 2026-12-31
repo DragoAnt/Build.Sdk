@@ -23,6 +23,10 @@ Every property and item the kit sets or reads, grouped by topic. **Set** = a val
 | --- | --- | --- | --- |
 | `DASDK_IsDevEnv` | set | `True`; `False` on a CI and in a deferred build | Developer machine or CI ([Build](./build.md#developer-machine-or-ci)) |
 | `DASDK_CIRepositoryUrl` | set | from [the CI](./ci.md) | The repository URL the CI gives; `CiMetadata` makes it the `RepositoryUrl` ([CI](./ci.md#cimetadata)) |
+| `DASDK_BuildMetadata` | set | empty | `true`: a build writes what it knows of each project, and its warnings and errors, into files ([Build metadata](./ci.md#build-metadata)) |
+| `DASDK_BuildMetadataMessages` | read | | `false`: without the [warnings and errors](./ci.md#warnings-and-errors), and without the time their log costs the compiler |
+| `DASDK_BuildMetadataDirectory` | set | `artifacts/build-metadata` | The folder of these files, from the repository root or absolute |
+| `DASDK_BuildMetadataField` | item | | A field of your own in them, its text in `Value`; it replaces the field of that name |
 | `DASDK_GitLabHost` | set | `CI_SERVER_HOST`, else the host of `CI_PROJECT_URL` | The GitLab host: release-notes links, and a `SourceLinkGitLabHost` item when it is not `gitlab.com` ([GitLab](./ci.md#gitlab)) |
 | `DASDK_DeferredVersion` | set | | `true`: a CI build whose run number arrives later; a pack without one fails with `DASDKVER008` ([Deferred versions](./versioning.md#deferred-versions)) |
 | `DASDK_DeferredVersionMode` | set | empty | `version-prefix`: a deferred build packs `VersionPrefix`, for a later job to version ([Deferred versions](./versioning.md#deferred-versions)) |

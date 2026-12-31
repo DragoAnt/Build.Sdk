@@ -7,6 +7,10 @@
     <!-- The repository's own values, before any default: a kind's default yields to them, never to the SDK's. -->
     <___P__RepositoryIsPackable>$(IsPackable)</___P__RepositoryIsPackable>
     <___P__RepositoryVersionPrefix>$(VersionPrefix)</___P__RepositoryVersionPrefix>
+    <!--#if (Feature_CiMetadata_BuildMetadata) -->
+    <___P__RepositoryNoWarn>$(NoWarn)</___P__RepositoryNoWarn>
+    <___P__RepositoryWarningsNotAsErrors>$(WarningsNotAsErrors)</___P__RepositoryWarningsNotAsErrors>
+    <!--#endif -->
     <__P__SlnFileDirectory Condition="'$(__P__SlnFileDirectory)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', 'global.json'))</__P__SlnFileDirectory>
     <__P__SlnFileDirectory Condition="'$(__P__SlnFileDirectory)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', 'Directory.Build.props'))</__P__SlnFileDirectory>
     <__P__SlnFileDirectory>$([System.IO.Path]::GetFullPath('$(__P__SlnFileDirectory)').Replace('\', '/').TrimEnd('/'))/</__P__SlnFileDirectory>
@@ -89,6 +93,10 @@
 
   <PropertyGroup>
     <___P__SdkIsPackable>$(IsPackable)</___P__SdkIsPackable>
+    <!--#if (Feature_CiMetadata_BuildMetadata) -->
+    <___P__PropsNoWarn>$(NoWarn)</___P__PropsNoWarn>
+    <___P__PropsWarningsNotAsErrors>$(WarningsNotAsErrors)</___P__PropsWarningsNotAsErrors>
+    <!--#endif -->
     <!--#if (Module_Packaging) -->
     <___P__PropsPackageTags>$(PackageTags)</___P__PropsPackageTags>
     <!--#endif -->

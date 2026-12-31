@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Build metadata**: with `DASDK_BuildMetadata=true` a build writes one JSON file per project and target framework with what only the build knows: the version, the kind and team, the project references, the packages the restore resolved, where their versions come from, the package families and the codes the repository mutes. A second file has the warnings and errors of NuGet and the compiler, also of a compile that failed. A CI keeps the folder as an artifact; `DASDK_BuildMetadataField` adds fields of your own, and the target `WriteBuildMetadata` writes the project files after a restore alone. A login in a URL is cut off, and a path outside the repository is its last name. Off by default ([Build metadata](./docs/reference/ci.md#build-metadata)).
+
 ### Changed
 
 - **The repository is `DragoAnt/Build.Sdk` now**, before `DragoAnt/MSBuildKit`, and the documentation is on <https://dragoant.github.io/Build.Sdk/>. GitHub redirects the old links, also those in the versions published before.
