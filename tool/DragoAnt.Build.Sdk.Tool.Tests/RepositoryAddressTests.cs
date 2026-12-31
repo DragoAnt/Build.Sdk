@@ -27,9 +27,11 @@ public sealed class RepositoryAddressTests : IDisposable
     {
         var c = TestKit.OwnCopy(scratch);
         var rows = new List<string>();
-        void Row(string name, string remote, string set, Dictionary<string, string>? ci, string want)
+        void Row(string name, string remote, string set, Dictionary<string, string>? ci, string want, string below = "")
         {
             var dir = ConsumerWinsTests.Repo(c, "repo" + rows.Count, [("IsPackable", "true")], set);
+            var props = Path.Combine(dir, "Directory.Build.props");
+            File.WriteAllText(props, File.ReadAllText(props).Replace("</Project>", $"<PropertyGroup>{below}</PropertyGroup></Project>"));
             Git(dir, "init", "-q");
             Git(dir, "remote", "add", "origin", remote);
             var got = ConsumerWinsTests.Run(dir, ci, ["msbuild", "Probe.csproj", "-nologo", "-t:DASDK_ResolvePackageUrls", .. Names.Select(n => "-getProperty:" + n)]).Output;
@@ -44,6 +46,11 @@ public sealed class RepositoryAddressTests : IDisposable
         Row("not published, by an empty line", Private + ".git", "<PublishRepositoryUrl />", null, "- - - -");
         Row("not published, on a CI", Private + ".git", Off, Ci("https://github.com"), "- - - -");
         Row("not published, an address of its own", Private + ".git", Off + "<RepositoryUrl>https://github.com/org/public</RepositoryUrl>", Ci("https://github.com"), "https://github.com/org/public - https://github.com/org/public https://github.com/org/public/releases");
+        const string Own = $"<RepositoryUrl>{Private}</RepositoryUrl><repositorybranch>feat/x</repositorybranch>", Kept = $"{Private} feat/x {Private} {Private}/releases";
+        Row("not published, the CI's address in the csproj", Private + ".git", Off + Own, Ci("https://github.com"), Kept);
+        Row("the same on a developer machine", Private + ".git", Off + Own, null, Kept);
+        Row("not published, the CI's address below the import", Private + ".git", Off, Ci("https://github.com"), Kept, Own);
+        Row("not published, the CI's address under a condition that is false", Private + ".git", Off + "<RepositoryUrl Condition=\"'x'=='y'\">" + Private + "</RepositoryUrl>", Ci("https://github.com"), "- - - -");
         Row("a login in the remote", "https://jane:s3cret@github.com/secret-org/private-repo.git", "", null, $"- - {Private} {Private}/releases");
         Row("a login in the CI's address", Private + ".git", "", Ci("https://jane@corp.example:s3cret@github.com"), $"{Private} feat/x {Private} {Private}/releases");
         Row("a login in the project", Private + ".git", "<RepositoryUrl>https://jane:s3cret@github.com/secret-org/private-repo</RepositoryUrl>", null, $"{Private} - {Private} {Private}/releases");

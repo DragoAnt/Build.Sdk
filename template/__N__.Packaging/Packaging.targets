@@ -21,9 +21,10 @@
     <Description Condition="'$(Description)'==''">$(MSBuildProjectName)</Description>
     <!-- Source Link (built into the .NET 8+ SDK) records the commit and repository URL. -->
     <PublishRepositoryUrl Condition="'$(PublishRepositoryUrl)'=='' AND !$(___P__CsprojEmpties.Contains(';publishrepositoryurl;'))">true</PublishRepositoryUrl>
-    <!-- Without it the package does not name the repository, neither by the CI's address and branch nor by the git remote's, below. -->
-    <RepositoryUrl Condition="'$(PublishRepositoryUrl)'!='true' AND '$(RepositoryUrl)'=='$(__P__CIRepositoryUrl)'"></RepositoryUrl>
-    <RepositoryBranch Condition="'$(PublishRepositoryUrl)'!='true' AND '$(RepositoryBranch)'=='$(__P__Branch)'"></RepositoryBranch>
+    <!-- Without it the package does not name the repository, neither by the address and branch CiMetadata filled in nor by the git
+         remote's, below. A line of the project's own stays, also with the CI's address, or the package depends on where it is built. -->
+    <RepositoryUrl Condition="'$(PublishRepositoryUrl)'!='true' AND '$(RepositoryUrl)'=='$(___P__CIFilledUrl)' AND !$([System.Text.RegularExpressions.Regex]::IsMatch($([System.String]::Concat($(___P__CsprojAlways), $(___P__DbpAlways))), '(?i)&lt;RepositoryUrl\s*&gt;\s*[^&lt;\s]'))"></RepositoryUrl>
+    <RepositoryBranch Condition="'$(PublishRepositoryUrl)'!='true' AND '$(RepositoryBranch)'=='$(___P__CIFilledBranch)' AND !$([System.Text.RegularExpressions.Regex]::IsMatch($([System.String]::Concat($(___P__CsprojAlways), $(___P__DbpAlways))), '(?i)&lt;RepositoryBranch\s*&gt;\s*[^&lt;\s]'))"></RepositoryBranch>
     <!-- No login in a package. -->
     <RepositoryUrl>$([System.Text.RegularExpressions.Regex]::Replace($(RepositoryUrl), '(?i)^(https?://)[^/]*@', '$1'))</RepositoryUrl>
     <PackageRequireLicenseAcceptance Condition="'$(PackageRequireLicenseAcceptance)'==''">false</PackageRequireLicenseAcceptance>
