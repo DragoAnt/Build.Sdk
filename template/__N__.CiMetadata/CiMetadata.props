@@ -2,15 +2,20 @@
 
   <!-- Package metadata from the CI: the repository URL, branch and commit a CI module read from its
        variables. A pack that runs without .git (a container build) still names its source, and a pack
-       with .git names the same values Source Link would. Each one yields to a value you set. -->
+       with .git names the same values Source Link would. Each one yields to a value you set. ___P__CIFilled... notes what is
+       from here, for a package that does not publish its repository. -->
   <PropertyGroup>
-    <RepositoryUrl Condition="'$(RepositoryUrl)'=='' AND '$(__P__CIRepositoryUrl)'!=''">$(__P__CIRepositoryUrl)</RepositoryUrl>
+    <!-- No login in a package or an assembly. -->
+    <__P__CIRepositoryUrl>$([System.Text.RegularExpressions.Regex]::Replace($(__P__CIRepositoryUrl), '(?i)^(https?://)[^/]*@', '$1'))</__P__CIRepositoryUrl>
+    <___P__CIFilledUrl Condition="'$(RepositoryUrl)'==''">$(__P__CIRepositoryUrl)</___P__CIFilledUrl>
+    <RepositoryUrl Condition="'$(___P__CIFilledUrl)'!=''">$(___P__CIFilledUrl)</RepositoryUrl>
   </PropertyGroup>
 
   <!--#if (Feature_CiMetadata_Branch || Feature_CiMetadata_Commit) -->
   <PropertyGroup Condition="'$(__P__IsDevEnv)'!='True'">
     <!--#if (Feature_CiMetadata_Branch) -->
-    <RepositoryBranch Condition="'$(RepositoryBranch)'=='' AND '$(__P__Branch)'!='' AND '$(__P__Branch)'!='unknown-branch' AND '$(__P__IsReleaseTag)'!='True'">$(__P__Branch)</RepositoryBranch>
+    <___P__CIFilledBranch Condition="'$(RepositoryBranch)'=='' AND '$(__P__Branch)'!='' AND '$(__P__Branch)'!='unknown-branch' AND '$(__P__IsReleaseTag)'!='True'">$(__P__Branch)</___P__CIFilledBranch>
+    <RepositoryBranch Condition="'$(___P__CIFilledBranch)'!=''">$(___P__CIFilledBranch)</RepositoryBranch>
     <!--#endif -->
     <!--#if (Feature_CiMetadata_Commit) -->
     <RepositoryCommit Condition="'$(RepositoryCommit)'=='' AND '$(__P__CommitSha)'!=''">$(__P__CommitSha)</RepositoryCommit>

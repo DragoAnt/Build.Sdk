@@ -10,7 +10,7 @@
     <GenerateDocumentationFile Condition="'$(GenerateDocumentationFile)'=='' AND '$(IsPackable)'=='True'">True</GenerateDocumentationFile>
     <!--#if (Feature_Packaging_CsprojDocumentation) -->
     <!-- The csproj's body, still to come, packs the project. -->
-    <___P__CsprojPacks Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '(?i)&lt;IsPackable(\s[^&gt;]*)?&gt;\s*true\s*&lt;/'))">True</___P__CsprojPacks>
+    <___P__CsprojPacks Condition="$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojLines), '(?i)&lt;IsPackable$(___P__XmlAttributes)\s*&gt;\s*true\s*&lt;/'))">True</___P__CsprojPacks>
     <GenerateDocumentationFile Condition="'$(GenerateDocumentationFile)'=='' AND '$(___P__CsprojPacks)'=='True'">True</GenerateDocumentationFile>
     <!--#endif -->
     <!-- keep: Normalizes the source paths in PDBs; only on CI, so local debugging keeps real paths. The two defaults are
@@ -28,7 +28,7 @@
 
     <!--#if (Feature_Packaging_ReleaseNotes) -->
     <!-- The releases page the release notes link to. `auto` derives it from the repository host;
-         set it empty in the csproj (or -p:__P__ReleasesUrl=) to leave the link out. -->
+         `off` leaves the link out. -->
     <__P__ReleasesUrl Condition="'$(__P__ReleasesUrl)'==''">auto</__P__ReleasesUrl>
     <!--#endif -->
   </PropertyGroup>

@@ -13,6 +13,8 @@ Every value the SDK fills (`RepositoryUrl`, `PackageProjectUrl`, `RepositoryBran
 <Import Project="Sdk.props" Sdk="DragoAnt.Build.Sdk" />
 ```
 
+**An empty line of a project file is a value too.** `<PackageReadmeFile />` in a csproj gives a package without a readme, as in plain .NET: the same for `PackageIcon`, `PackageIconUrl`, `PackageProjectUrl`, `PackageReleaseNotes`, `PackageTags`, `PublishRepositoryUrl`, `IncludeSymbols`, `EnablePackageValidation`, `PackageValidationBaselineVersion`, `AnalysisMode` and `TestingPlatformDotnetTestSupport`. The line stands in a `PropertyGroup`, both without a condition. Where .NET itself puts a default in place of an empty value (`Version`, `VersionPrefix`, `PackageVersion`, `PackageId`, `RepositoryType`), the SDK's default comes. In `Directory.Build.props` an empty line is the same as none: write `false`, `disable` or what else the property has for off.
+
 The values the SDK does not let a repository override, and why:
 
 | Value | Why | Instead |
