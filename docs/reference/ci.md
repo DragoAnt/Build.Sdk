@@ -82,7 +82,7 @@ build:
       - artifacts/build-metadata/
 ```
 
-`src/Orders/Orders.csproj` for `net10.0` becomes `artifacts/build-metadata/projects/src/Orders/Orders.net10.0.json`; `DASDK_BuildMetadataDirectory` names another folder, from the repository root or absolute; set it in `Directory.Build.props` or for the whole pipeline, so that a later publish of a project at the root knows the folder too and leaves it out. The default folder gets a `.gitignore`, so Git does not see it.
+`src/Orders/Orders.csproj` for `net10.0` becomes `artifacts/build-metadata/projects/src/Orders/Orders.net10.0.json`; `DASDK_BuildMetadataDirectory` names another folder, from the repository root or absolute; set it in `Directory.Build.props` or for the whole pipeline, so that a later publish of a project at the root knows the folder too and leaves it out. Take a folder of its own, not `.` or one with sources: the `.json` files under its `projects/` and `messages/` belong to no project. The default folder gets a `.gitignore`, so Git does not see it.
 
 ```json
 {

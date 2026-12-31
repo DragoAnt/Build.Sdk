@@ -282,3 +282,46 @@ sed -n '/"directPackages"/,/}/p' "$bo_dir/projects/src/App.$bo_win.json" | grep 
   && pass "build metadata: the packages of a framework with a platform" || bad "build metadata: the packages of $bo_win"
 bm_same "no login of a project, a field or a feed" "$(grep -c '"NU1900", .*https://127.0.0.1:9/' "$bo_messages") $(grep -rlE 'T0KEN|jane' "$bo_dir") $(sed -n 's/^  "\(repository\|feed\)": "\(.*\)",.*/\2/p' "$bo_dir/projects/src/App.$bo_win.json" | tr '\n' ' ')" \
   "1  https://git.example.com/g/p see https://feed.example.com/v3 "
+
+# Every character a path, a tag or a message can have, in all of them at once: MSBuild must take none for code. No @(...) in a folder
+# and no %41, with which .NET itself builds nothing, and no semicolon in the root, where NuGet does not find its nuget.config. Two files, a project of one framework and one of several that names it.
+bu_n="O'B ;\$(X)%(y)100%,&#é [1] @"; bu_f="$bu_n@(Compile)"
+command -v cygpath > /dev/null 2>&1 || bu_f="$bu_f\""
+bu="$bm_out/$(echo "$bu_n" | tr -d ';')"; mkdir -p "$bu/app" "$bu/$bu_n"
+cp "$bn/Directory.Build.targets" "$bu/"
+printf '<Project>\n  <PropertyGroup>\n    <DASDK_Module_Analyzers>false</DASDK_Module_Analyzers>\n    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>\n    <NoWarn>$(NoWarn);O'"'"'B;@(Compile)</NoWarn>\n  </PropertyGroup>\n  <Import Project="Sdk.props" Sdk="DragoAnt.Build.Sdk" />\n</Project>\n' > "$bu/Directory.Build.props"
+cat > "$bu/$bu_n/$bu_n.csproj" <<EOF
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;$bm_tfm</TargetFrameworks>
+    <IsPackable>true</IsPackable>
+    <PackageTags>O'B;@(Compile);%(y);%24(X);100%;a,&amp;#é [1]</PackageTags>
+  </PropertyGroup>
+</Project>
+EOF
+printf '<Project Sdk="Microsoft.NET.Sdk">\n  <PropertyGroup>\n    <TargetFramework>%s</TargetFramework>\n  </PropertyGroup>\n  <ItemGroup>\n    <ProjectReference Include="../*/O*.csproj" />\n  </ItemGroup>\n</Project>\n' "$bm_tfm" > "$bu/app/App.csproj"
+printf '#warning %s\n' "$bu_f" > "$bu/$bu_n/$bu_f.cs"
+printf '#warning %s\n' "$bu_n" > "$bu/$bu_n/Second.cs"
+cp "$bu/$bu_n/Second.cs" "$bu/app/"
+sdk_consumer "$bu"
+bu_json() { printf '%s' "$1" | sed 's/"/\\"/g'; }
+bu_run() { bm_log="$bm_out/$1.log"; shift; (cd "$bu/$bu_n" && $clean_env "$@" && cd ../app && $clean_env "$@") > "$bm_log" 2>&1; }
+bu_run names-off dotnet build -c Release -nologo || { bad "build metadata: the names' build without it (see $bm_log)"; grep -m 3 error "$bm_log" || true; }
+bu_run names-on dotnet build -c Release -nologo -p:DASDK_BuildMetadata=true || { bad "build metadata: the names' build with it (see $bm_log)"; grep -m 3 error "$bm_log" || true; }
+bu_dir="$bu/artifacts/build-metadata"
+for bu_t in net8.0 "$bm_tfm"; do
+  bm_same "every awkward character in a path and a message, two files, $bu_t" "$(bn_text "$bu_dir/messages/$bu_n/$bu_n.$bu_t.json" | sed 's/.*"project": //' | LC_ALL=C sort)" \
+    "$(for bu_x in "$bu_f.cs|$bu_f" "Second.cs|$bu_n"; do printf '"%s", "targetFramework": "%s", "file": "%s", "line": 1, "text": "#warning: '"'%s'"'"\n' "$bu_n/$bu_n.csproj" "$bu_t" "$bu_n/$(bu_json "${bu_x%%|*}")" "$(bu_json "${bu_x#*|}")"; done | LC_ALL=C sort)"
+  bm_same "and in a project's name, its tags and codes, $bu_t" "$(sed -n 's/^  "\(project\|packageId\|packageTags\|noWarn\)": \(.*\),\r\{0,1\}$/\2/p' "$bu_dir/projects/$bu_n/$bu_n.$bu_t.json" | tr '\n' '|')" \
+    "\"$bu_n/$bu_n.csproj\"|\"$bu_n\"|\"O'B;@(Compile);%(y);\$(X);100%;a,&#é [1]\"|[\"O'B\", \"@(Compile)\"]|"
+done
+bm_same "and in a reference" "$(tr -d '\r\n' < "$bu_dir/projects/app/App.$bm_tfm.json" | sed 's/.*"projectReferences": \[ *\(.*\)  \],  "noWarn".*/\1/')" "\"$bu_n/$bu_n.csproj\""
+if command -v jq > /dev/null 2>&1; then
+  find "$bu_dir" -name '*.json' > "$bm_out/names.list"; bu_bad=$(while IFS= read -r bn_f; do jq -e . < "$bn_f" > /dev/null 2>&1 || echo "$bn_f"; done < "$bm_out/names.list")
+  [ -z "$bu_bad" ] && [ "$(wc -l < "$bm_out/names.list")" -eq 6 ] && pass "build metadata: and every file is JSON" || bad "build metadata: no JSON, or not 6 files: $bu_bad"
+fi
+# A #line names a file as it likes, also one that is no address and no path. The compiler looks for it only to embed it.
+printf '#line 1 "c:bad"\n#warning a\n#line 1 "file:x"\n#warning b\n#line 1 "file:///c:y"\n#warning c\n#line 1 "Pages/My Page.razor"\n#warning d\n#line 1 "http://[/"\n#warning e\n' > "$bu/app/Second.cs"
+bm_log="$bm_out/names-line.log"
+(cd "$bu/app" && $clean_env dotnet build -c Release -nologo -p:DASDK_BuildMetadata=true -p:EmbedUntrackedSources=false) > "$bm_log" 2>&1 && [ "$(bn_text "$bu_dir/messages/app/App.$bm_tfm.json" | grep -c '"file": "')" -eq 5 ] \
+  && grep -q '"file": "Pages/My Page.razor", "line": 1' "$bu_dir/messages/app/App.$bm_tfm.json" && pass "build metadata: and whatever a #line names" || bad "build metadata: a #line (see $bm_log)"

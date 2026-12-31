@@ -3,7 +3,10 @@
   <!--#if (Feature_CiMetadata_BuildMetadata) -->
   <!-- Build metadata: what the build knows of a project and what it warned about, JSON files per project and target framework, for a
        CI to keep as an artifact. __P__BuildMetadata=true writes them with a build; the target WriteBuildMetadata writes what is
-       known after a restore alone. -->
+       known after a restore alone.
+       A path, a version or a message has any character, and MSBuild reads a quote or $(...), @(...), %(...) in a text it puts together
+       as code. So a value of the build goes into an item as the result of a function, which MSBuild escapes: Split for a list, Escape
+       for one value. '%(Name)' of such an item is safe in a function; what [MSBuild]::Unescape returns is not, and only a file gets it. -->
   <PropertyGroup>
     <___P__MetadataDefaultDirectory Condition="'$(__P__BuildMetadataDirectory)'==''">true</___P__MetadataDefaultDirectory>
     <__P__BuildMetadataDirectory Condition="'$(__P__BuildMetadataDirectory)'==''">artifacts/build-metadata</__P__BuildMetadataDirectory>
@@ -11,9 +14,10 @@
     <!-- Source Link reads the commit; after a restore alone nothing else asks it to. -->
     <___P__MetadataDependsOn Condition="'$(SourceControlInformationFeatureSupported)'=='true'">InitializeSourceControlInformation</___P__MetadataDependsOn>
   </PropertyGroup>
-  <!-- A project at the repository root would take the files for its own content and publish them, those of an earlier build too. -->
+  <!-- A project at the repository root would take the files for its own content and publish them, those of an earlier build too. The
+       files alone: with the folder of a source the sources would go. -->
   <PropertyGroup>
-    <DefaultItemExcludes>$(DefaultItemExcludes);$(___P__MetadataDirectory)**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);$(___P__MetadataDirectory)projects/**/*.json;$(___P__MetadataDirectory)messages/**/*.json</DefaultItemExcludes>
   </PropertyGroup>
 
   <Target Name="WriteBuildMetadata">
@@ -49,9 +53,10 @@
           Condition="'$(__P__BuildMetadata)'=='true' AND '$(__P__BuildMetadataMessages)'!='false' AND '$(TargetFramework)'!='' AND '$(DesignTimeBuild)'!='true'">
     <PropertyGroup>
       <___P__MessagesProject>$([MSBuild]::MakeRelative($(__P__SlnFileDirectory), $(MSBuildProjectFullPath)).Replace('\', '/'))</___P__MessagesProject>
-      <___P__MessagesProject Condition="$(___P__MessagesProject.StartsWith('..')) OR $([System.IO.Path]::IsPathRooted($(___P__MessagesProject)))">$(MSBuildProjectFile)</___P__MessagesProject>
+      <___P__MessagesProject Condition="$(___P__MessagesProject.StartsWith('../')) OR $([System.IO.Path]::IsPathRooted($(___P__MessagesProject)))">$(MSBuildProjectFile)</___P__MessagesProject>
+      <___P__MessagesProjectText>$(___P__MessagesProject.Replace('"', '\"'))</___P__MessagesProjectText>
       <___P__MessagesRoot>$([MSBuild]::NormalizeDirectory($(__P__SlnFileDirectory)))</___P__MessagesRoot>
-      <___P__MessagesFramework>(?ms)^    \{(?:(?!^    \}).)*?"targetGraphs": \[(?![^\]]*"(?:$([System.Text.RegularExpressions.Regex]::Escape($(TargetFramework)))(?:$(TargetPlatformVersion.Replace('.', '[.]')))?|$([System.Text.RegularExpressions.Regex]::Escape($(TargetFrameworkMoniker))))["/])[^\]]*\]\s+\},?\s*?\n</___P__MessagesFramework>
+      <___P__MessagesFramework>(?ms)^    \{(?:(?!^    \}).)*?"targetGraphs": \[(?![^\]]*"(?:$([System.Text.RegularExpressions.Regex]::Escape($(TargetFramework)))(?:$([System.Text.RegularExpressions.Regex]::Escape($(TargetPlatformVersion))))?|$([System.Text.RegularExpressions.Regex]::Escape($(TargetFrameworkMoniker))))["/])[^\]]*\]\s+\},?\s*?\n</___P__MessagesFramework>
 
       <!-- NuGet's, from the assets file, without those for other frameworks, which the pattern above finds. -->
       <___P__Restored Condition="Exists('$(ProjectAssetsFile)')">$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText($(ProjectAssetsFile))), '(?ms)^  "logs": \[\s*?\n(.*?)^  \]').Groups[1].Value)</___P__Restored>
@@ -62,28 +67,36 @@
       <!-- The compiler's, without the suppressed ones and those that are no warning. -->
       <___P__Compiled Condition="'$(___P__MetadataLog)'!='' AND Exists('$(___P__MetadataLog)')">$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText($(___P__MetadataLog))), '(?ms)^      "results": \[\s*?\n(.*?)^      \]').Groups[1].Value)</___P__Compiled>
       <___P__Compiled Condition="'$(___P__Compiled)'!=''">$([System.Text.RegularExpressions.Regex]::Replace($(___P__Compiled), '(?ms)^        \{(?=(?:(?!^        \}).)*?^          (?:"level": "no|"suppressions": \[)).*?^        \}[^\n]*\n?', ''))</___P__Compiled>
-      <___P__Compiled Condition="'$(___P__Compiled)'!=''">$([System.Text.RegularExpressions.Regex]::Replace($(___P__Compiled), '(?ms)^        \{\s+"ruleId": "([^"]*)".*?"level": "(\w+)",\s+"message": \{\s+"text": "((?:[^"\\]|\\.)*)"(?:(?:(?!^        \}).)*?"uri": "([^"]*)"(?:(?:(?!^        \}).)*?"startLine": (\d+))?)?.*?^        \}[^\n]*\n?', '    { "phase": "build", "level": "$2", "code": "$1", "project": "|project|", "file": "$4", "line": 0$5, "text": "$3" },&#10;'))</___P__Compiled>
-      <___P__Compiled>$(___P__Compiled.Replace('"file": "", ', '').Replace('"line": 0, ', ''))</___P__Compiled>
-      <___P__Compiled>$([System.Text.RegularExpressions.Regex]::Replace($(___P__Compiled), '(?&lt;="line": )0(?=\d)', ''))</___P__Compiled>
-      <___P__MessagesFiles>$([System.Text.RegularExpressions.Regex]::Replace($(___P__Compiled), '(?s).*?"file": "([^"]*)"|.+', '$1;').Replace('%25', '%252525'))</___P__MessagesFiles>
+      <!-- An item for each: what is in front of its file, the file, what follows. U+E002 is a backslash, of which MSBuild on Linux
+           and macOS makes a slash in an item. -->
+      <___P__Compiled Condition="'$(___P__Compiled)'!=''">$([System.Text.RegularExpressions.Regex]::Replace($(___P__Compiled), '(?ms)^        \{\s+"ruleId": "([^"]*)".*?"level": "(\w+)",\s+"message": \{\s+"text": "((?:[^"\\]|\\.)*)"(?:(?:(?!^        \}).)*?"uri": "([^"]*)"(?:(?:(?!^        \}).)*?"startLine": (\d+))?)?.*?^        \}[^\n]*\n?', '{ "phase": "build", "level": "$2", "code": "$1", "project": "|project|", &#xE001;$4&#xE001;"line": 0$5, "text": "$3" }&#xE000;'))</___P__Compiled>
+      <___P__Compiled>$([System.Text.RegularExpressions.Regex]::Replace($(___P__Compiled), '(?&lt;=&#xE001;)"line": 0, |(?&lt;=&#xE001;"line": )0(?=\d)', '').Replace('\', '&#xE002;'))</___P__Compiled>
     </PropertyGroup>
 
-    <!-- The compiler writes a file as an address. System.UriBuilder, as the MSBuild of the .NET SDK 10.0.1xx lets no project use System.Uri. -->
+    <!-- The compiler writes a file as an address. System.UriBuilder, as the MSBuild of the .NET SDK 10.0.1xx lets no project use System.Uri.
+         It throws, and the build fails, at an address that is none, which a #line can hold: that one is read as the path of another. -->
     <ItemGroup>
-      <___P__MessagesFile Include="$([MSBuild]::Unescape($(___P__MessagesFiles)))" />
-      <___P__MessagesFile Condition="$([System.String]::Copy('%(Identity)').StartsWith('file:'))" Local="$([System.UriBuilder]::new('%(Identity)').Uri.LocalPath)" />
-      <___P__MessagesFile Condition="'%(Local)'!=''" Local="$([MSBuild]::MakeRelative($(___P__MessagesRoot), '%(Local)').Replace('\', '/').Replace('&quot;', '%2522'))" />
-      <___P__MessagesFile Condition="$([System.String]::Copy('%(Local)').StartsWith('..')) OR $([System.IO.Path]::IsPathRooted('%(Local)'))" Local="$([System.IO.Path]::GetFileName('%(Local)'))" />
+      <___P__Message Include="$(___P__Compiled.Split('&#xE000;'))" />
+      <___P__Message>
+        <Before>$([System.String]::Copy('%(Identity)').Split('&#xE001;')[0])</Before>
+        <Address>$([System.String]::Copy('%(Identity)').Split('&#xE001;')[1])</Address>
+        <After>$([System.String]::Copy('%(Identity)').Split('&#xE001;')[2])</After>
+      </___P__Message>
+      <___P__Message Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(___P__Message.Address)', '^file://[\w.-]*/(?![A-Za-z]:(?!/))'))" File="$([MSBuild]::MakeRelative($(___P__MessagesRoot), $([System.UriBuilder]::new('%(___P__Message.Address)').Uri.LocalPath)).Replace('\', '/'))" />
+      <___P__Message Condition="'%(___P__Message.Address)'!='' AND '%(___P__Message.File)'==''" File="$([System.UriBuilder]::new('http://x/%(___P__Message.Address)').Uri.LocalPath.Substring(1))" />
+      <___P__Message Condition="$([System.String]::Copy('%(___P__Message.File)').StartsWith('../')) OR $([System.IO.Path]::IsPathRooted('%(___P__Message.File)'))" File="$([System.IO.Path]::GetFileName('%(___P__Message.File)'))" />
+      <___P__Message Condition="'%(___P__Message.File)'!=''" File="&quot;file&quot;: &quot;$([System.String]::Copy('%(___P__Message.File)').Replace('&quot;', '&#xE002;&quot;'))&quot;, " />
     </ItemGroup>
     <PropertyGroup>
-      <___P__Compiled Condition="'%(___P__MessagesFile.Local)'!=''">$(___P__Compiled.Replace('"file": "%(___P__MessagesFile.Identity)"', '"file": "%(___P__MessagesFile.Local)"'))</___P__Compiled>
+      <___P__Compiled>@(___P__Message->'    %(Before)%(File)%(After)', ',&#10;')</___P__Compiled>
+      <___P__Compiled>$(___P__Compiled.Replace('&#xE002;', '\'))</___P__Compiled>
 
       <!-- No path of the machine in a text either, in JSON a backslash is two: one of the repository starts at its root, another is its
            last name. On Linux and macOS a path looks like a route of a web service, so only the known folders count. And no login. -->
       <___P__Messages>$([System.String]::Concat($(___P__Restored), $(___P__Compiled)).Replace($(___P__MessagesRoot.Replace('\', '\\')), '', StringComparison.OrdinalIgnoreCase).Replace($(___P__MessagesRoot.Replace('\', '/')), '', StringComparison.OrdinalIgnoreCase))</___P__Messages>
       <___P__MessagesFolder>(?:[^\\/:*?\x22&lt;&gt;|\x27\r\n]|(?&lt;=\w)\x27(?=\w))+(?&lt;!\s)</___P__MessagesFolder>
       <___P__Messages>$([System.Text.RegularExpressions.Regex]::Replace($(___P__Messages), '(?&lt;![A-Za-z])[A-Za-z]:(?:\\\\|/)(?:$(___P__MessagesFolder)(?:\\\\|/))*|\\{4}(?:$(___P__MessagesFolder)\\\\)+|(?&lt;![\w.:/~)}\]-])/(?:home|Users|root|tmp|var|usr|opt|mnt|private)/(?:[^/\s\x22\x27\\]+/)*|(?&lt;=://)[^/\s\x22]*@', ''))</___P__Messages>
-      <___P__Messages>$(___P__Messages.Replace('"project": "|project|"', '"project": "$(___P__MessagesProject)", "targetFramework": "$(TargetFramework)"').TrimEnd().TrimEnd(','))</___P__Messages>
+      <___P__Messages>$(___P__Messages.Replace('"project": "|project|"', '"project": "$(___P__MessagesProjectText)", "targetFramework": "$(TargetFramework)"').TrimEnd().TrimEnd(','))</___P__Messages>
       <___P__Messages Condition="'$(___P__Messages)'!=''">&#10;$(___P__Messages)</___P__Messages>
       <___P__Messages>{&#10;  "schemaVersion": 1,&#10;  "messages": [$(___P__Messages)&#10;  ]&#10;}</___P__Messages>
       <!-- As below: what the task's list would change. -->
@@ -108,19 +121,21 @@
          there once for all frameworks, a dependency names the framework it is for. -->
     <ResolvePackageDependencies ProjectPath="$(MSBuildProjectFullPath)" ProjectAssetsFile="$(ProjectAssetsFile)" ProjectLanguage="$(Language)" TargetFramework="$(TargetFramework)"
                                 ContinueOnError="true" Condition="Exists('$(ProjectAssetsFile)')">
-      <Output TaskParameter="PackageDefinitions" ItemName="___P__MetadataPackage" />
+      <Output TaskParameter="PackageDefinitions" ItemName="___P__MetadataDefinition" />
       <Output TaskParameter="PackageDependencies" ItemName="___P__MetadataDependency" />
     </ResolvePackageDependencies>
     <ItemGroup>
+      <!-- What a task returns is not escaped: a project, whose name has any character, goes before a list is made of it. -->
+      <___P__MetadataPackage Include="@(___P__MetadataDefinition)" Condition="'%(___P__MetadataDefinition.Type)'!='project'" />
       <___P__MetadataHere Include="@(___P__MetadataDependency->WithMetadataValue('ParentTarget', '$(TargetFramework)'))" />
       <___P__MetadataHere Include="@(___P__MetadataDependency->WithMetadataValue('ParentTarget', '$(TargetFramework)/$(RuntimeIdentifier)'))" />
       <___P__MetadataNotDirect Include="@(___P__MetadataPackage)" Exclude="@(___P__MetadataHere->WithMetadataValue('ParentPackage', ''))" />
       <___P__MetadataElsewhere Include="@(___P__MetadataPackage)" Exclude="@(___P__MetadataHere)" />
-      <___P__MetadataPackage Remove="@(___P__MetadataPackage->WithMetadataValue('Type', 'project'));@(___P__MetadataElsewhere)" />
+      <___P__MetadataPackage Remove="@(___P__MetadataElsewhere)" />
       <___P__MetadataDirect Include="@(___P__MetadataPackage)" Exclude="@(___P__MetadataNotDirect)" />
       <___P__MetadataPackage Remove="@(___P__MetadataDirect)" />
-      <!-- The .NET SDK adds what a referenced project references. -->
-      <___P__MetadataReference Include="@(ProjectReference)" Exclude="@(_TransitiveProjectReferences)" />
+      <!-- The .NET SDK adds what a referenced project references, and once more a direct reference whose name has a space. -->
+      <___P__MetadataReference Include="@(ProjectReference)" Condition="'%(ProjectReference.DefiningProjectName)'!='Microsoft.PackageDependencyResolution'" />
 
       <!-- Where the version of a direct package comes from: its line in a file, the property of its family, the central file. -->
       <___P__MetadataFrom Include="@(___P__MetadataDirect->'%(Name)')" />
@@ -146,12 +161,12 @@
       <___P__MetadataFamilyItem Include="@(___P__MetadataFamilyPackage->'%(VersionProperty)')" />
 
       <!-- The codes the repository mutes, not those of its team, the company, this SDK or .NET. -->
-      <___P__MetadataMutedBySdk Include="$([MSBuild]::Unescape($(___P__PropsNoWarn.Replace(',', ';').Replace(' ', ';'))));1701;1702" />
-      <___P__MetadataMuted Include="$([MSBuild]::Unescape($(___P__RepositoryNoWarn.Replace(',', ';').Replace(' ', ';'))))" />
-      <___P__MetadataMuted Include="$([MSBuild]::Unescape($(___P__TargetsNoWarn.Replace(',', ';').Replace(' ', ';'))))" Exclude="@(___P__MetadataMutedBySdk)" />
-      <___P__MetadataNoErrorBySdk Include="$([MSBuild]::Unescape($(___P__PropsWarningsNotAsErrors.Replace(',', ';').Replace(' ', ';'))))" />
-      <___P__MetadataNoError Include="$([MSBuild]::Unescape($(___P__RepositoryWarningsNotAsErrors.Replace(',', ';').Replace(' ', ';'))))" />
-      <___P__MetadataNoError Include="$([MSBuild]::Unescape($(___P__TargetsWarningsNotAsErrors.Replace(',', ';').Replace(' ', ';'))))" Exclude="@(___P__MetadataNoErrorBySdk)" />
+      <___P__MetadataMutedBySdk Include="$(___P__PropsNoWarn.Replace(',', ';').Replace(' ', ';').Split(';'));1701;1702" />
+      <___P__MetadataMuted Include="$(___P__RepositoryNoWarn.Replace(',', ';').Replace(' ', ';').Split(';'))" />
+      <___P__MetadataMuted Include="$(___P__TargetsNoWarn.Replace(',', ';').Replace(' ', ';').Split(';'))" Exclude="@(___P__MetadataMutedBySdk)" />
+      <___P__MetadataNoErrorBySdk Include="$(___P__PropsWarningsNotAsErrors.Replace(',', ';').Replace(' ', ';').Split(';'))" />
+      <___P__MetadataNoError Include="$(___P__RepositoryWarningsNotAsErrors.Replace(',', ';').Replace(' ', ';').Split(';'))" />
+      <___P__MetadataNoError Include="$(___P__TargetsWarningsNotAsErrors.Replace(',', ';').Replace(' ', ';').Split(';'))" Exclude="@(___P__MetadataNoErrorBySdk)" />
     </ItemGroup>
     <RemoveDuplicates Inputs="@(___P__MetadataFamilyItem)">
       <Output TaskParameter="Filtered" ItemName="___P__MetadataFamily" />
@@ -160,13 +175,13 @@
     <!-- No path of the machine: a project outside the repository is its file name alone. -->
     <PropertyGroup>
       <___P__MetadataProject>$([MSBuild]::MakeRelative($(__P__SlnFileDirectory), $(MSBuildProjectFullPath)).Replace('\', '/'))</___P__MetadataProject>
-      <___P__MetadataProject Condition="$(___P__MetadataProject.StartsWith('..')) OR $([System.IO.Path]::IsPathRooted($(___P__MetadataProject)))">$(MSBuildProjectFile)</___P__MetadataProject>
+      <___P__MetadataProject Condition="$(___P__MetadataProject.StartsWith('../')) OR $([System.IO.Path]::IsPathRooted($(___P__MetadataProject)))">$(MSBuildProjectFile)</___P__MetadataProject>
       <!-- Texts, not a pattern: MSBuild on Linux and macOS makes slashes of the backslashes a property with a path holds. -->
-      <___P__MetadataRoot>;$([MSBuild]::NormalizeDirectory($(__P__SlnFileDirectory)))</___P__MetadataRoot>
-      <___P__MetadataReferences>;@(___P__MetadataReference->'%(FullPath)')</___P__MetadataReferences>
-      <___P__MetadataReferences>$(___P__MetadataReferences.Replace($(___P__MetadataRoot), ';', StringComparison.OrdinalIgnoreCase).Replace('\', '/'))</___P__MetadataReferences>
-      <___P__MetadataReferences>$([System.Text.RegularExpressions.Regex]::Replace($(___P__MetadataReferences), '(?&lt;=;)([A-Za-z]:)?/[^;]*/', '').Trim(';'))</___P__MetadataReferences>
-      <___P__MetadataReferences Condition="'$(___P__MetadataReferences)'!=''">&#xE001;    &#xE000;$(___P__MetadataReferences.Replace(';', '&#xE000;,&#xE001;    &#xE000;'))&#xE000;</___P__MetadataReferences>
+      <___P__MetadataRoot>&#xE000;$([MSBuild]::NormalizeDirectory($(__P__SlnFileDirectory)))</___P__MetadataRoot>
+      <___P__MetadataReferences>&#xE000;@(___P__MetadataReference->'%(FullPath)', '&#xE000;')</___P__MetadataReferences>
+      <___P__MetadataReferences>$(___P__MetadataReferences.Replace($(___P__MetadataRoot), '&#xE000;', StringComparison.OrdinalIgnoreCase).Replace('\', '/'))</___P__MetadataReferences>
+      <___P__MetadataReferences>$([System.Text.RegularExpressions.Regex]::Replace($(___P__MetadataReferences), '(?&lt;=&#xE000;)([A-Za-z]:)?/[^&#xE000;]*/', '').Trim('&#xE000;'))</___P__MetadataReferences>
+      <___P__MetadataReferences Condition="'$(___P__MetadataReferences)'!=''">&#xE001;    &#xE000;$(___P__MetadataReferences.Replace('&#xE000;', '&#xE000;,&#xE001;    &#xE000;'))&#xE000;</___P__MetadataReferences>
 
       <___P__MetadataKind>library</___P__MetadataKind>
       <___P__MetadataKind Condition="'$(OutputType)'=='Exe' OR '$(OutputType)'=='WinExe'">program</___P__MetadataKind>
@@ -177,26 +192,26 @@
       <___P__MetadataKind Condition="'$(IsTestsLibProject)'=='true'">tests-library</___P__MetadataKind>
       <!-- The folder of the package names its version. -->
       <___P__MetadataSdkVersion>$([System.Text.RegularExpressions.Regex]::Match($(MSBuildThisFileDirectory), '[/\\](\d+\.\d+[^/\\]*)[/\\]Sdk[/\\][^/\\]+[/\\]$').Groups[1].Value)</___P__MetadataSdkVersion>
-      <___P__MetadataCommit>$(__P__CommitSha)</___P__MetadataCommit>
-      <___P__MetadataCommit Condition="'$(___P__MetadataCommit)'==''">$(SourceRevisionId)</___P__MetadataCommit>
-      <___P__MetadataBranch Condition="'$(__P__Branch)'!='unknown-branch' AND !$([System.Text.RegularExpressions.Regex]::IsMatch($(__P__Branch), '^[0-9a-f]{40,}$'))">$(__P__Branch)</___P__MetadataBranch>
+      <___P__MetadataCommit>$([MSBuild]::Escape($(__P__CommitSha)))</___P__MetadataCommit>
+      <___P__MetadataCommit Condition="'$(___P__MetadataCommit)'==''">$([MSBuild]::Escape($(SourceRevisionId)))</___P__MetadataCommit>
+      <___P__MetadataBranch Condition="'$(__P__Branch)'!='unknown-branch' AND !$([System.Text.RegularExpressions.Regex]::IsMatch($(__P__Branch), '^[0-9a-f]{40,}$'))">$([MSBuild]::Escape($(__P__Branch)))</___P__MetadataBranch>
     </PropertyGroup>
 
     <!-- A field of the same name in __P__BuildMetadataField wins; one without a value is left out. -->
     <ItemGroup>
-      <___P__MetadataOwnField Include="project" Value="$(___P__MetadataProject)" />
-      <___P__MetadataOwnField Include="kind" Value="$(___P__MetadataKind)" />
-      <___P__MetadataOwnField Include="targetFramework" Value="$(TargetFramework)" />
-      <___P__MetadataOwnField Include="team" Value="$(__P__Team)" />
-      <___P__MetadataOwnField Include="packageId" Value="$(PackageId)" Condition="'$(IsPackable)'=='true'" />
-      <___P__MetadataOwnField Include="packageTags" Value="$(PackageTags)" Condition="'$(IsPackable)'=='true'" />
-      <___P__MetadataOwnField Include="version" Value="$(Version)" />
-      <___P__MetadataOwnField Include="versionStrategy" Value="$(__P__VersionStrategy)" />
-      <___P__MetadataOwnField Include="dotnetSdk" Value="$(NETCoreSdkVersion)" />
+      <___P__MetadataOwnField Include="project" Value="$([MSBuild]::Escape($(___P__MetadataProject)))" />
+      <___P__MetadataOwnField Include="kind" Value="$([MSBuild]::Escape($(___P__MetadataKind)))" />
+      <___P__MetadataOwnField Include="targetFramework" Value="$([MSBuild]::Escape($(TargetFramework)))" />
+      <___P__MetadataOwnField Include="team" Value="$([MSBuild]::Escape($(__P__Team)))" />
+      <___P__MetadataOwnField Include="packageId" Value="$([MSBuild]::Escape($(PackageId)))" Condition="'$(IsPackable)'=='true'" />
+      <___P__MetadataOwnField Include="packageTags" Value="$([MSBuild]::Escape($(PackageTags)))" Condition="'$(IsPackable)'=='true'" />
+      <___P__MetadataOwnField Include="version" Value="$([MSBuild]::Escape($(Version)))" />
+      <___P__MetadataOwnField Include="versionStrategy" Value="$([MSBuild]::Escape($(__P__VersionStrategy)))" />
+      <___P__MetadataOwnField Include="dotnetSdk" Value="$([MSBuild]::Escape($(NETCoreSdkVersion)))" />
       <___P__MetadataOwnField Include="buildSdk" Value="__N__.Sdk/$(___P__MetadataSdkVersion)" Condition="'$(___P__MetadataSdkVersion)'!=''" />
-      <___P__MetadataOwnField Include="repository" Value="$(RepositoryUrl)" />
-      <___P__MetadataOwnField Include="branch" Value="$(___P__MetadataBranch)" />
-      <___P__MetadataOwnField Include="commit" Value="$(___P__MetadataCommit)" />
+      <___P__MetadataOwnField Include="repository" Value="$([MSBuild]::Escape($(RepositoryUrl)))" />
+      <___P__MetadataOwnField Include="branch" Value="$([MSBuild]::Escape($(___P__MetadataBranch)))" />
+      <___P__MetadataOwnField Include="commit" Value="$([MSBuild]::Escape($(___P__MetadataCommit)))" />
       <___P__MetadataField Include="@(___P__MetadataOwnField)" Exclude="@(__P__BuildMetadataField)" />
       <___P__MetadataField Include="@(__P__BuildMetadataField)" />
       <___P__MetadataField Remove="@(___P__MetadataField->WithMetadataValue('Value', ''))" />
