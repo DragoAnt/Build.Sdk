@@ -50,7 +50,7 @@ A library that ships as a package sets `<IsPackable>true</IsPackable>` in its cs
 | .NET SDK | 10 or 11. The oldest one the tests run with is 10.0.116, the newest 11.0.101; an SDK before 10 is not tested |
 | System | Windows or Linux. macOS is not tested |
 | Projects | SDK-style (`<Project Sdk="Microsoft.NET.Sdk">`), built with `dotnet`; the MSBuild of Visual Studio is not tested. Test projects of xUnit v3 target `net8.0` or later |
-| Files | a `global.json` that pins the version, and the two `Directory.Build` files above |
+| Files | a `global.json` that pins the version and has `"test": { "runner": "Microsoft.Testing.Platform" }`, without which `dotnet test` fails on SDK 11, and the two `Directory.Build` files above |
 | NuGet feed | nuget.org, or a feed of yours that has the package, reachable before the first build |
 | Git | not needed to build. With it a package names its commit and repository |
 | For a [copy of your own](./docs/how-tos/generate-sdk.md) only | the tool `DragoAnt.Build.Sdk.Tool`, which runs on .NET 10 or later |

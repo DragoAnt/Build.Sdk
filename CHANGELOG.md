@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [SemVer](https://semver.org/).
+All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and [Which version to pin](./docs/concepts/sdk.md#which-version-to-pin) says what each number of a version means.
 
 ## [Unreleased]
 
@@ -26,7 +26,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **A changed setting compiles again.** MSBuild compared the sources and references only, so after a change of `TreatWarningsAsErrors`, `WarningsAsErrors`, `NoWarn`, `Nullable`, `AnalysisMode` or a setting like them the next build skipped the compiler and stayed green over code that a clean build refuses.
 - **A package whose `PackageProjectUrl` is a docs site has its release notes link again.** It was derived from the project URL alone; now the repository URL gives it.
 - **`PublishRepositoryUrl=false` keeps the repository out of the package.** The project URL and the release notes named the Git remote or the CI's address all the same, and on a CI the `repository` element had the address and the branch. `DASDKPACK001` no longer asks such a project for a URL.
-- **No login goes into a package**: `https://user:token@host/repo` in `RepositoryUrl` or in the CI's address becomes `https://host/repo`.
+- **No login goes into a package**: `https://user:token@host/repo` in `RepositoryUrl` or in the CI's address becomes `https://host/repo`. All versions from 0.1.0 to 11.2.0 wrote it into the nuspec and the DLL as it was, a GitLab address from 11.0.0-beta.1 on: if your CI's address (`GITHUB_SERVER_URL`, `CI_PROJECT_URL`) or your `RepositoryUrl` had a login, change that token and look at the packages you published.
 - **A property name in another letter case counts** wherever the SDK reads a csproj: `<version>1.2.0</version>` was not seen as the project's version.
 
 ## [11.2.0] - 2026-12-29
