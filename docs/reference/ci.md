@@ -155,7 +155,7 @@ The messages come from the compiler's own log (`ErrorLog`), which the SDK asks f
 
 **A path in a text** loses its folders: one of the repository starts at the root, another is its last name, `x.dll` for `C:\Users\jane\.nuget\x.dll`. On Linux and macOS, where a path looks like a route of a web service, this holds for `/home`, `/Users`, `/root`, `/tmp`, `/var`, `/usr`, `/opt`, `/mnt` and `/private`; a text can still name a file elsewhere, and a folder name with a space can leave its last word.
 
-**The compiler's log costs time**: with it the compiler also runs the analyzer rules that are switched off. Measured on a project with nine analyzer files the compile took 55 % more processor time. `DASDK_BuildMetadataMessages=false` leaves the messages out, for a CI that keeps the build's log as above.
+**The compiler's log costs time**: with it the compiler also runs the analyzer rules that are switched off. Measured on a project with nine analyzer files the compile took 55 % more processor time. `DASDK_BuildMetadataMessages=false` leaves the messages out, for a CI that keeps the build's log as above. It also helps where the compiler fails by itself with a log: on Linux it does at a warning below a `#line` whose name is a broken address, `http://[/` for example.
 
 ### After a restore alone
 

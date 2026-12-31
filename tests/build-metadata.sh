@@ -319,8 +319,9 @@ if command -v jq > /dev/null 2>&1; then
   find "$bu_dir" -name '*.json' > "$bm_out/names.list"; bu_bad=$(while IFS= read -r bn_f; do jq -e . < "$bn_f" > /dev/null 2>&1 || echo "$bn_f"; done < "$bm_out/names.list")
   [ -z "$bu_bad" ] && [ "$(wc -l < "$bm_out/names.list")" -eq 6 ] && pass "build metadata: and every file is JSON" || bad "build metadata: no JSON, or not 6 files: $bu_bad"
 fi
-# A #line names a file as it likes, also one that is no address and no path. The compiler looks for it only to embed it.
-printf '#line 1 "c:bad"\n#warning a\n#line 1 "file:x"\n#warning b\n#line 1 "file:///c:y"\n#warning c\n#line 1 "Pages/My Page.razor"\n#warning d\n#line 1 "http://[/"\n#warning e\n' > "$bu/app/Second.cs"
+# A #line names a file as it likes, also one that is no address and no path. The compiler looks for it only to embed it, and on
+# Linux it stops by itself, for its log, at a name such as http://[/.
+printf '#line 1 "c:bad"\n#warning a\n#line 1 "file:x"\n#warning b\n#line 1 "file:///c:y"\n#warning c\n#line 1 "Pages/My Page.razor"\n#warning d\n' > "$bu/app/Second.cs"
 bm_log="$bm_out/names-line.log"
-(cd "$bu/app" && $clean_env dotnet build -c Release -nologo -p:DASDK_BuildMetadata=true -p:EmbedUntrackedSources=false) > "$bm_log" 2>&1 && [ "$(bn_text "$bu_dir/messages/app/App.$bm_tfm.json" | grep -c '"file": "')" -eq 5 ] \
+(cd "$bu/app" && $clean_env dotnet build -c Release -nologo -p:DASDK_BuildMetadata=true -p:EmbedUntrackedSources=false) > "$bm_log" 2>&1 && [ "$(bn_text "$bu_dir/messages/app/App.$bm_tfm.json" | grep -c '"file": "')" -eq 4 ] \
   && grep -q '"file": "Pages/My Page.razor", "line": 1' "$bu_dir/messages/app/App.$bm_tfm.json" && pass "build metadata: and whatever a #line names" || bad "build metadata: a #line (see $bm_log)"
