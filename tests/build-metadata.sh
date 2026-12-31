@@ -284,9 +284,8 @@ bm_same "no login of a project, a field or a feed" "$(grep -c '"NU1900", .*https
   "1  https://git.example.com/g/p see https://feed.example.com/v3 "
 
 # Every character a path, a tag or a message can have, in all of them at once: MSBuild must take none for code. No @(...) in a folder
-# and no %41, with which .NET itself builds nothing, and no semicolon in the root, where NuGet does not find its nuget.config. Two files, a project of one framework and one of several that names it.
+# and no %41, and no double quote on Linux, with which .NET itself builds nothing, and no semicolon in the root, where NuGet does not find its nuget.config. Two files, a project of one framework and one of several that names it.
 bu_n="O'B ;\$(X)%(y)100%,&#é [1] @"; bu_f="$bu_n@(Compile)"
-command -v cygpath > /dev/null 2>&1 || bu_f="$bu_f\""
 bu="$bm_out/$(echo "$bu_n" | tr -d ';')"; mkdir -p "$bu/app" "$bu/$bu_n"
 cp "$bn/Directory.Build.targets" "$bu/"
 printf '<Project>\n  <PropertyGroup>\n    <DASDK_Module_Analyzers>false</DASDK_Module_Analyzers>\n    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>\n    <NoWarn>$(NoWarn);O'"'"'B;@(Compile)</NoWarn>\n  </PropertyGroup>\n  <Import Project="Sdk.props" Sdk="DragoAnt.Build.Sdk" />\n</Project>\n' > "$bu/Directory.Build.props"
@@ -300,7 +299,7 @@ cat > "$bu/$bu_n/$bu_n.csproj" <<EOF
 </Project>
 EOF
 printf '<Project Sdk="Microsoft.NET.Sdk">\n  <PropertyGroup>\n    <TargetFramework>%s</TargetFramework>\n  </PropertyGroup>\n  <ItemGroup>\n    <ProjectReference Include="../*/O*.csproj" />\n  </ItemGroup>\n</Project>\n' "$bm_tfm" > "$bu/app/App.csproj"
-printf '#warning %s\n' "$bu_f" > "$bu/$bu_n/$bu_f.cs"
+printf '#warning %s\n' "$bu_f\"" > "$bu/$bu_n/$bu_f.cs"
 printf '#warning %s\n' "$bu_n" > "$bu/$bu_n/Second.cs"
 cp "$bu/$bu_n/Second.cs" "$bu/app/"
 sdk_consumer "$bu"
@@ -311,7 +310,7 @@ bu_run names-on dotnet build -c Release -nologo -p:DASDK_BuildMetadata=true || {
 bu_dir="$bu/artifacts/build-metadata"
 for bu_t in net8.0 "$bm_tfm"; do
   bm_same "every awkward character in a path and a message, two files, $bu_t" "$(bn_text "$bu_dir/messages/$bu_n/$bu_n.$bu_t.json" | sed 's/.*"project": //' | LC_ALL=C sort)" \
-    "$(for bu_x in "$bu_f.cs|$bu_f" "Second.cs|$bu_n"; do printf '"%s", "targetFramework": "%s", "file": "%s", "line": 1, "text": "#warning: '"'%s'"'"\n' "$bu_n/$bu_n.csproj" "$bu_t" "$bu_n/$(bu_json "${bu_x%%|*}")" "$(bu_json "${bu_x#*|}")"; done | LC_ALL=C sort)"
+    "$(for bu_x in "$bu_f.cs|$bu_f\"" "Second.cs|$bu_n"; do printf '"%s", "targetFramework": "%s", "file": "%s", "line": 1, "text": "#warning: '"'%s'"'"\n' "$bu_n/$bu_n.csproj" "$bu_t" "$bu_n/${bu_x%%|*}" "$(bu_json "${bu_x#*|}")"; done | LC_ALL=C sort)"
   bm_same "and in a project's name, its tags and codes, $bu_t" "$(sed -n 's/^  "\(project\|packageId\|packageTags\|noWarn\)": \(.*\),\r\{0,1\}$/\2/p' "$bu_dir/projects/$bu_n/$bu_n.$bu_t.json" | tr '\n' '|')" \
     "\"$bu_n/$bu_n.csproj\"|\"$bu_n\"|\"O'B;@(Compile);%(y);\$(X);100%;a,&#é [1]\"|[\"O'B\", \"@(Compile)\"]|"
 done
