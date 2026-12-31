@@ -33,7 +33,7 @@ The version in `global.json` is the whole pin; [Installing and updating the SDK]
 
 ### Supported .NET SDKs
 
-A kit line `N.x` supports repositories on the .NET SDK `N` and the line before it, `N-1`, so a repository can update the kit first and move to a new SDK later, or the other way round. Every change to the kit runs its whole self-test on each supported SDK line, on Linux and Windows. Kit 11:
+A kit line `N.x` supports repositories on the .NET SDK `N` and the line before it, `N-1`, so a repository can update the kit first and move to a new SDK later, or the other way round. Every release of the kit runs its whole self-test on each supported SDK line, on Linux and Windows, and on Linux its builds also on the first feature band of the older line, `10.0.1xx`. Kit 11:
 
 | .NET SDK | Target frameworks |
 | --- | --- |

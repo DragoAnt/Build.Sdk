@@ -2,7 +2,7 @@
 
 From an empty repository to a packed library with passing tests, for a .NET developer who has built a class library before.
 
-You need the [.NET 11 SDK](https://dotnet.microsoft.com/download) or the .NET 10 SDK, the two lines kit 11.0 supports and is tested on ([Supported .NET SDKs](./concepts/sdk.md#supported-net-sdks)), and access to nuget.org, or a feed that mirrors it. The examples use SDK 11; on SDK 10, pin `10.0.100` and target up to `net10.0`. [Using the SDK in one repository](./how-tos/direct-use.md) has the same files on one page, with the release workflows.
+You need the [.NET 11 SDK](https://dotnet.microsoft.com/download) or the .NET 10 SDK, the two lines kit 11.0 supports and is tested on ([Supported .NET SDKs](./concepts/sdk.md#supported-net-sdks)), and access to nuget.org, or a feed that mirrors it; the whole list is under [Requirements](https://github.com/DragoAnt/Build.Sdk#requirements). The examples use SDK 11; on SDK 10, pin `10.0.100` and target up to `net10.0`. [Using the SDK in one repository](./how-tos/direct-use.md) has the same files on one page, with the release workflows.
 
 ## Installing the SDK
 
@@ -11,7 +11,7 @@ Create `global.json` at the repository root. It pins the .NET SDK, the kit and t
 ```json
 {
   "sdk": { "version": "11.0.100", "rollForward": "latestFeature" },
-  "msbuild-sdks": { "DragoAnt.Build.Sdk": "11.2.0" },
+  "msbuild-sdks": { "DragoAnt.Build.Sdk": "11.2.1" },
   "test": { "runner": "Microsoft.Testing.Platform" }
 }
 ```

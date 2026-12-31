@@ -281,7 +281,7 @@ What a package needs before it is published; read when a project is packed. Back
 
 **A package without an owner, an address or a team**
 
-`DASDKPACK001` (error) — a project is packed on a CI, or anywhere but on a developer machine, without an owner (`ManufacturerName`, or `Authors` other than the project's name), without a repository or project URL (after Source Link ran; a [deferred build](./versioning.md#deferred-versions) may not know it), or, where the company sets `DASDK_TeamRequired` to `true`, without a team.
+`DASDKPACK001` (error) — a project is packed on a CI, or anywhere but on a developer machine, without an owner (`ManufacturerName`, or `Authors` other than the project's name), without a repository or project URL (after Source Link ran; a [deferred build](./versioning.md#deferred-versions) may not know it, and with `PublishRepositoryUrl=false` the project does not want it), or, where the company sets `DASDK_TeamRequired` to `true`, without a team.
 
 **Message:** &lt;project&gt; is packed without &lt;id&gt;.
 
@@ -455,7 +455,7 @@ Background: [target frameworks declared once](./build.md#target-frameworks-decla
 
 **Both `TargetFramework` and `TargetFrameworks` are declared**
 
-`DASDKSHARED010` (error) — the csproj declares both `TargetFramework` and `TargetFrameworks` (an empty `<TargetFramework></TargetFramework>` counts), and the .NET SDK then ignores `TargetFramework`.
+`DASDKSHARED010` (error) — the csproj declares both `TargetFramework` and `TargetFrameworks` with a value, and the .NET SDK then ignores `TargetFramework`; an empty line beside the other one only clears it.
 
 **Message:** the csproj sets both TargetFramework and TargetFrameworks, and the .NET SDK then ignores TargetFramework.
 

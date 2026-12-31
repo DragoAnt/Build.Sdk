@@ -2,6 +2,12 @@
 
   <!-- __N__.Sdk targets: Directory.Build.targets imports it with <Import Project="Sdk.targets" Sdk="__N__.Sdk" />.
        Everything this SDK loads in the targets phase is listed below, in load order. -->
+  <!--#if (Feature_CiMetadata_BuildMetadata) -->
+  <PropertyGroup>
+    <___P__TargetsNoWarn>$(NoWarn)</___P__TargetsNoWarn>
+    <___P__TargetsWarningsNotAsErrors>$(WarningsNotAsErrors)</___P__TargetsWarningsNotAsErrors>
+  </PropertyGroup>
+  <!--#endif -->
   <!--#if (Module_Testing) -->
   <!-- A test helper library is no test project, for the files of the levels too; the csproj has said by now which one it is. -->
   <PropertyGroup Condition="'$(___P__Module_Testing)'=='true' AND '$(IsTestsLibProject)'=='True'">
@@ -29,8 +35,8 @@
        its PDB code coverage can report no module. Only the two defaults of Packaging.props go, not a value the
        repository or the project sets. -->
   <PropertyGroup Condition="'$(___P__CiBuildDefault)'=='true'">
-    <ContinuousIntegrationBuild Condition="'$(IsPackable)'!='True' AND !$(___P__CsprojCode.Contains('&lt;ContinuousIntegrationBuild')) AND $(ContinuousIntegrationBuild.Equals('TRUE'))"></ContinuousIntegrationBuild>
-    <DeterministicSourcePaths Condition="'$(___P__SourcePathsDefault)'=='true' AND !$(___P__CsprojCode.Contains('&lt;DeterministicSourcePaths')) AND ('$(IsPackable)'!='True' OR '$(Deterministic)'!='true') AND $(DeterministicSourcePaths.Equals('TRUE'))"></DeterministicSourcePaths>
+    <ContinuousIntegrationBuild Condition="'$(IsPackable)'!='True' AND !$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '&gt;TRUE&lt;/(?i:ContinuousIntegrationBuild)\s*&gt;')) AND $(ContinuousIntegrationBuild.Equals('TRUE'))"></ContinuousIntegrationBuild>
+    <DeterministicSourcePaths Condition="'$(___P__SourcePathsDefault)'=='true' AND !$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '&gt;TRUE&lt;/(?i:DeterministicSourcePaths)\s*&gt;')) AND ('$(IsPackable)'!='True' OR '$(Deterministic)'!='true') AND $(DeterministicSourcePaths.Equals('TRUE'))"></DeterministicSourcePaths>
   </PropertyGroup>
   <!--#endif -->
 

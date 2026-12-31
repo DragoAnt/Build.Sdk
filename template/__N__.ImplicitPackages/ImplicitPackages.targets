@@ -32,6 +32,9 @@
   <!-- Without Central Package Management the SDK's version goes straight onto a reference that has none. -->
   <ItemGroup Condition="'$(ManagePackageVersionsCentrally)'!='true'">
     <PackageReference Update="@(___P__SdkPackageVersion)">
+      <!--#if (Feature_CiMetadata_BuildMetadata) -->
+      <___P__Family Condition="'%(PackageReference.Version)'==''">%(___P__SdkPackageVersion.VersionProperty)</___P__Family>
+      <!--#endif -->
       <Version Condition="'%(PackageReference.Version)'==''">%(___P__SdkPackageVersion.Version)</Version>
     </PackageReference>
     <PackageVersion Remove="@(___P__SdkPackageVersion)" />

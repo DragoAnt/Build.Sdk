@@ -4,8 +4,9 @@
 # Usage: sh tools/ci.sh <step> [args...]
 #   cells <event>                   the self-test cells for a GitHub event, as a JSON array (cells): a push or pull
 #                                   request runs every SDK line on Linux and the newest on Windows, any other event
-#                                   (a release, a manual run) every line on both; each line once per group of tests/suite.sh
-#   sdk-install <major>             the SDK versions of a line, as a multi-line step output (versions)
+#                                   (a release, a manual run) every line on both; each line once per group of tests/suite.sh;
+#                                   the older lines on Linux also on their first band, <major>.0.1xx, which has the oldest MSBuild
+#   sdk-install <major> [<band>]    the SDK versions of a line, as a multi-line step output (versions)
 #   shell-syntax                    sh -n on every script of tools/ and tests/
 #   step-summary <major> <group>    the self-test totals and the coverage summary into the step summary
 #   versions <run>                  the versions a CI run packs at, as step outputs: sdk, and tool, whose first part is the project's
@@ -56,12 +57,15 @@ case "$step" in
     for os in ubuntu-latest windows-latest; do
       for l in $lines; do
         case "$1/$os" in push/windows-*|pull_request/windows-*) [ "$l" = "$newest" ] || continue ;; esac
-        for g in $groups; do json="$json${json:+,}{\"os\":\"$os\",\"sdk\":\"$l\",\"group\":\"$g\"}"; done
+        for g in $groups; do json="$json${json:+,}{\"os\":\"$os\",\"sdk\":\"$l\",\"group\":\"$g\",\"band\":\"\"}"; done
+        [ "$os" = ubuntu-latest ] && [ "$l" != "$newest" ] || continue
+        # The groups of the tool do not build with the SDK of the line.
+        for g in $groups; do case "$g" in tool*) ;; *) json="$json,{\"os\":\"$os\",\"sdk\":\"$l\",\"group\":\"$g\",\"band\":\".0.1xx\"}" ;; esac; done
       done
     done
     out "cells=[$json]" ;;
   sdk-install)
-    versions=$(sh "$here/tools/sdk-lines.sh" --install "$1")
+    versions=$(sh "$here/tools/sdk-lines.sh" --install "$1" | sed "s/^$1\.0\.x\$/$1${2:-.0.x}/")
     out 'versions<<EOF'; out "$versions"; out EOF ;;
   shell-syntax)
     for f in "$here"/tools/*.sh "$here"/tests/*.sh; do sh -n "$f"; done ;;

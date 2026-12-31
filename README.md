@@ -1,11 +1,11 @@
 # DragoAnt.Build.Sdk
 
-Shared MSBuild settings for .NET repositories that publish NuGet packages: nuget.org-ready package metadata, versions from release tags, and [Microsoft.Testing.Platform](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-intro) tests with coverage. Delivered as an [MSBuild project SDK](https://learn.microsoft.com/visualstudio/msbuild/how-to-use-project-sdk) pinned in `global.json`.
-
 [![CI](https://img.shields.io/github/actions/workflow/status/DragoAnt/Build.Sdk/ci.yml?branch=main)](https://github.com/DragoAnt/Build.Sdk/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/DragoAnt/Build.Sdk?filter=v*)](https://github.com/DragoAnt/Build.Sdk/releases)
 [![NuGet](https://img.shields.io/nuget/v/DragoAnt.Build.Sdk)](https://www.nuget.org/packages/DragoAnt.Build.Sdk)
 [![License](https://img.shields.io/github/license/DragoAnt/Build.Sdk)](./LICENSE)
+
+Shared MSBuild settings for .NET repositories that publish NuGet packages: nuget.org-ready package metadata, versions from release tags, and [Microsoft.Testing.Platform](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-intro) tests with coverage. Delivered as an [MSBuild project SDK](https://learn.microsoft.com/visualstudio/msbuild/how-to-use-project-sdk) pinned in `global.json`.
 
 ## Use it
 
@@ -16,7 +16,7 @@ One repository needs three files and no tool ([the complete files, the author pr
 ```json
 {
   "sdk": { "version": "11.0.100", "rollForward": "latestFeature" },
-  "msbuild-sdks": { "DragoAnt.Build.Sdk": "11.2.0" },
+  "msbuild-sdks": { "DragoAnt.Build.Sdk": "11.2.1" },
   "test": { "runner": "Microsoft.Testing.Platform" }
 }
 ```
@@ -42,6 +42,18 @@ One repository needs three files and no tool ([the complete files, the author pr
 A library that ships as a package sets `<IsPackable>true</IsPackable>` in its csproj. The package is neutral: what you build carries your name, license and icon or none, and no rule about your code is switched on for you. Version 11.0 supports the .NET SDK 11 and 10 ([Supported .NET SDKs](./docs/concepts/sdk.md#supported-net-sdks)).
 
 [The quickstart](./docs/quickstart.md) walks through the first build, test and pack; [`samples/MinimalLibrary`](./samples/MinimalLibrary) is a complete repository with every check passing.
+
+## Requirements
+
+| What | Needed |
+| --- | --- |
+| .NET SDK | 10 or 11. The oldest one the tests run with is 10.0.116, the newest 11.0.101; an SDK before 10 is not tested |
+| System | Windows or Linux. macOS is not tested |
+| Projects | SDK-style (`<Project Sdk="Microsoft.NET.Sdk">`), built with `dotnet`; the MSBuild of Visual Studio is not tested. Test projects of xUnit v3 target `net8.0` or later |
+| Files | a `global.json` that pins the version and has `"test": { "runner": "Microsoft.Testing.Platform" }`, without which `dotnet test` fails on SDK 11, and the two `Directory.Build` files above |
+| NuGet feed | nuget.org, or a feed of yours that has the package, reachable before the first build |
+| Git | not needed to build. With it a package names its commit and repository |
+| For a [copy of your own](./docs/how-tos/generate-sdk.md) only | the tool `DragoAnt.Build.Sdk.Tool`, which runs on .NET 10 or later |
 
 ## Releases
 

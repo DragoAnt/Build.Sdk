@@ -1,13 +1,14 @@
 <Project InitialTargets="___P__CreatePackageReadme;___P__CreatePackageChanges">
 
   <!-- nuget.org metadata defaults for a project that is packable when the kit's targets load. Every value
-       yields to one you set in the csproj or Directory.Build.props. -->
+       yields to one you set in the csproj or Directory.Build.props, also to an empty one of the csproj where that means none
+       or off in plain .NET. -->
   <PropertyGroup>
     <___P__PackagingOn>$(IsPackable)</___P__PackagingOn>
   </PropertyGroup>
 
   <!-- Tags add up in PackageTags. A project that leaves it as the props phase did gets its kind's and the ticket of a feature branch too. -->
-  <PropertyGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(PackageTags)'=='$(___P__PropsPackageTags)'">
+  <PropertyGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(PackageTags)'=='$(___P__PropsPackageTags)' AND !$(___P__CsprojEmpties.Contains(';packagetags;'))">
     <__P__TicketPackageTag Condition="'$(__P__TicketPackageTag)'=='' AND '$(___P__BranchTicketMatch)'!='' AND '$(__P__DeferredVersion)'!='true' AND '$(__P__IsStableBranch)'!='true' AND '$(__P__IsReleaseTag)'!='True'">ticket:$(___P__BranchTicketMatch)</__P__TicketPackageTag>
     <!--#if (Module_Roslyn) -->
     <PackageTags Condition="'$(__P__RoslynPackageTags)'!=''">$(PackageTags);$(__P__RoslynPackageTags)</PackageTags>
@@ -19,30 +20,36 @@
     <PackageId Condition="'$(PackageId)'==''">$(MSBuildProjectName)</PackageId>
     <Description Condition="'$(Description)'==''">$(MSBuildProjectName)</Description>
     <!-- Source Link (built into the .NET 8+ SDK) records the commit and repository URL. -->
-    <PublishRepositoryUrl Condition="'$(PublishRepositoryUrl)'==''">true</PublishRepositoryUrl>
+    <PublishRepositoryUrl Condition="'$(PublishRepositoryUrl)'=='' AND !$(___P__CsprojEmpties.Contains(';publishrepositoryurl;'))">true</PublishRepositoryUrl>
+    <!-- Without it the package does not name the repository, neither by the address and branch CiMetadata filled in nor by the git
+         remote's, below. A line of the project's own stays, also with the CI's address, or the package depends on where it is built. -->
+    <RepositoryUrl Condition="'$(PublishRepositoryUrl)'!='true' AND '$(RepositoryUrl)'=='$(___P__CIFilledUrl)' AND !$([System.Text.RegularExpressions.Regex]::IsMatch($([System.String]::Concat($(___P__CsprojAlways), $(___P__DbpAlways))), '(?i)&lt;RepositoryUrl\s*&gt;\s*[^&lt;\s]'))"></RepositoryUrl>
+    <RepositoryBranch Condition="'$(PublishRepositoryUrl)'!='true' AND '$(RepositoryBranch)'=='$(___P__CIFilledBranch)' AND !$([System.Text.RegularExpressions.Regex]::IsMatch($([System.String]::Concat($(___P__CsprojAlways), $(___P__DbpAlways))), '(?i)&lt;RepositoryBranch\s*&gt;\s*[^&lt;\s]'))"></RepositoryBranch>
+    <!-- No login in a package. -->
+    <RepositoryUrl>$([System.Text.RegularExpressions.Regex]::Replace($(RepositoryUrl), '(?i)^(https?://)[^/]*@', '$1'))</RepositoryUrl>
     <PackageRequireLicenseAcceptance Condition="'$(PackageRequireLicenseAcceptance)'==''">false</PackageRequireLicenseAcceptance>
     <RepositoryType Condition="'$(RepositoryType)'==''">git</RepositoryType>
-    <PackageProjectUrl Condition="'$(PackageProjectUrl)'=='' AND '$(RepositoryUrl)'!=''">$(RepositoryUrl)</PackageProjectUrl>
+    <PackageProjectUrl Condition="'$(PackageProjectUrl)'=='' AND '$(RepositoryUrl)'!='' AND !$(___P__CsprojEmpties.Contains(';packageprojecturl;'))">$(RepositoryUrl)</PackageProjectUrl>
 
     <___P__ResolvePackageUrlsDependsOn Condition="'$(SourceControlInformationFeatureSupported)'=='true'">InitializeSourceControlInformation</___P__ResolvePackageUrlsDependsOn>
 
     <!-- Symbols go to nuget.org as a .snupkg next to the .nupkg; skipped when there is no
          separate PDB to ship. -->
-    <IncludeSymbols Condition="'$(IncludeSymbols)'=='' And '$(IncludeBuildOutput)'!='false' And '$(DebugType)'!='embedded' And '$(DebugType)'!='none'">true</IncludeSymbols>
+    <IncludeSymbols Condition="'$(IncludeSymbols)'=='' And '$(IncludeBuildOutput)'!='false' And '$(DebugType)'!='embedded' And '$(DebugType)'!='none' AND !$(___P__CsprojEmpties.Contains(';includesymbols;'))">true</IncludeSymbols>
     <IncludeSymbols Condition="'$(IncludeSymbols)'==''">false</IncludeSymbols>
     <SymbolPackageFormat Condition="'$(SymbolPackageFormat)'==''">snupkg</SymbolPackageFormat>
 
     <!-- Package validation: API compatibility across target frameworks, and against the last
          release when __P__PackageValidationBaselineVersion (or PackageValidationBaselineVersion)
          names it. -->
-    <EnablePackageValidation Condition="'$(EnablePackageValidation)'==''">true</EnablePackageValidation>
-    <PackageValidationBaselineVersion Condition="'$(PackageValidationBaselineVersion)'=='' AND '$(__P__PackageValidationBaselineVersion)'!=''">$(__P__PackageValidationBaselineVersion)</PackageValidationBaselineVersion>
+    <EnablePackageValidation Condition="'$(EnablePackageValidation)'=='' AND !$(___P__CsprojEmpties.Contains(';enablepackagevalidation;'))">true</EnablePackageValidation>
+    <PackageValidationBaselineVersion Condition="'$(PackageValidationBaselineVersion)'=='' AND '$(__P__PackageValidationBaselineVersion)'!='' AND !$(___P__CsprojEmpties.Contains(';packagevalidationbaselineversion;'))">$(__P__PackageValidationBaselineVersion)</PackageValidationBaselineVersion>
   </PropertyGroup>
 
   <!--#if (Feature_Packaging_Readme) -->
   <!-- README: package.readme.md next to the csproj, else README.md next to it, packed as readme.md.
        Set __P__PackageReadmeSourcePath to use another file. -->
-  <PropertyGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(PackageReadmeFile)'==''">
+  <PropertyGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(PackageReadmeFile)'=='' AND !$(___P__CsprojEmpties.Contains(';packagereadmefile;'))">
     <__P__PackageReadmeSourcePath Condition="'$(__P__PackageReadmeSourcePath)'=='' AND Exists('$(MSBuildProjectDirectory)/package.readme.md')">$(MSBuildProjectDirectory)/package.readme.md</__P__PackageReadmeSourcePath>
     <__P__PackageReadmeSourcePath Condition="'$(__P__PackageReadmeSourcePath)'=='' AND Exists('$(MSBuildProjectDirectory)/README.md')">$(MSBuildProjectDirectory)/README.md</__P__PackageReadmeSourcePath>
     <PackageReadmeFile Condition="'$(__P__PackageReadmeSourcePath)'!='' AND Exists('$(__P__PackageReadmeSourcePath)')">readme.md</PackageReadmeFile>
@@ -66,13 +73,13 @@
   <!--#if (Feature_Packaging_Icon) -->
   <!-- Icon: PackageIconPath (the company's company/package.icon.png by default),
        packed as icon.<extension, lowercased> (icon.png, icon.jpg) unless the project sets PackageIcon. -->
-  <PropertyGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(PackageIcon)'=='' AND '$(PackageIconPath)'!='' AND Exists('$(PackageIconPath)')">
+  <PropertyGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(PackageIcon)'=='' AND !$(___P__CsprojEmpties.Contains(';packageicon;')) AND '$(PackageIconPath)'!='' AND Exists('$(PackageIconPath)')">
     <PackageIcon>icon$([System.IO.Path]::GetExtension('$(PackageIconPath)').ToLowerInvariant())</PackageIcon>
     <___P__PacksIcon>True</___P__PacksIcon>
   </PropertyGroup>
   <!-- __P__DefaultPackageIconUrl: written as iconUrl next to the kit's embedded icon, for clients
        that predate embedded icons. -->
-  <PropertyGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(___P__PacksIcon)'=='True' AND '$(PackageIconUrl)'=='' AND '$(__P__DefaultPackageIconUrl)'!=''">
+  <PropertyGroup Condition="'$(___P__PackagingOn)'=='True' AND '$(___P__PacksIcon)'=='True' AND '$(PackageIconUrl)'=='' AND !$(___P__CsprojEmpties.Contains(';packageiconurl;')) AND '$(__P__DefaultPackageIconUrl)'!=''">
     <PackageIconUrl>$(__P__DefaultPackageIconUrl)</PackageIconUrl>
   </PropertyGroup>
   <PropertyGroup Condition="'$(___P__PackagingOn)'=='True'">
@@ -98,7 +105,7 @@
   <!-- Opt-in scaffold: __P__ScaffoldPackageFiles=True writes a packed project's missing readme, and its changes file where
        that is packed, on a local build, to fill in. -->
   <Target Name="___P__CreatePackageReadme"
-          Condition="'$(DesignTimeBuild)'!='true' AND '$(__P__ScaffoldPackageFiles)'=='True' AND '$(__P__IsDevEnv)'=='True' AND '$(IsPackable)'=='True' AND '$(PackageReadmeFile)'=='' AND !Exists('package.readme.md') AND !Exists('README.md')">
+          Condition="'$(DesignTimeBuild)'!='true' AND '$(__P__ScaffoldPackageFiles)'=='True' AND '$(__P__IsDevEnv)'=='True' AND '$(IsPackable)'=='True' AND '$(PackageReadmeFile)'=='' AND !$(___P__CsprojEmpties.Contains(';packagereadmefile;')) AND !Exists('package.readme.md') AND !Exists('README.md')">
     <WriteLinesToFile File="package.readme.md" Overwrite="true" Lines="# $(MSBuildProjectName);;$(Description)" />
   </Target>
   <Target Name="___P__CreatePackageChanges"
@@ -119,15 +126,15 @@
     <PropertyGroup>
       <PackageTags>@(___P__PackageTag->Distinct())</PackageTags>
       <___P__RepoUrl>$(RepositoryUrl)</___P__RepoUrl>
-      <___P__RepoUrl Condition="'$(___P__RepoUrl)'==''">$(PrivateRepositoryUrl)</___P__RepoUrl>
+      <___P__RepoUrl Condition="'$(___P__RepoUrl)'=='' AND '$(PublishRepositoryUrl)'=='true'">$(PrivateRepositoryUrl)</___P__RepoUrl>
       <___P__RepoUrl Condition="$(___P__RepoUrl.EndsWith('.git'))">$(___P__RepoUrl.Substring(0, $([MSBuild]::Subtract($(___P__RepoUrl.Length), 4))))</___P__RepoUrl>
-      <PackageProjectUrl Condition="'$(PackageProjectUrl)'==''">$(___P__RepoUrl)</PackageProjectUrl>
+      <PackageProjectUrl Condition="'$(PackageProjectUrl)'=='' AND !$(___P__CsprojEmpties.Contains(';packageprojecturl;'))">$(___P__RepoUrl)</PackageProjectUrl>
 
       <!--#if (Feature_Packaging_ReleaseNotes) -->
       <!-- The project's page can be a docs site; the releases are where the repository is. -->
       <___P__ReleasesBase>$(PackageProjectUrl)</___P__ReleasesBase>
       <___P__ReleasesBase Condition="'$(___P__RepoUrl)'!='' AND !$(PackageProjectUrl.StartsWith($(___P__RepoUrl)))">$(___P__RepoUrl)</___P__ReleasesBase>
-      <!-- A URL of the repository's own; empty leaves the link out. -->
+      <!-- A URL of the repository's own; anything else but auto leaves the link out. -->
       <___P__ReleasesUrl Condition="$(__P__ReleasesUrl.StartsWith('http'))">$(__P__ReleasesUrl.TrimEnd('/'))</___P__ReleasesUrl>
       <!--#if (Module_GitHub) -->
       <___P__ReleasesUrl Condition="'$(__P__ReleasesUrl)'=='auto' AND $(___P__ReleasesBase.StartsWith('https://github.com/'))">$(___P__ReleasesBase)/releases</___P__ReleasesUrl>
@@ -137,8 +144,8 @@
       <___P__ReleasesUrl Condition="'$(__P__ReleasesUrl)'=='auto' AND ($(___P__ReleasesBase.StartsWith('https://gitlab.com/')) OR ('$(__P__GitLabHost)'!='' AND $(___P__ReleasesBase.StartsWith('https://$(__P__GitLabHost)/'))))">$(___P__ReleasesBase)/-/releases</___P__ReleasesUrl>
       <!--#endif -->
       <___P__ReleaseTagUrl Condition="'$(___P__ReleaseTagUrl)'=='' AND '$(___P__ReleasesUrl)'!=''">$(___P__ReleasesUrl)/</___P__ReleaseTagUrl>
-      <PackageReleaseNotes Condition="'$(PackageReleaseNotes)'=='' AND '$(__P__DefaultReleaseNotes)'!='False' AND '$(___P__ReleasesUrl)'!='' AND '$(__P__IsReleaseTag)'=='True' AND '$(__P__ReleaseTagRaw)'!=''">$(___P__ReleaseTagUrl)$(__P__ReleaseTagRaw)</PackageReleaseNotes>
-      <PackageReleaseNotes Condition="'$(PackageReleaseNotes)'=='' AND '$(__P__DefaultReleaseNotes)'!='False' AND '$(___P__ReleasesUrl)'!=''">$(___P__ReleasesUrl)</PackageReleaseNotes>
+      <PackageReleaseNotes Condition="'$(PackageReleaseNotes)'=='' AND !$(___P__CsprojEmpties.Contains(';packagereleasenotes;')) AND '$(__P__DefaultReleaseNotes)'!='False' AND '$(___P__ReleasesUrl)'!='' AND '$(__P__IsReleaseTag)'=='True' AND '$(__P__ReleaseTagRaw)'!=''">$(___P__ReleaseTagUrl)$(__P__ReleaseTagRaw)</PackageReleaseNotes>
+      <PackageReleaseNotes Condition="'$(PackageReleaseNotes)'=='' AND !$(___P__CsprojEmpties.Contains(';packagereleasenotes;')) AND '$(__P__DefaultReleaseNotes)'!='False' AND '$(___P__ReleasesUrl)'!=''">$(___P__ReleasesUrl)</PackageReleaseNotes>
       <!--#endif -->
     </PropertyGroup>
   </Target>
@@ -146,7 +153,7 @@
   <Target Name="___P__PackagingChecks" Condition="'$(___P__PackagingOn)'=='True'" BeforeTargets="___P__CheckPackage" DependsOnTargets="__P__ResolvePackageUrls">
     <!--#if (Feature_Packaging_Icon) -->
     <ItemGroup>
-      <___P__Error Include="__C__PACK003" Condition="'$(PackageIcon)'=='' AND '$(PackageIconPath)'!=''" Text="__CHECK__" />
+      <___P__Error Include="__C__PACK003" Condition="'$(PackageIcon)'=='' AND !$(___P__CsprojEmpties.Contains(';packageicon;')) AND '$(PackageIconPath)'!=''" Text="__CHECK__" />
     </ItemGroup>
     <!--#endif -->
     <!-- What a published package needs, read after Source Link gave the addresses. A developer machine's packages are not published. -->
@@ -156,7 +163,7 @@
     <!-- A nuspec of the project's own can name all of it but the team. -->
     <ItemGroup Condition="'$(__P__IsDevEnv)'!='True'">
       <___P__Missing Include="an owner (ManufacturerName or Authors)" Line="%3CManufacturerName>Contoso%3C/ManufacturerName>" Condition="'$(NuspecFile)'=='' AND '$(ManufacturerName)'=='' AND ('$(Authors)'=='' OR '$(Authors)'=='$(MSBuildProjectName)' OR '$(Authors)'=='$(AssemblyName)')" />
-      <___P__Missing Include="a repository or project URL (RepositoryUrl or PackageProjectUrl)" Line="%3CRepositoryUrl>https://example.com/repo%3C/RepositoryUrl>" Condition="'$(NuspecFile)'=='' AND '$(___P__RepoUrl)$(PackageProjectUrl)'=='' AND '$(__P__DeferredVersion)'!='true'" />
+      <___P__Missing Include="a repository or project URL (RepositoryUrl or PackageProjectUrl)" Line="%3CRepositoryUrl>https://example.com/repo%3C/RepositoryUrl>" Condition="'$(NuspecFile)'=='' AND '$(___P__RepoUrl)$(PackageProjectUrl)'=='' AND '$(PublishRepositoryUrl)'=='true' AND '$(__P__DeferredVersion)'!='true'" />
       <___P__Missing Include="$(___P__MissingTeam)" Line="%3C__P__Team>name%3C/__P__Team>" />
       <!--#if (Feature_Packaging_LicenseCheck) -->
       <___P__Recommended Include="a license (PackageLicenseExpression or PackageLicenseFile)" Condition="'$(NuspecFile)'=='' AND '$(PackageLicenseExpression)$(PackageLicenseFile)'==''" />

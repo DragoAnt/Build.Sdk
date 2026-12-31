@@ -13,6 +13,8 @@ Almost every default is written as `<X Condition="'$(X)'==''">`, so the first va
 | the csproj | one project; it runs after all props, so it wins except for what the kit decides in the props phase (test-project detection, Roslyn role detection, `TargetFramework` shape) |
 | `-p:Name=Value` | one build; a global property beats everything |
 
+An empty line in a csproj switches a default off where it does so in plain .NET ([the list](../troubleshooting.md#a-value-is-wrong-fix-it-in-your-repository-first)).
+
 ## Company and team files
 
 A company SDK, a [generated copy](./generate-sdk.md), carries its defaults in `company/`. The SDK finds these files by their names; each is optional:

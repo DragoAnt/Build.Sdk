@@ -7,11 +7,25 @@
     <!-- The repository's own values, before any default: a kind's default yields to them, never to the SDK's. -->
     <___P__RepositoryIsPackable>$(IsPackable)</___P__RepositoryIsPackable>
     <___P__RepositoryVersionPrefix>$(VersionPrefix)</___P__RepositoryVersionPrefix>
+    <!--#if (Feature_CiMetadata_BuildMetadata) -->
+    <___P__RepositoryNoWarn>$(NoWarn)</___P__RepositoryNoWarn>
+    <___P__RepositoryWarningsNotAsErrors>$(WarningsNotAsErrors)</___P__RepositoryWarningsNotAsErrors>
+    <!--#endif -->
     <__P__SlnFileDirectory Condition="'$(__P__SlnFileDirectory)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', 'global.json'))</__P__SlnFileDirectory>
     <__P__SlnFileDirectory Condition="'$(__P__SlnFileDirectory)'==''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', 'Directory.Build.props'))</__P__SlnFileDirectory>
     <__P__SlnFileDirectory>$([System.IO.Path]::GetFullPath('$(__P__SlnFileDirectory)').Replace('\', '/').TrimEnd('/'))/</__P__SlnFileDirectory>
-    <!-- The csproj text without its XML comments, read once for the files that look into it. -->
-    <___P__CsprojCode Condition="Exists('$(MSBuildProjectFullPath)')">$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)')), '&lt;!--[\s\S]*?--&gt;', ''))</___P__CsprojCode>
+    <!-- The csproj as text, read once for the files that look into it: ___P__CsprojCode without its XML comments,
+         ___P__CsprojLines without its targets and items too, so a name in it is a line of a property, and ___P__CsprojAlways
+         without the groups under a condition. ___P__CsprojEmpties has the properties an unconditional line empties, ;<name>;
+         each, in lower case, as MSBuild takes a name in any: a default of the targets phase leaves such a one alone, where an
+         empty value is off in plain .NET. -->
+    <___P__XmlAttributes>(?:\s+[\w.:-]+\s*=\s*(?:\x22[^\x22]*\x22|\x27[^\x27]*\x27))*</___P__XmlAttributes>
+    <___P__NoLine>&lt;!--[\s\S]*?--&gt;|\r|&lt;(Target|ItemGroup)$(___P__XmlAttributes)\s*&gt;[\s\S]*?&lt;/\1\s*&gt;</___P__NoLine>
+    <___P__NotAlways>&lt;Choose\s*&gt;[\s\S]*?&lt;/Choose\s*&gt;|&lt;PropertyGroup(?=$(___P__XmlAttributes)\s+Condition\s*=)$(___P__XmlAttributes)\s*&gt;[\s\S]*?&lt;/PropertyGroup\s*&gt;</___P__NotAlways>
+    <___P__CsprojCode Condition="Exists('$(MSBuildProjectFullPath)')">$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('$(MSBuildProjectFullPath)')), '&lt;!--[\s\S]*?--&gt;|\r', ''))</___P__CsprojCode>
+    <___P__CsprojLines>$([System.Text.RegularExpressions.Regex]::Replace($(___P__CsprojCode), '$(___P__NoLine)', ''))</___P__CsprojLines>
+    <___P__CsprojAlways>$([System.Text.RegularExpressions.Regex]::Replace($(___P__CsprojLines), '$(___P__NotAlways)', ''))</___P__CsprojAlways>
+    <___P__CsprojEmpties>$([System.Text.RegularExpressions.Regex]::Replace($(___P__CsprojAlways), '[\s\S]*?&lt;([A-Za-z_][\w.-]*)\s*(?:/&gt;|&gt;\s*&lt;/\1\s*&gt;)|[\s\S]+', ';$1;').ToLowerInvariant())</___P__CsprojEmpties>
     <___P__TemplatesDefaulted Condition="'$(__P__Templates)'==''">true</___P__TemplatesDefaulted>
     <__P__Templates Condition="'$(__P__Templates)'==''">$(__P__SlnFileDirectory)__LOCAL_FOLDER__/.local/</__P__Templates>
   </PropertyGroup>
@@ -79,6 +93,10 @@
 
   <PropertyGroup>
     <___P__SdkIsPackable>$(IsPackable)</___P__SdkIsPackable>
+    <!--#if (Feature_CiMetadata_BuildMetadata) -->
+    <___P__PropsNoWarn>$(NoWarn)</___P__PropsNoWarn>
+    <___P__PropsWarningsNotAsErrors>$(WarningsNotAsErrors)</___P__PropsWarningsNotAsErrors>
+    <!--#endif -->
     <!--#if (Module_Packaging) -->
     <___P__PropsPackageTags>$(PackageTags)</___P__PropsPackageTags>
     <!--#endif -->

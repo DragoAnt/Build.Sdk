@@ -36,7 +36,7 @@ dotnet tool run da-sdk pack sdk.yml 1.0.0 # dist/Contoso.Build.Sdk.1.0.0.nupkg
 `sdk.yml`; the first five keys are required:
 
 ```yaml
-sdk: 11.2.0                 # the version of DragoAnt.Build.Sdk to generate from, exact
+sdk: 11.2.1                 # the version of DragoAnt.Build.Sdk to generate from, exact
 prefix: Contoso.Build       # the package is Contoso.Build.Sdk
 property-prefix: CTSDK_
 code-prefix: CTSDK

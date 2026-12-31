@@ -29,20 +29,25 @@ cs_off=$(cd "$cs_git" && sh "$here/tools/ci.sh" release-branch refs/remotes/orig
 rm -rf "${cs_git:?}"
 case "$cs_rc/$cs_off" in 0/1/*"is not on main"*) pass "release branch: a stable tag off the default branch stops" ;; *) bad "release branch: $cs_rc, '$cs_on' then '$cs_off'" ;; esac
 
-cs_cells() { GITHUB_OUTPUT='' sh "$here/tools/ci.sh" cells "$1" | grep -o '"os":"[a-z]*-latest","sdk":"[0-9]*","group":"[a-z]*"' | sed 's/"os":"\([a-z]*\)-latest","sdk":"\([0-9]*\)","group":"\([a-z]*\)"/\1 \2 \3/'; }
+cs_cells() { GITHUB_OUTPUT='' sh "$here/tools/ci.sh" cells "$1" | grep -o '"os":"[a-z]*-latest","sdk":"[0-9]*","group":"[a-z]*","band":"[.0-9x]*"' | sed 's/"os":"\([a-z]*\)-latest","sdk":"\([0-9]*\)","group":"\([a-z]*\)","band":"\(.*\)"/\1 \2\4 \3/'; }
 cs_lines=$(sh "$here/tools/sdk-lines.sh"); cs_new=$(sh "$here/tools/sdk-lines.sh" --newest); cs_groups=$(sh "$here/tests/suite.sh" --groups)
 cs_want() {
   for cs_o in ubuntu windows; do
     for cs_l in $cs_lines; do
       if [ "$1" = few ] && [ "$cs_o" = windows ] && [ "$cs_l" != "$cs_new" ]; then continue; fi
       for cs_g in $cs_groups; do echo "$cs_o $cs_l $cs_g"; done
+      if [ "$cs_o" = windows ] || [ "$cs_l" = "$cs_new" ]; then continue; fi
+      for cs_g in $cs_groups; do case "$cs_g" in tool*) ;; *) echo "$cs_o $cs_l.0.1xx $cs_g" ;; esac; done
     done
   done
 }
 if [ "$(cs_cells push)" = "$(cs_want few)" ] && [ "$(cs_cells pull_request)" = "$(cs_want few)" ] \
   && [ "$(cs_cells release)" = "$(cs_want all)" ] && [ "$(cs_cells workflow_dispatch)" = "$(cs_want all)" ]; then
-  pass "CI cells: a push and a pull request run every SDK line on Linux and the newest on Windows, a release every line on both, each in the groups of the suite"
+  pass "CI cells: a push and a pull request run every SDK line on Linux and the newest on Windows, a release every line on both, each in the groups of the suite, and the older line on Linux also on its first band"
 else bad "CI cells: push gives '$(cs_cells push)', release gives '$(cs_cells release)'"; fi
+cs_old=$(sh "$here/tools/sdk-lines.sh" --oldest)
+cs_v=$(GITHUB_OUTPUT='' sh "$here/tools/ci.sh" sdk-install "$cs_old" .0.1xx | grep "^$cs_old" | tr '\n' ' ')$(GITHUB_OUTPUT='' sh "$here/tools/ci.sh" sdk-install "$cs_old" | grep "^$cs_old" | tr '\n' ' ')
+[ "$cs_v" = "$cs_old.0.1xx $cs_old.0.x " ] && pass "CI cells: a cell of the first band installs that SDK alone of its line" || bad "CI cells: the first band installs $cs_v"
 
 cs_git=$(mktemp -d); cs_g init; cs_g commit --allow-empty -m one; cs_g update-ref refs/remotes/origin/main HEAD; cs_g commit --allow-empty -m two
 printf '#!/bin/sh\necho "$CS_RUNS"\n' > "$cs_git/gh"; chmod +x "$cs_git/gh"

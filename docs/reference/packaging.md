@@ -21,13 +21,13 @@ For projects with `IsPackable=True` (`false` unless a project or `Directory.Buil
 | --- | --- | --- |
 | `PackageId` | the project name | |
 | `Description` | the project name | [description](https://learn.microsoft.com/nuget/create-packages/package-authoring-best-practices#description) |
-| `PublishRepositoryUrl` | `true` | [Source Link](https://learn.microsoft.com/dotnet/standard/library-guidance/sourcelink) |
+| `PublishRepositoryUrl` | `true`; `false` leaves the CI's address and branch and the Git remote out of the package, in the project URL and the release notes too. A `RepositoryUrl` or `RepositoryBranch` you set stays; one under a condition or in `Directory.Build.targets` is cleared on a CI when it equals the CI's | [Source Link](https://learn.microsoft.com/dotnet/standard/library-guidance/sourcelink) |
 | `PackageLicenseExpression` | none: set it, or `PackageLicenseFile` | [licensing](https://learn.microsoft.com/nuget/create-packages/package-authoring-best-practices#licensing) |
 | `PackageRequireLicenseAcceptance` | `false` | |
 | `Authors`, `Copyright` | `ManufacturerName`; `Copyright (c) <year> <FullManufacturerName>` ([Build](./build.md#language-and-product-defaults)) | [copyright](https://learn.microsoft.com/nuget/create-packages/package-authoring-best-practices#copyright) |
 | `PackageIcon` | `PackageIconPath` (yours, 128×128 PNG or JPEG; none by default) packed as `icon<extension, lowercased>` (`icon.png`, `icon.jpg`); a `PackageIcon` the project sets is kept. With the icon of a company SDK, `DASDK_DefaultPackageIconUrl` also writes `PackageIconUrl` (nuget.org shows the embedded icon, older clients the URL) | [icon](https://learn.microsoft.com/nuget/create-packages/package-authoring-best-practices#icon) |
 | `PackageReadmeFile` | `package.readme.md` next to the csproj, else `README.md` next to it; packed as `readme.md`. `DASDK_PackageReadmeSourcePath` names another file | [README](https://learn.microsoft.com/nuget/create-packages/package-authoring-best-practices#readme) |
-| `RepositoryType`, `RepositoryUrl`, `PackageProjectUrl` | `git`; the CI's repository URL ([CiMetadata](./ci.md#cimetadata)), else the git remote [Source Link](https://learn.microsoft.com/dotnet/standard/library-guidance/sourcelink) reads, without `.git` | [repository](https://learn.microsoft.com/nuget/create-packages/package-authoring-best-practices#repository-type-and-url) |
+| `RepositoryType`, `RepositoryUrl`, `PackageProjectUrl` | `git`; the CI's repository URL ([CiMetadata](./ci.md#cimetadata)), else the git remote [Source Link](https://learn.microsoft.com/dotnet/standard/library-guidance/sourcelink) reads, without `.git`; a login in the URL is cut off | [repository](https://learn.microsoft.com/nuget/create-packages/package-authoring-best-practices#repository-type-and-url) |
 | `PackageReleaseNotes` | on a `https://github.com/` repository the tag's release page on a tag build, else its releases page; on a GitLab host (`gitlab.com` or `DASDK_GitLabHost`) its `-/releases` page while `DASDK_ReleasesUrl` is `auto`. `DASDK_DefaultReleaseNotes=False` turns the default off | [release notes](https://learn.microsoft.com/nuget/create-packages/package-authoring-best-practices#release-notes) |
 | `IncludeSymbols`, `SymbolPackageFormat` | `true`, `snupkg` — `false` when `IncludeBuildOutput=false` or `DebugType` is `embedded` / `none`, since there is no PDB to ship | [symbol packages](https://learn.microsoft.com/nuget/create-packages/symbol-packages-snupkg) |
 | `EnablePackageValidation` | `true`; `DASDK_PackageValidationBaselineVersion` (or `PackageValidationBaselineVersion`) also compares against that release | [package validation](https://learn.microsoft.com/dotnet/fundamentals/apicompat/package-validation/overview) |
@@ -42,7 +42,7 @@ A pack anywhere but on a developer machine, after Source Link has read the repos
 
 | Code | When |
 | --- | --- |
-| [`DASDKPACK001`](./codes.md#dasdkpack001) | error: no owner (`ManufacturerName`, or `Authors` other than the project's name), no repository or project URL (not asked of a [deferred build](./versioning.md#deferred-versions), whose container may hold no `.git`), or no team where a company sets `DASDK_TeamRequired=true` |
+| [`DASDKPACK001`](./codes.md#dasdkpack001) | error: no owner (`ManufacturerName`, or `Authors` other than the project's name), no repository or project URL (not asked with `PublishRepositoryUrl=false`, nor of a [deferred build](./versioning.md#deferred-versions), whose container may hold no `.git`), or no team where a company sets `DASDK_TeamRequired=true` |
 | [`DASDKPACK002`](./codes.md#dasdkpack002) | warning: no `PackageLicenseExpression` or `PackageLicenseFile`, no `Description` of its own |
 
 [`DASDKPACK003`](./codes.md#dasdkpack003) stops a pack on every machine when `PackageIconPath` names a file that is not there. A project with a `NuspecFile` of its own is not checked.

@@ -57,7 +57,7 @@ Your defaults go **before** the import, written with a condition so that a repos
     <DASDK_Module_Roslyn Condition="'$(DASDK_Module_Roslyn)'==''">true</DASDK_Module_Roslyn>
   </PropertyGroup>
 
-  <Import Project="Sdk.props" Sdk="DragoAnt.Build.Sdk" Version="11.2.0" />
+  <Import Project="Sdk.props" Sdk="DragoAnt.Build.Sdk" Version="11.2.1" />
 </Project>
 ```
 
@@ -71,7 +71,7 @@ Your defaults go **before** the import, written with a condition so that a repos
 
 ```xml
 <Project>
-  <Import Project="Sdk.targets" Sdk="DragoAnt.Build.Sdk" Version="11.2.0" />
+  <Import Project="Sdk.targets" Sdk="DragoAnt.Build.Sdk" Version="11.2.1" />
 </Project>
 ```
 

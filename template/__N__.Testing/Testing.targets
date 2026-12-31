@@ -4,7 +4,7 @@
        library is never a runnable test project. -->
   <PropertyGroup>
     <IsTestsProject Condition="'$(IsTestsLibProject)'=='True'">False</IsTestsProject>
-    <OutputType Condition="'$(IsTestsLibProject)'=='True' AND '$(OutputType)'=='Exe' AND !$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '&lt;OutputType[\s&gt;]'))">Library</OutputType>
+    <OutputType Condition="'$(IsTestsLibProject)'=='True' AND '$(OutputType)'=='Exe' AND !$([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojLines), '(?i)&lt;OutputType[\s&gt;]'))">Library</OutputType>
     <___P__IsTestsOrLib Condition="'$(IsTestsProject)'=='True' Or '$(IsTestsLibProject)'=='True'">True</___P__IsTestsOrLib>
     <___P__UsesXUnitV3 Condition="'$(___P__IsTestsOrLib)'=='True' AND '$(__P__TestingFramework)'=='xunit.v3'">True</___P__UsesXUnitV3>
     <!--#if (Feature_Testing_Stack) -->
@@ -12,8 +12,8 @@
          but the two of VSTest, which no such package brings. -->
     <___P__BringsTestStack Condition="'$(__P__TestsSuitePackage)'==''">True</___P__BringsTestStack>
     <!--#endif -->
-    <!-- A line of the csproj's own packs a test project (__C__OVR002); a repository-wide IsPackable does not. -->
-    <___P__TestCsprojPacks Condition="'$(IsTestsProject)'=='True' AND $([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojCode), '(?i)&lt;(IsPackable|GeneratePackageOnBuild)(\s[^&gt;]*)?&gt;\s*true\s*&lt;/')) AND ('$(IsPackable)'=='True' OR '$(GeneratePackageOnBuild)'=='True')">True</___P__TestCsprojPacks>
+    <!-- A line of the csproj's own packs a test project (__C__OVR002), with true or a property that is; a repository-wide IsPackable does not. -->
+    <___P__TestCsprojPacks Condition="'$(IsTestsProject)'=='True' AND (('$(IsPackable)'=='True' AND $([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojLines), '(?i)&lt;IsPackable$(___P__XmlAttributes)\s*&gt;(\s*true\s*&lt;|[^&lt;]*\x24\x28)'))) OR ('$(GeneratePackageOnBuild)'=='True' AND $([System.Text.RegularExpressions.Regex]::IsMatch($(___P__CsprojLines), '(?i)&lt;GeneratePackageOnBuild$(___P__XmlAttributes)\s*&gt;(\s*true\s*&lt;|[^&lt;]*\x24\x28)'))))">True</___P__TestCsprojPacks>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(IsTestsProject)'=='True'">
@@ -26,7 +26,7 @@
   <PropertyGroup Condition="'$(EnableMicrosoftTestingPlatform)'=='True' AND '$(IsTestsProject)'=='True'">
     <GenerateTestingPlatformEntryPoint Condition="'$(GenerateTestingPlatformEntryPoint)'==''">True</GenerateTestingPlatformEntryPoint>
     <!-- SDK 8/9 `dotnet test` reaches Microsoft.Testing.Platform only through this bridge. -->
-    <TestingPlatformDotnetTestSupport Condition="'$(TestingPlatformDotnetTestSupport)'=='' AND ('$(IsNET8)'=='True' OR '$(IsNET9)'=='True')">True</TestingPlatformDotnetTestSupport>
+    <TestingPlatformDotnetTestSupport Condition="'$(TestingPlatformDotnetTestSupport)'=='' AND !$(___P__CsprojEmpties.Contains(';testingplatformdotnettestsupport;')) AND ('$(IsNET8)'=='True' OR '$(IsNET9)'=='True')">True</TestingPlatformDotnetTestSupport>
   </PropertyGroup>
 
   <!--#if (Feature_Testing_InternalsVisibleTo) -->

@@ -5,7 +5,7 @@
 # into the run's own packages folder, cold. Then checks the package's content and the repository root.
 # Sourced by tests/suite.sh first: sets $sample, $lib, $tfm_fixture, $icon_fixture
 # and $apphost_fixture to the copies and $sample_tfms to the sample copy's frameworks, space-separated; uses
-# its pass, bad, $out, $here, $kit, $clean_env, $sdk_major, $sdk_pin and the *_src folders.
+# its pass, bad, $out, $here, $kit, $clean_env, $sdk_major, $sdk_pin, $sdk_roll and the *_src folders.
 
 sdk_out="$out/sdk"
 sdk_feed="$sdk_out/feed"
@@ -32,9 +32,9 @@ sdk_consumer() {
     printf '{\n  %s\n}\n' "$cc_entry" > "$1/global.json"
   fi
   if grep -q '"sdk"' "$1/global.json"; then
-    sed "s#\"version\": \"[^\"]*\"#\"version\": \"$sdk_pin\"#" "$1/global.json" > "$1/global.json.new" && mv "$1/global.json.new" "$1/global.json"
+    sed "s#\"version\": \"[^\"]*\"#\"version\": \"$sdk_pin\"#; s#\"rollForward\": \"[^\"]*\"#\"rollForward\": \"$sdk_roll\"#" "$1/global.json" > "$1/global.json.new" && mv "$1/global.json.new" "$1/global.json"
   else
-    awk -v e="\"sdk\": { \"version\": \"$sdk_pin\", \"rollForward\": \"latestFeature\" }" '!done && /\{/ { sub(/\{/, "{\n  " e ","); done = 1 } { print }' \
+    awk -v e="\"sdk\": { \"version\": \"$sdk_pin\", \"rollForward\": \"$sdk_roll\" }" '!done && /\{/ { sub(/\{/, "{\n  " e ","); done = 1 } { print }' \
       "$1/global.json" > "$1/global.json.new" && mv "$1/global.json.new" "$1/global.json"
   fi
   printf '<?xml version="1.0" encoding="utf-8"?>\n<configuration>\n  <packageSources>\n    <clear />\n    <add key="kit" value="%s" />\n    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />\n  </packageSources>\n</configuration>\n' \
