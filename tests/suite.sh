@@ -6,7 +6,8 @@
 # Prints PASS, FAIL and N/A lines (a check that cannot apply on this line, with the reason).
 # Run it through tests/run.sh, which runs it once per supported line. Each part belongs to one group (the first word of its
 # line below), and CI runs the groups on machines of their own; without --group all of them run, in this order.
-# Usage: sh tests/suite.sh --sdk <major> [--group <name>] [--skip-tests] [--no-nuget-fallback]
+# --first-band takes the newest <major>.0.1xx in place of the newest SDK of the line: its MSBuild and NuGet are older.
+# Usage: sh tests/suite.sh --sdk <major> [--first-band] [--group <name>] [--skip-tests] [--no-nuget-fallback]
 #        sh tests/suite.sh --groups          prints the groups
 set -eu
 
@@ -20,12 +21,14 @@ run_tests=1
 nuget_fallback=fallback
 sdk_major=""
 group=""
-usage="usage: sh tests/suite.sh --sdk <major> [--group <name>] [--skip-tests] [--no-nuget-fallback]"
+sdk_roll=latestFeature
+usage="usage: sh tests/suite.sh --sdk <major> [--first-band] [--group <name>] [--skip-tests] [--no-nuget-fallback]"
 while [ $# -gt 0 ]; do
   case "$1" in
     --sdk) [ $# -ge 2 ] || { echo "$usage" >&2; exit 1; }; sdk_major="$2"; shift ;;
     --group) [ $# -ge 2 ] || { echo "$usage" >&2; exit 1; }; group="$2"; shift ;;
     --groups) sed -n "s/^part \([a-z]*\) .*/\1/p" "$0" | awk "!seen[\$0]++"; exit ;;
+    --first-band) sdk_roll=latestPatch ;;
     --skip-tests) run_tests=0 ;;
     --no-nuget-fallback) nuget_fallback=no-fallback ;;
     *) echo "$usage" >&2; exit 1 ;;
@@ -42,7 +45,7 @@ out="$here/dist/selftest/sdk$sdk_major"
 rm -rf "$out"; mkdir -p "$out"
 # The SDK is chosen by the global.json of the working directory: every command runs from $out or below it.
 sdk_pin="$sdk_major.0.100"
-printf '{\n  "sdk": { "version": "%s", "rollForward": "latestFeature" }\n}\n' "$sdk_pin" > "$out/global.json"
+printf '{\n  "sdk": { "version": "%s", "rollForward": "%s" }\n}\n' "$sdk_pin" "$sdk_roll" > "$out/global.json"
 cd "$out"
 
 failures=0

@@ -4,14 +4,15 @@
 # $ci_env, $sdk_major, $sdk_oldest, $apphost_fixture, $ah_host, ah_downloads, ni_native and sdk_prop.
 
 sv_used=$(dotnet --version | tr -d '\r')
+[ "$sdk_roll" = latestFeature ] && sv_band= || sv_band=0.1
 case "$sv_used" in
-  "$sdk_major".*) pass "sdk lines: the run uses SDK $sv_used" ;;
-  *) bad "sdk lines: the run uses SDK $sv_used, expected $sdk_major.x (see $out/global.json)" ;;
+  "$sdk_major.$sv_band"*) pass "sdk lines: the run uses SDK $sv_used" ;;
+  *) bad "sdk lines: the run uses SDK $sv_used, expected $sdk_major.${sv_band}x (see $out/global.json)" ;;
 esac
 sv_sample=$(cd "$sample" && dotnet --version | tr -d '\r')
 case "$sv_sample" in
-  "$sdk_major".*) pass "sdk lines: the sample copy uses SDK $sv_sample" ;;
-  *) bad "sdk lines: the sample copy uses SDK $sv_sample, expected $sdk_major.x (see $sample/global.json)" ;;
+  "$sdk_major.$sv_band"*) pass "sdk lines: the sample copy uses SDK $sv_sample" ;;
+  *) bad "sdk lines: the sample copy uses SDK $sv_sample, expected $sdk_major.${sv_band}x (see $sample/global.json)" ;;
 esac
 
 # sv_copy <consumer> <copy> <file with TargetFrameworks, relative> <tfms>
