@@ -33,7 +33,7 @@
   <ItemGroup Condition="'$(ManagePackageVersionsCentrally)'!='true'">
     <PackageReference Update="@(___P__SdkPackageVersion)">
       <!--#if (Feature_CiMetadata_BuildMetadata) -->
-      <___P__Family Condition="'$(__P__BuildMetadata)'=='true' AND '%(PackageReference.Version)'==''">%(___P__SdkPackageVersion.VersionProperty)</___P__Family>
+      <___P__Family Condition="'%(PackageReference.Version)'==''">%(___P__SdkPackageVersion.VersionProperty)</___P__Family>
       <!--#endif -->
       <Version Condition="'%(PackageReference.Version)'==''">%(___P__SdkPackageVersion.Version)</Version>
     </PackageReference>

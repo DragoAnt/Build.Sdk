@@ -117,6 +117,9 @@ bm_run packed env DASDK_BuildMetadata=true dotnet pack src/Lib/Lib.csproj -c Rel
 bm_run published env DASDK_BuildMetadata=true dotnet publish Site.csproj -c Release -nologo -o "$(sdk_native "$bm_out/publish-on")" || bad "build metadata: publish with it (see $bm_log)"
 bm_same "the package holds the same files with it" "$(zip_list "$bm_out"/pack-on/*.nupkg | grep -v psmdcp | LC_ALL=C sort)" "$(zip_list "$bm_out"/pack-off/*.nupkg | grep -v psmdcp | LC_ALL=C sort)"
 bm_same "the publish folder of a project at the root too" "$(cd "$bm_out/publish-on" && find . -type f | LC_ALL=C sort)" "$(cd "$bm_out/publish-off" && find . -type f | LC_ALL=C sort)"
+bm_run published-late dotnet publish Site.csproj -c Release -nologo -o "$(sdk_native "$bm_out/publish-late")" || bad "build metadata: publish after it (see $bm_log)"
+[ -d "$bm_dir/projects" ] || bad "build metadata: no files of an earlier build to leave out"
+bm_same "and one without the switch, when the files of an earlier build are there" "$(cd "$bm_out/publish-late" && find . -type f | LC_ALL=C sort)" "$(cd "$bm_out/publish-off" && find . -type f | LC_ALL=C sort)"
 
 # With -p: the folder is a global property, which the kit cannot rewrite.
 rm -rf "$bm_dir"; bm_other="$bm_out/other folder"
@@ -182,7 +185,7 @@ internal static class A
 {
     internal static int M()
     {
-#warning "q" c:\new; 50%25 $(x) @(y) é 日本
+#warning "q" a\new; 50%25 $(x) @(y) é 日本
         int unused;
 #if BROKEN
         return nope;
@@ -208,7 +211,7 @@ bn_lib="$bn_dir/messages/src/My Lib/Lib.net8.0.json"
 bn_where='"project": "src/My Lib/Lib.csproj", "targetFramework": "net8.0"'
 bm_same "the compiler's warnings with file and line, the awkward text as it is, once each" "$(bn_text "$bn_lib" | grep '"build"' | LC_ALL=C sort)" \
   "$(printf '%s\n' "\"phase\": \"build\", \"level\": \"warning\", \"code\": \"CS0168\", $bn_where, \"file\": \"src/My Lib/A.cs\", \"line\": 8, \"text\": \"The variable 'unused' is declared but never used\"" \
-    "\"phase\": \"build\", \"level\": \"warning\", \"code\": \"CS1030\", $bn_where, \"file\": \"src/My Lib/A.cs\", \"line\": 7, \"text\": \"#warning: '\\\"q\\\" c:\\\\new; 50%25 \$(x) @(y) é 日本'\"")"
+    "\"phase\": \"build\", \"level\": \"warning\", \"code\": \"CS1030\", $bn_where, \"file\": \"src/My Lib/A.cs\", \"line\": 7, \"text\": \"#warning: '\\\"q\\\" a\\\\new; 50%25 \$(x) @(y) é 日本'\"")"
 bm_same "NuGet's warning at the framework it is for" "$(bn_text "$bn_lib" | grep -c '"phase": "restore", "level": "warning", "code": "NU1603", .*Serilog.Sinks.Debug')$(grep -c NU1603 "$bn_dir/messages/src/My Lib/Lib.$bm_tfm.json")" 10
 grep -q '"code": "CS0168", .*"file": "src/Plain/A.cs", "line": 8' "$bn_dir/messages/src/Plain/Plain.$bm_tfm.json" 2> /dev/null && [ -f "$bn/src/Plain/obj/own.sarif" ] && [ -z "$(find "$bn/src/Plain" -name 'build-metadata.sarif')" ] \
   && pass "build metadata: a project's own ErrorLog stays and is read" || bad "build metadata: a project's own ErrorLog"
@@ -225,9 +228,14 @@ case "$(bn_facts "$bn_dir/projects/src/Plain/Plain.$bm_tfm.json")" in
   *) bad "build metadata: Plain: $(bn_facts "$bn_dir/projects/src/Plain/Plain.$bm_tfm.json")" ;;
 esac
 
+bn_built=$(bm_files "$bn_dir"); rm -rf "$bn_dir"
+bn_run warn-target dotnet msbuild Repo.slnx -nologo -restore -t:WriteBuildMetadata -p:Configuration=Release || bad "build metadata: the target without the switch (see $bm_log)"
+bm_same "the target without the switch writes the same, the families too" "$(bm_files "$bn_dir")" "$bn_built"
+
 rm -rf "$bn_dir"
 bn_run warn-broken dotnet build Repo.slnx -c Release -nologo --no-restore -p:DASDK_BuildMetadata=true -p:DefineConstants=BROKEN && bad "build metadata: the broken build passed" || true
 bm_same "a failed compile leaves its error, the warnings and NuGet's" "$(bn_text "$bn_lib" | sed 's/.*"level": "\([a-z]*\)", "code": "\([A-Z0-9]*\)".*/\1 \2/' | LC_ALL=C sort | tr '\n' ' ')" 'error CS0103 warning CS0168 warning CS1030 warning NU1603 '
+bm_same "and the project's facts" "$(bm_files "$bn_dir" | grep 'My Lib/Lib.net8.0')" "$(echo "$bn_built" | grep 'My Lib/Lib.net8.0')"
 rm -rf "$bn_dir"; find "$bn" -name '*.sarif' -exec rm {} +
 bn_run warn-facts dotnet build Repo.slnx -c Release -nologo --no-restore -p:DASDK_BuildMetadata=true -p:DASDK_BuildMetadataMessages=false || bad "build metadata: without messages (see $bm_log)"
 [ -f "$bn_dir/projects/src/My Lib/Lib.net8.0.json" ] && [ ! -e "$bn_dir/messages" ] && [ -z "$(find "$bn" -name 'build-metadata.sarif')" ] \
@@ -235,3 +243,42 @@ bn_run warn-facts dotnet build Repo.slnx -c Release -nologo --no-restore -p:DASD
 rm -rf "$bn_dir"
 bn_run warn-false env DASDK_BuildMetadata=true dotnet build Repo.slnx -c Release -nologo --no-restore -p:DASDK_BuildMetadata=false || bad "build metadata: false on the command line (see $bm_log)"
 [ ! -e "$bn_dir" ] && pass "build metadata: false on the command line wins over the environment" || bad "build metadata: false on the command line did not win"
+
+# What a file must not say: a login, a path of the machine. And a file name with every awkward character, and a framework with a
+# platform, whose version the project does not write.
+bo="$bm_out/private"; mkdir -p "$bo/src"; bo_win="$bm_tfm-windows"
+cp "$bn/Directory.Build.targets" "$bo/"
+printf '<Project>\n  <PropertyGroup>\n    <DASDK_Module_Analyzers>false</DASDK_Module_Analyzers>\n    <RepositoryUrl>https://jane@corp.example:T0KEN@git.example.com/g/p</RepositoryUrl>\n  </PropertyGroup>\n  <Import Project="Sdk.props" Sdk="DragoAnt.Build.Sdk" />\n</Project>\n' > "$bo/Directory.Build.props"
+cat > "$bo/src/App.csproj" <<EOF
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$bm_tfm;$bo_win</TargetFrameworks>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Serilog.Sinks.Debug" Version="2.0.1-none" Condition="'\$(TargetFramework)'=='$bo_win'" />
+    <DASDK_BuildMetadataField Include="feed" Value="see https://jane:T0KEN@feed.example.com/v3" />
+  </ItemGroup>
+</Project>
+EOF
+cat > "$bo/src/é a#b%25 [1]+ç.cs" <<'EOF'
+namespace App;
+
+internal static class A
+{
+#warning at "C:\Users\Jane Doe\.nuget\x.dll", C:\Users\O'Brien\a.txt, \\server\share\b.txt, D:/Jane Doe/d.txt, /home/jane/.nuget/c.dll; https://jane@corp.example:T0KEN@git.example.com/g/p and /api/orders/{id}
+}
+EOF
+sdk_consumer "$bo"
+sed 's#</configuration>#  <auditSources>\n    <clear />\n    <add key="audit" value="https://jane:T0KEN@127.0.0.1:9/index.json" />\n  </auditSources>\n</configuration>#' "$bo/nuget.config" > "$bo/nuget.config.new" && mv "$bo/nuget.config.new" "$bo/nuget.config"
+bm_log="$bm_out/private.log"
+(cd "$bo" && $clean_env dotnet build src/App.csproj -c Release -nologo -p:DASDK_BuildMetadata=true) > "$bm_log" 2>&1 || { bad "build metadata: the build with a login (see $bm_log)"; grep -m 3 error "$bm_log" || true; }
+bo_dir="$bo/artifacts/build-metadata"; bo_messages="$bo_dir/messages/src/App.$bo_win.json"
+bm_same "a file name with accents, a hash and a percent sign, and a text without a login or a folder of the machine" "$(bn_text "$bo_messages" | sed -n 's/.*"CS1030", .*"file"/"file"/p')" \
+  "\"file\": \"src/é a#b%25 [1]+ç.cs\", \"line\": 5, \"text\": \"#warning: 'at \\\"x.dll\\\", a.txt, b.txt, d.txt, c.dll; https://git.example.com/g/p and /api/orders/{id}'\""
+bm_same "NuGet's warning at a framework with a platform, and there alone" "$(grep -c '"NU1603"' "$bo_messages")$(grep -c '"NU1603"' "$bo_dir/messages/src/App.$bm_tfm.json")" 10
+sed -n '/"directPackages"/,/}/p' "$bo_dir/projects/src/App.$bo_win.json" | grep -q '"Serilog.Sinks.Debug"' && ! grep -q '"Serilog' "$bo_dir/projects/src/App.$bm_tfm.json" \
+  && pass "build metadata: the packages of a framework with a platform" || bad "build metadata: the packages of $bo_win"
+bm_same "no login of a project, a field or a feed" "$(grep -c '"NU1900", .*https://127.0.0.1:9/' "$bo_messages") $(grep -rlE 'T0KEN|jane' "$bo_dir") $(sed -n 's/^  "\(repository\|feed\)": "\(.*\)",.*/\2/p' "$bo_dir/projects/src/App.$bo_win.json" | tr '\n' ' ')" \
+  "1  https://git.example.com/g/p see https://feed.example.com/v3 "

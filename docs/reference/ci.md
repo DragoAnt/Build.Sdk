@@ -82,7 +82,7 @@ build:
       - artifacts/build-metadata/
 ```
 
-`src/Orders/Orders.csproj` for `net10.0` becomes `artifacts/build-metadata/projects/src/Orders/Orders.net10.0.json`; `DASDK_BuildMetadataDirectory` names another folder, from the repository root or absolute. The default folder gets a `.gitignore`, so Git does not see it.
+`src/Orders/Orders.csproj` for `net10.0` becomes `artifacts/build-metadata/projects/src/Orders/Orders.net10.0.json`; `DASDK_BuildMetadataDirectory` names another folder, from the repository root or absolute; set it in `Directory.Build.props` or for the whole pipeline, so that a later publish of a project at the root knows the folder too and leaves it out. The default folder gets a `.gitignore`, so Git does not see it.
 
 ```json
 {
@@ -125,7 +125,8 @@ build:
 - **`implicitPackages`** are the [package families](./implicit-packages.md) with a version, by their property, at the version for this framework. **`versionSources`** says where the version of a direct package comes from: the property of its family, a file of the repository, `project` for the csproj, `buildSdk` or `dotnetSdk`. So a package that is pinned beside its family shows.
 - **`noWarn` and `warningsNotAsErrors`** are the codes the repository itself mutes, not those of .NET, of this SDK or of a [company's](../how-tos/company-sdk.md) files. A line below the `Sdk.targets` import and a severity in an `.editorconfig` are not among them.
 - **A field without a value is left out**, `commit` on a developer machine without Source Link for example. A consumer of the files ignores a field it does not know; `schemaVersion` changes when one gets another meaning or goes.
-- **No path of the machine and no login** is in a file: paths start at the repository root, a project outside it is its file name alone, and a user name or token in the repository URL is cut off.
+- **`repository`** is the `RepositoryUrl` a file of the repository or the CI sets. The build does not take the address of the Git remote, which can be a private one, so a developer machine has the field only when the repository sets the property. A packed project with `PublishRepositoryUrl=false` does not have the CI's address either.
+- **Paths** start at the repository root, and a project or file outside it is its name alone. **A login** in a URL, all between `://` and the `@` before the host, is cut off in every field and message. A secret in another place, in the query of a URL for example, is not recognized, and neither is a path you write into a field of your own.
 - **A field of your own** is an item, in `Directory.Build.targets`, a csproj or a [company's](../how-tos/company-sdk.md) `init.targets`; one with the name of a field above replaces it. Every value is text:
 
 ```xml
@@ -138,7 +139,7 @@ A file changes only when a fact does, so the same commit gives the same files, u
 
 ### Warnings and errors
 
-`artifacts/build-metadata/messages/src/Orders/Orders.net10.0.json` has what NuGet and the compiler, with its analyzers, reported. A compile that fails leaves its errors there too, and one that is up to date the messages of the last compile:
+`artifacts/build-metadata/messages/src/Orders/Orders.net10.0.json` has what NuGet and the compiler, with its analyzers, reported. A compile that fails leaves its errors there too, beside the project's facts, and one that is up to date the messages of the last compile:
 
 ```json
 {
@@ -151,6 +152,8 @@ A file changes only when a fact does, so the same commit gives the same files, u
 ```
 
 The messages come from the compiler's own log (`ErrorLog`), which the SDK asks for in `obj/`; a project's own `ErrorLog` stays and is read when it has the format `version=2.1`. MSBuild lets no build read what its targets report, so `MSB...`, `NETSDK...` and the checks of this SDK are missing here, and a restore that fails reaches no project and writes nothing. A CI that wants these too adds a log to its two commands and keeps it: `dotnet build "-flp:LogFile=artifacts/build-metadata/build.log;Verbosity=quiet"`. That log has every message of the build and costs nothing.
+
+**A path in a text** loses its folders: one of the repository starts at the root, another is its last name, `x.dll` for `C:\Users\jane\.nuget\x.dll`. On Linux and macOS, where a path looks like a route of a web service, this holds for `/home`, `/Users`, `/root`, `/tmp`, `/var`, `/usr`, `/opt`, `/mnt` and `/private`; a text can still name a file elsewhere, and a folder name with a space can leave its last word.
 
 **The compiler's log costs time**: with it the compiler also runs the analyzer rules that are switched off. Measured on a project with nine analyzer files the compile took 55 % more processor time. `DASDK_BuildMetadataMessages=false` leaves the messages out, for a CI that keeps the build's log as above.
 
