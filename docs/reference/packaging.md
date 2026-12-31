@@ -21,7 +21,7 @@ For projects with `IsPackable=True` (`false` unless a project or `Directory.Buil
 | --- | --- | --- |
 | `PackageId` | the project name | |
 | `Description` | the project name | [description](https://learn.microsoft.com/nuget/create-packages/package-authoring-best-practices#description) |
-| `PublishRepositoryUrl` | `true`; `false` leaves the CI's address and branch and the Git remote out of the package, in the project URL and the release notes too. A `RepositoryUrl` or `RepositoryBranch` you set stays | [Source Link](https://learn.microsoft.com/dotnet/standard/library-guidance/sourcelink) |
+| `PublishRepositoryUrl` | `true`; `false` leaves the CI's address and branch and the Git remote out of the package, in the project URL and the release notes too. A `RepositoryUrl` or `RepositoryBranch` you set stays; one under a condition or in `Directory.Build.targets` is cleared on a CI when it equals the CI's | [Source Link](https://learn.microsoft.com/dotnet/standard/library-guidance/sourcelink) |
 | `PackageLicenseExpression` | none: set it, or `PackageLicenseFile` | [licensing](https://learn.microsoft.com/nuget/create-packages/package-authoring-best-practices#licensing) |
 | `PackageRequireLicenseAcceptance` | `false` | |
 | `Authors`, `Copyright` | `ManufacturerName`; `Copyright (c) <year> <FullManufacturerName>` ([Build](./build.md#language-and-product-defaults)) | [copyright](https://learn.microsoft.com/nuget/create-packages/package-authoring-best-practices#copyright) |

@@ -16,7 +16,7 @@ One repository needs three files and no tool ([the complete files, the author pr
 ```json
 {
   "sdk": { "version": "11.0.100", "rollForward": "latestFeature" },
-  "msbuild-sdks": { "DragoAnt.Build.Sdk": "11.2.0" },
+  "msbuild-sdks": { "DragoAnt.Build.Sdk": "11.2.1" },
   "test": { "runner": "Microsoft.Testing.Platform" }
 }
 ```

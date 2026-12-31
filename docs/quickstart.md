@@ -11,7 +11,7 @@ Create `global.json` at the repository root. It pins the .NET SDK, the kit and t
 ```json
 {
   "sdk": { "version": "11.0.100", "rollForward": "latestFeature" },
-  "msbuild-sdks": { "DragoAnt.Build.Sdk": "11.2.0" },
+  "msbuild-sdks": { "DragoAnt.Build.Sdk": "11.2.1" },
   "test": { "runner": "Microsoft.Testing.Platform" }
 }
 ```

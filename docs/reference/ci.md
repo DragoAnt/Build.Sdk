@@ -94,7 +94,7 @@ build:
   "version": "2.4.0-ci.118",
   "versionStrategy": "ReleaseTag",
   "dotnetSdk": "11.0.101",
-  "buildSdk": "DragoAnt.Build.Sdk/11.2.0",
+  "buildSdk": "DragoAnt.Build.Sdk/11.2.1",
   "repository": "https://git.example.com/shop/orders",
   "branch": "main",
   "commit": "0123456789abcdef0123456789abcdef01234567",

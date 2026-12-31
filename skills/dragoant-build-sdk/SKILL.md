@@ -24,7 +24,7 @@ Three files at the root. Take the newest version: `dotnet package search DragoAn
 ```json
 {
   "sdk": { "version": "11.0.100", "rollForward": "latestFeature" },
-  "msbuild-sdks": { "DragoAnt.Build.Sdk": "11.2.0" },
+  "msbuild-sdks": { "DragoAnt.Build.Sdk": "11.2.1" },
   "test": { "runner": "Microsoft.Testing.Platform" }
 }
 ```
